@@ -7,8 +7,10 @@ import {
   getSceneVersion,
   newElementWith,
   restoreElements,
+  FONT_FAMILY,
   viewportCoordsToSceneCoords,
 } from '@excalidraw/excalidraw';
+import { generateNKeysBetween } from 'fractional-indexing';
 import { hitsElement, type HitElement } from './hitTest';
 import type { ExcalidrawImperativeAPI, BinaryFileData } from '@excalidraw/excalidraw/types';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
@@ -21,6 +23,7 @@ import type {
   InkStyle,
   Rect,
   SceneChangeInfo,
+  SceneItem,
   TextInsert,
   ToolId,
 } from './types';
@@ -175,7 +178,10 @@ export class ExcalidrawEngine implements CanvasEngine {
   }
 
   loadScene(scene: BoardScene): void {
-    const elements = restoreElements(scene.elements as ExcalidrawElement[], null);
+    // refreshDimensions re-measures text, fixing text saved with a font that wasn't loaded yet.
+    const elements = restoreElements(scene.elements as ExcalidrawElement[], null, {
+      refreshDimensions: true,
+    });
     const files = Object.values(scene.files) as BinaryFileData[];
     if (files.length) this.api.addFiles(files);
     // Record the version first so the resulting onChange is not reported as a user edit.
@@ -226,31 +232,76 @@ export class ExcalidrawEngine implements CanvasEngine {
     this.appendElements([{ ...el, status: 'saved' } as ExcalidrawElement]);
   }
 
+  async loadFonts(): Promise<void> {
+    if (typeof document === 'undefined' || !document.fonts?.load) return;
+    try {
+      await Promise.all([
+        document.fonts.load('20px Nunito'),
+        document.fonts.load('20px Excalifont'),
+      ]);
+    } catch {
+      // Measuring with a fallback font is better than failing the import.
+    }
+  }
+
   createImageScene(images: readonly (ImageInsert & { rect: Rect })[]): BoardScene {
+    return this.createScene(images.map((i) => ({ ...i, kind: 'image' as const })));
+  }
+
+  createScene(items: readonly SceneItem[]): BoardScene {
     const files: Record<string, BinaryFileData> = {};
-    const skeletons = images.map((image) => {
-      const id = newFileId() as BinaryFileData['id'];
-      files[id] = {
-        id,
-        dataURL: image.dataUrl as BinaryFileData['dataURL'],
-        mimeType: image.mimeType as BinaryFileData['mimeType'],
-        created: Date.now(),
-      };
-      return {
-        type: 'image' as const,
-        fileId: id,
-        x: image.rect.x,
-        y: image.rect.y,
-        width: image.rect.width,
-        height: image.rect.height,
-        locked: image.locked ?? false,
-      };
-    });
-    const elements = convertToExcalidrawElements(skeletons).map((el, i) => ({
-      ...el,
-      status: 'saved',
-      index: `a${i}`,
-    }));
+    const out: ExcalidrawElement[] = [];
+    for (const item of items) {
+      if (item.kind === 'image') {
+        const id = newFileId() as BinaryFileData['id'];
+        files[id] = {
+          id,
+          dataURL: item.dataUrl as BinaryFileData['dataURL'],
+          mimeType: item.mimeType as BinaryFileData['mimeType'],
+          created: Date.now(),
+        };
+        const [el] = convertToExcalidrawElements([
+          { type: 'image', fileId: id, ...item.rect, locked: item.locked ?? false },
+        ]);
+        out.push({ ...el, status: 'saved' } as ExcalidrawElement);
+      } else if (item.kind === 'rect') {
+        out.push(
+          ...convertToExcalidrawElements([
+            {
+              type: 'rectangle',
+              ...item.rect,
+              strokeColor: item.strokeColor ?? '#ced4da',
+              backgroundColor: item.backgroundColor ?? 'transparent',
+              fillStyle: 'solid',
+              roughness: 0,
+              strokeWidth: 1,
+              locked: item.locked ?? false,
+            },
+          ]),
+        );
+      } else {
+        const [el] = convertToExcalidrawElements([
+          {
+            type: 'text',
+            x: item.x,
+            y: item.y,
+            text: item.text,
+            fontSize: item.fontSize,
+            strokeColor: item.color ?? this.ink.color,
+            textAlign: item.align ?? 'left',
+            fontFamily: item.font === 'hand' ? FONT_FAMILY.Excalifont : FONT_FAMILY.Nunito,
+            locked: item.locked ?? false,
+          },
+        ]);
+        // Align the measured text block inside its box.
+        let x = item.x;
+        if (item.boxWidth && item.align === 'center') x += (item.boxWidth - el.width) / 2;
+        if (item.boxWidth && item.align === 'right') x += item.boxWidth - el.width;
+        out.push({ ...el, x } as ExcalidrawElement);
+      }
+    }
+    const keys = generateNKeysBetween(null, null, out.length);
+    const elements = out.map((el, i) => ({ ...el, index: keys[i] }));
     return { elements: elements as unknown as BoardScene['elements'], files };
   }
 

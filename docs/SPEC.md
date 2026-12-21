@@ -287,7 +287,7 @@ Repeat these steps:
 - [x] **T08 Import PDF and images.** Depends on: T04
   - Build: drag-drop or pick files; each PDF page becomes a board page.
   - Done when: a 30-page PDF imports in under 10 seconds.
-- [ ] **T09 Import PowerPoint.** Depends on: T08
+- [x] **T09 Import PowerPoint.** Depends on: T08
   - Build: .pptx slides become board pages, with text kept editable where possible.
   - Done when: a sample deck imports with readable text.
 - [ ] **T10 Annotation tools.** Depends on: T05

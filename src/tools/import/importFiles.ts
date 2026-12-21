@@ -2,12 +2,18 @@ import type { CanvasEngine, Rect } from '../../canvas/types';
 import type { BoardSession } from '../../board/BoardSession';
 import { readImageFile, type LoadedImage } from './images';
 import type { RenderedPage } from './pdf';
+import { slideToItems } from './slideToScene';
 
-export type ImportKind = 'pdf' | 'image' | 'unsupported';
+export type ImportKind = 'pdf' | 'pptx' | 'image' | 'unsupported';
 
 export function importKind(file: { name: string; type: string }): ImportKind {
   const name = file.name.toLowerCase();
   if (file.type === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
+  if (
+    name.endsWith('.pptx') ||
+    file.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  )
+    return 'pptx';
   if (file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|bmp)$/.test(name))
     return 'image';
   return 'unsupported';
@@ -78,6 +84,19 @@ export async function importFiles(files: readonly File[], deps: ImportDeps): Pro
             { dataUrl: p.dataUrl, mimeType: p.mimeType, rect: fitInto(p, view), locked: true },
           ]),
         );
+        session.insertPages(scenes);
+        result.pages += scenes.length;
+      } else if (kind === 'pptx') {
+        onProgress?.({ fileName: file.name, done: 0, total: 0 });
+        const { parsePptx } = await import('./pptx');
+        const deck = parsePptx(await file.arrayBuffer());
+        await engine.loadFonts();
+        const view = engine.getViewportRect();
+        const target = fitInto(deck, view);
+        const scenes = deck.slides.map((slide, i) => {
+          onProgress?.({ fileName: file.name, done: i + 1, total: deck.slides.length });
+          return engine.createScene(slideToItems(slide, deck, target));
+        });
         session.insertPages(scenes);
         result.pages += scenes.length;
       } else {

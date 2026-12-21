@@ -7,6 +7,7 @@ import type {
   Rect,
   SceneChangeInfo,
   SceneElement,
+  SceneItem,
   TextInsert,
   ToolId,
 } from '../canvas/types';
@@ -80,6 +81,29 @@ export class FakeCanvasEngine implements CanvasEngine {
     });
     return { elements, files };
   }
+  createScene(items: readonly SceneItem[]): BoardScene {
+    const files: Record<string, unknown> = {};
+    const elements = items.map((item, i) => {
+      const base = { id: `c${++n}`, version: 1, index: `a${String(i).padStart(4, '0')}` };
+      if (item.kind === 'image') {
+        const id = `img${n}`;
+        files[id] = { id, dataURL: item.dataUrl };
+        return { ...base, type: 'image', fileId: id, ...item.rect, locked: item.locked };
+      }
+      if (item.kind === 'rect')
+        return { ...base, type: 'rectangle', ...item.rect, locked: item.locked };
+      return {
+        ...base,
+        type: 'text',
+        text: item.text,
+        x: item.x,
+        y: item.y,
+        fontSize: item.fontSize,
+      };
+    });
+    return { elements, files };
+  }
+  async loadFonts() {}
   addText(t: TextInsert) {
     this.userEdit({
       elements: [...this.scene.elements, { id: `t${++n}`, version: 1, type: 'text', ...t }],

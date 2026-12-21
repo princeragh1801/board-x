@@ -85,6 +85,30 @@ export interface TextInsert {
   color?: string;
 }
 
+/** Engine-neutral description of an object to put on a page. */
+export type SceneItem =
+  | ({ kind: 'image'; rect: Rect } & ImageInsert)
+  | {
+      kind: 'text';
+      text: string;
+      x: number;
+      y: number;
+      fontSize: number;
+      color?: string;
+      align?: 'left' | 'center' | 'right';
+      /** Width of the box the text is aligned within (for centre/right alignment) */
+      boxWidth?: number;
+      font?: 'hand' | 'sans';
+      locked?: boolean;
+    }
+  | {
+      kind: 'rect';
+      rect: Rect;
+      strokeColor?: string;
+      backgroundColor?: string;
+      locked?: boolean;
+    };
+
 export interface ExportPngOptions {
   /** Pixel ratio (default 2) */
   scale?: number;
@@ -124,6 +148,10 @@ export interface CanvasEngine {
    * PDF pages as new board pages). Each image needs a `rect`.
    */
   createImageScene(images: readonly (ImageInsert & { rect: Rect })[]): BoardScene;
+  /** Build a page scene from simple items (imported slides, templates…). */
+  createScene(items: readonly SceneItem[]): BoardScene;
+  /** Make sure the fonts used for text are loaded, so text is measured correctly. */
+  loadFonts(): Promise<void>;
   addText(text: TextInsert): void;
   /** Text of the selected text elements, joined by newlines (for text-to-speech) */
   getSelectedText(): string;

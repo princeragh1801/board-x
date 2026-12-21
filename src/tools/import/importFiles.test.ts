@@ -34,7 +34,8 @@ test('recognises file kinds', () => {
   expect(importKind(file('a.PDF', ''))).toBe('pdf');
   expect(importKind(file('a', 'application/pdf'))).toBe('pdf');
   expect(importKind(file('photo.jpg', 'image/jpeg'))).toBe('image');
-  expect(importKind(file('deck.pptx', ''))).toBe('unsupported');
+  expect(importKind(file('deck.pptx', ''))).toBe('pptx');
+  expect(importKind(file('deck.key', ''))).toBe('unsupported');
 });
 
 test('each PDF page becomes a new board page with a locked image, opened at the first', async () => {
@@ -98,4 +99,19 @@ test('fitInto centres and fits', () => {
     width: 1000,
     height: 500,
   });
+});
+
+test('a PowerPoint deck becomes one page per slide with its text', async () => {
+  const { makeSampleDeck } = await import('../../test/makePptx');
+  const { store, session, engine, renderPdf, readImage } = setup();
+  const bytes = await makeSampleDeck();
+  const deck = new File([bytes as BlobPart], 'lesson.pptx', { type: '' });
+  const result = await importFiles([deck], { engine, session, renderPdf, readImage });
+  expect(result.pages).toBe(4);
+  const ids = store.pageIds();
+  const texts = store
+    .getPageScene(ids[1])
+    .elements.filter((e) => e.type === 'text')
+    .map((e) => e.text);
+  expect(texts).toEqual(['Photosynthesis', 'Class 7 Science']);
 });

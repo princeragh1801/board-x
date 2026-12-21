@@ -3,7 +3,8 @@ import type { CanvasEngine } from '../canvas/types';
 import type { BoardSession } from '../board/BoardSession';
 import { importFiles, type ImportProgress, type ImportResult } from '../tools/import/importFiles';
 
-export const IMPORT_ACCEPT = 'application/pdf,.pdf,image/*';
+export const IMPORT_ACCEPT =
+  'application/pdf,.pdf,image/*,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
 export interface FileImportState {
   dragging: boolean;

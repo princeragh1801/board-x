@@ -231,3 +231,34 @@ a photo: it appears in the middle of the current page.
 
 **Follow-ups.** PDF text is rasterised (not searchable/editable); text extraction could feed
 searchable lessons (T35). Images are stored inline in the board document (see T03 follow-up).
+
+## T09 Import PowerPoint
+
+**Plan.** Read `.pptx` directly (fflate unzip + DOMParser) rather than rasterising: slide size,
+text boxes with size/weight/colour/alignment/bullets, pictures and solid backgrounds; placeholders
+without a position inherit it from their layout or master. Each slide becomes a page with a locked
+slide outline, editable text elements (wrapped to their box, anchored top/middle/bottom) and
+pictures, scaled to fit the visible board. Test deck generated with pptxgenjs.
+
+**Built.**
+- `src/tools/import/pptx.ts` (parser), `src/tools/import/slideToScene.ts` (layout + word wrap).
+- `CanvasEngine.createScene(items)` — engine-neutral text/image/rect items → page scene (now also
+  used by `createImageScene`); `CanvasEngine.loadFonts()`.
+- `loadScene` re-measures text (`refreshDimensions`), so text saved before a font loaded heals.
+- Import accepts `.pptx` (file picker, drag-and-drop); one undo step per deck.
+- **Bugs fixed:** generated z-order keys weren't valid fractional indices (broke drawing on
+  imported pages) — now generated with `fractional-indexing`; slide text was clipped because it was
+  measured before the Nunito font loaded.
+
+**Check.** Sample 4-slide deck imports as 4 pages; title "Photosynthesis" at ~29 px on a 1280 px
+screen, bullets, red title on slide 3, picture, yellow background on slide 4. Text elements are
+unlocked (editable). See `e2e/import.spec.ts`.
+
+**Manual test.** Drag a `.pptx` onto the board (or More → "Open PDF, slides or picture"). Each
+slide becomes a page inside a grey outline. Double-tap a text with Select to edit it. Write over
+the slide with the pen.
+
+**Follow-ups.** Not imported: charts, tables, SmartArt, gradients/picture backgrounds, theme
+colours (`schemeClr`), group transforms, layout/master decorative shapes. Legacy `.ppt` and Google
+Slides need conversion (Google Slides can be exported as .pptx). Word (.docx) and SMART/IWB files
+from the spec's lesson-building row aren't covered by this task.
