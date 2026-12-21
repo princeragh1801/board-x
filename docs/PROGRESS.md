@@ -296,3 +296,62 @@ answer underneath; Undo removes it. Close each overlay with its × button.
 **Follow-ups.** Magnifier zoom is fixed at 2× (could add pinch-to-zoom on the lens). A grey image
 placeholder can appear for one frame right after inserting a card while images re-render; it
 clears itself.
+
+## T11 Classroom tools
+
+**Plan.** Six "classroom" panel tools in More (searchable: "timer", "wheel", "teams"…), each a
+floating, draggable widget above the board, so it never changes page content. All randomness and
+timekeeping are pure functions with an injectable RNG and clock. Class lists live in their own Yjs
+document in IndexedDB (`boardx-class-lists`), separate from any board, so a teacher's classes show
+up on every board, work offline, and can sync later (T19). The name picker, group maker and
+spinner share the lists.
+
+**Built.** (`src/tools/classroom/`)
+- `random.ts`: shuffle, dice, balanced groups (by count or size), name picking with no repeats
+  within a round, and spinner stop angle (`spinRotation` / `sliceAt`).
+- `clock.ts`: a pausable clock and duration formatting. `useNow.ts`: ticking hook and an end chime
+  (WebAudio, optional).
+- `ClassListStore.ts`: save, edit and delete lists; `parseNames` takes pasted names, one per line
+  or comma-separated; `sharedClassLists()` is persisted to IndexedDB.
+- `Widget.tsx`: draggable shell (title-bar drag, × button, tapping one brings it to the front) plus
+  a `Stepper`.
+- The widgets:
+  - `Timer`: presets of 1/2/3/5/10 min, ±10 s and ±1 min, big digits, flash, chime, and "Time's up!".
+  - `Stopwatch`: with laps.
+  - `Dice`: 1–3 dice with a total.
+  - `Spinner`: numbers 1–N or class names.
+  - `NamePicker`: each name once per round.
+  - `GroupMaker`.
+- `ClassListPicker.tsx`: choose, add and edit lists; remembers the last class used.
+- `widgets.tsx`: registry of the widgets. Wired into `App.tsx`; tools added to the registry; icons
+  and i18n keys added (`classroom.*`, `tool.*`, `widget.*`, plurals for name counts).
+
+**Check.**
+- Unit tests: `logic.test.ts` (13) and `widgets.test.tsx` (11), covering the timer with fake
+  timers, the end state, laps, dice totals, saving, editing and deleting lists, a round of picks,
+  groups, the spinner result matching the wheel, and a Yjs round trip of class lists.
+- `e2e/classroom.spec.ts`:
+  - The timer is found by typing "timer" in More and counts down.
+  - All buttons are at least 48 px.
+  - Dragging a widget leaves no stroke on the board.
+  - A class list is stored in IndexedDB and is still there after a reload.
+  - The group maker uses the same list.
+  - The spinner, dice and stopwatch work.
+- Lint, typecheck, 161 unit and 32 e2e tests pass.
+
+**Manual test.**
+1. More → type "timer" → Timer → 1 min → Start. Pause and Resume work, and at 0 the digits flash
+   red with a chime.
+2. More → Name picker: enter "Class 5B" and paste names → Save. Tap "Pick a name" until everyone
+   has had a turn ("0 of N still to pick").
+3. Reload the page and open the Name picker again: the class is still there.
+4. Group maker → choose 3 groups → Make groups.
+5. Spinner → Class list → Spin.
+6. Dice → 3 → Roll.
+7. Drag any widget by its title bar, and close it with ×.
+
+**Follow-ups.**
+- Widgets aren't saved with the board and close on reload.
+- They could become board objects or activities (spec principle 7).
+- Noise meter and rewards (spec row "Classroom engagement") aren't in this task.
+- Opening the app itself offline is covered by T16.

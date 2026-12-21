@@ -14,6 +14,8 @@ import { ScreenShade } from '../tools/annotation/ScreenShade';
 import { Spotlight } from '../tools/annotation/Spotlight';
 import { Magnifier } from '../tools/annotation/Magnifier';
 import { insertRevealCard } from '../tools/annotation/revealCard';
+import { Widget } from '../tools/classroom/Widget';
+import { CLASSROOM_WIDGETS, isClassroomWidget } from '../tools/classroom/widgets';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -42,12 +44,29 @@ export function App() {
     });
   const closeOverlay = (o: Overlay) =>
     setOverlays((prev) => new Set([...prev].filter((x) => x !== o)));
+  // Open classroom widgets in the order they were opened (render order stays stable so a drag is
+  // never interrupted) and their stacking order (last = on top).
+  const [widgets, setWidgets] = useState<string[]>([]);
+  const [stack, setStack] = useState<string[]>([]);
+  const raiseWidget = (id: string) =>
+    setStack((prev) =>
+      prev[prev.length - 1] === id ? prev : [...prev.filter((w) => w !== id), id],
+    );
+  const openWidget = (id: string) => {
+    setWidgets((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    raiseWidget(id);
+  };
+  const closeWidget = (id: string) => {
+    setWidgets((prev) => prev.filter((w) => w !== id));
+    setStack((prev) => prev.filter((w) => w !== id));
+  };
   const getSurface = useCallback(() => engine?.getRenderSurface() ?? null, [engine]);
 
   const onCommand = (id: string) => {
     if (id === 'import') fileImport.openPicker();
     else if (id === 'reveal-card' && engine) insertRevealCard(engine);
     else if (OVERLAYS.includes(id)) toggleOverlay(id as Overlay);
+    else if (isClassroomWidget(id)) openWidget(id);
   };
 
   useEffect(() => {
@@ -104,6 +123,24 @@ export function App() {
       {overlays.has('magnifier') && (
         <Magnifier getSurface={getSurface} onClose={() => closeOverlay('magnifier')} />
       )}
+      {widgets.map((id, i) => {
+        const def = CLASSROOM_WIDGETS[id];
+        return (
+          <Widget
+            key={id}
+            id={id}
+            title={def.title}
+            icon={def.icon}
+            width={def.width}
+            initial={widgetStart(def.width, i)}
+            onClose={() => closeWidget(id)}
+            onFocus={() => raiseWidget(id)}
+            zIndex={30 + Math.max(0, stack.indexOf(id))}
+          >
+            <def.Component />
+          </Widget>
+        );
+      })}
       {session && engine && <Toolbar engine={engine} session={session} onCommand={onCommand} />}
       {session && <PageStrip session={session} />}
       <GestureFeedback palm={gestures.palm} toast={gestures.toast} />
@@ -122,4 +159,12 @@ export function App() {
       )}
     </main>
   );
+}
+
+/** New widgets open near the middle, each a little lower and to the right of the last. */
+function widgetStart(width: number, i: number) {
+  return {
+    x: Math.round(window.innerWidth / 2 - width / 2 + i * 32),
+    y: Math.round(Math.max(16, window.innerHeight * 0.12) + i * 32),
+  };
 }

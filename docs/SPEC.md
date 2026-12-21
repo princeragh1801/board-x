@@ -293,7 +293,7 @@ Repeat these steps:
 - [x] **T10 Annotation tools.** Depends on: T05
   - Build: screen shade, spotlight, magnifier, reveal card. Spec: “Core features” annotation row.
   - Done when: each tool works over imported content.
-- [ ] **T11 Classroom tools.** Depends on: T05
+- [x] **T11 Classroom tools.** Depends on: T05
   - Build: timer, stopwatch, spinner, dice, random name picker, group maker.
   - Done when: class lists for the name picker are saved offline.
 - [ ] **T12 Modes and onboarding.** Depends on: T05
