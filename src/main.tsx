@@ -10,9 +10,11 @@ import '@fontsource/noto-sans-bengali/700.css';
 import './ui/global.css';
 import { setLanguage } from './i18n';
 import { applyDisplaySettings, getSettings } from './storage/settings';
+import { registerServiceWorker } from './pwa/registerServiceWorker';
 
 setLanguage(getSettings().language);
 applyDisplaySettings();
+registerServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -308,7 +308,7 @@ Repeat these steps:
 - [x] **T15 Export.** Depends on: T04
   - Build: export the board to PDF and PNG; save and open a `.boardx` file.
   - Done when: an exported file reopens identically.
-- [ ] **T16 Installable offline app.** Depends on: T03
+- [x] **T16 Installable offline app.** Depends on: T03
   - Build: service worker and installable PWA.
   - Done when: the app installs and opens with no network.
 - [ ] **T17 Ink latency.** Depends on: T06

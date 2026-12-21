@@ -7,25 +7,62 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Never reload by itself in the middle of a lesson: the app shows "Update now" instead.
+      registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
+        id: '/',
         name: 'BoardX',
         short_name: 'BoardX',
         description: 'The smart board app that works on every screen.',
+        start_url: '.',
+        scope: '.',
         theme_color: '#1f3a5f',
         background_color: '#ffffff',
         display: 'fullscreen',
+        display_override: ['fullscreen', 'standalone'],
         orientation: 'any',
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        categories: ['education', 'productivity'],
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          {
+            src: 'icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,mjs}'],
+        // Parts of the canvas library BoardX never loads (Mermaid diagrams, the library's own UI
+        // translations) are left out of the install download (~3 MB); the runtime cache below
+        // still keeps them if they are ever used.
+        globIgnores: [
+          '**/assets/*{Diagram,diagram}*',
+          '**/assets/{mermaid,cytoscape,swimlanes,cose-bilkent}*',
+          '**/assets/[a-z][a-z]-[A-Z][A-Z]-*.js',
+          '**/assets/[a-z][a-z][a-z]-[A-Z][A-Z]-*.js',
+        ],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
+        navigateFallback: 'index.html',
+        runtimeCaching: [
+          {
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes('/assets/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'boardx-assets', expiration: { maxEntries: 200 } },
+          },
+        ],
       },
     }),
   ],
+  build: {
+    // The canvas library is one large chunk by design (loaded once, then cached offline).
+    chunkSizeWarningLimit: 2500,
+  },
   test: {
     environment: 'jsdom',
     globals: true,

@@ -64,6 +64,7 @@ const paths: Record<string, string> = {
   folder: 'M3 6h6l2 2h10v11H3z',
   filePdf: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
+  install: 'M12 3v11M7 9l5 5 5-5M5 17v3h14v-3',
   follow: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 110 6 3 3 0 010-6z',
 };
 

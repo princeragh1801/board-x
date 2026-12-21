@@ -28,6 +28,8 @@ import { speak, speechSupported } from '../tools/accessibility/speech';
 import { exportBaseName } from '../tools/export/download';
 import { exportBoardPdf, exportPagePng, saveBoardFile } from '../tools/export/exportBoard';
 import { BOARD_FILE_EXTENSION } from '../storage/boardFile';
+import { AppStatus } from './AppStatus';
+import { getPwaState, promptInstall } from '../pwa/pwaState';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -103,6 +105,11 @@ export function App() {
     }
   };
 
+  const install = async () => {
+    if (getPwaState().installed) setNotice('pwa.installed');
+    else if (!(await promptInstall())) setNotice('pwa.installHint');
+  };
+
   const [languageDialog, setLanguageDialog] = useState(false);
   const closeLanguageDialog = useCallback(() => setLanguageDialog(false), []);
   const chooseLanguage = (language: string) => {
@@ -148,6 +155,7 @@ export function App() {
     else if (id === 'language') setLanguageDialog(true);
     else if (id === 'accessibility') setA11yDialog(true);
     else if (id === 'read-aloud') readAloud();
+    else if (id === 'install') void install();
   };
 
   useEffect(() => {
@@ -255,6 +263,7 @@ export function App() {
         />
       )}
       {a11yDialog && <AccessibilityDialog onClose={closeA11yDialog} />}
+      <AppStatus />
       {pdfProgress && (
         <div className="bx-import bx-panel" role="status" data-testid="export-progress">
           <strong>{t('export.working', pdfProgress)}</strong>

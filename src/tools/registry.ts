@@ -218,6 +218,14 @@ const builtIn: ToolDef[] = [
     keywords: ['png', 'image', 'picture', 'photo', 'export', 'screenshot', 'share'],
   },
   {
+    id: 'install',
+    label: 'tool.install',
+    icon: 'install',
+    group: 'settings',
+    kind: 'action',
+    keywords: ['install', 'app', 'offline', 'home screen', 'desktop', 'shortcut'],
+  },
+  {
     id: 'mode',
     label: 'tool.mode',
     icon: 'mode',

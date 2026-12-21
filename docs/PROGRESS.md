@@ -594,3 +594,63 @@ Lint, typecheck, 214 unit and 46 e2e tests pass.
 - On Android/Windows packages (T18), saving should use the native share/save dialogs.
 - `.boardx` keeps pictures as base64; a later version could store them as separate zip entries to
   save about 25 %.
+
+## T16 Installable offline app
+
+**Plan.**
+- `vite-plugin-pwa` was already in place but its service worker was never registered. Register it
+  in production builds.
+- Make the manifest pass Chrome's installability checks: PNG 192/512 icons and a maskable icon.
+- Precache everything the app needs offline.
+- Updates wait for the user ("Update now"), so the board never reloads in the middle of a lesson.
+- Test against the real production build.
+
+**Built.**
+- `src/pwa/registerServiceWorker.ts`: `registerSW` with `registerType: 'prompt'`. Production only.
+- `src/pwa/pwaState.ts`: offline-ready, update-waiting and install state. Captures the browser's
+  `beforeinstallprompt`, so More → "Install app" shows the real prompt. Otherwise it explains the
+  browser menu option, or says the app is already installed.
+- `src/ui/AppStatus.tsx`: a short "Ready to work offline" notice and an "A new version of BoardX is
+  ready — Update now / Later" banner.
+- Manifest:
+  - `id`, `start_url`, `scope`, categories.
+  - `display: fullscreen` with a standalone fallback.
+  - Icons rendered to PNG by `scripts/make-icons.mjs` (Playwright): `public/icons/icon-192.png`,
+    `icon-512.png`, `icon-maskable-512.png` (full-bleed, safe zone) and `apple-touch-icon.png`.
+- `index.html`: description, icon and apple-touch-icon links.
+- Workbox:
+  - Precaches JS, CSS, fonts (Excalidraw and Noto Indic), the pdf.js worker and icons.
+  - Leaves out parts of the canvas library BoardX never loads (Mermaid diagrams, its 51 UI
+    locales). The precache drops from 11.0 MB to 7.9 MB.
+  - A `CacheFirst` runtime cache keeps any other `/assets/` file once used.
+  - `navigateFallback` serves the app shell offline.
+- Playwright starts a second server (`npm run build && vite preview` on port 5200) for these tests.
+- Build chunk warning limit raised for the canvas-library chunk.
+
+**Check.** "The app installs and opens with no network": `e2e/offline.spec.ts`, against the
+production build:
+- Chrome's `Page.getInstallabilityErrors` returns none.
+- The manifest has 192/512 and maskable icons.
+- After the first visit the browser goes offline and the page reloads. The app opens, a stroke can
+  be drawn (Undo becomes enabled), a PDF imports (pdf.js and its worker come from the cache), the
+  timer opens, the Bengali UI font loads from the cache, and after another offline reload the board
+  still has both pages.
+
+Unit tests (`pwaState.test.tsx`): the install prompt flow, an update applied only on "Update now",
+"Later", and the offline-ready notice.
+
+Lint, typecheck, 217 unit and 48 e2e tests pass.
+
+**Manual test.**
+1. `npm run build && npx vite preview`, then open it in Chrome or Edge.
+2. The install icon appears in the address bar, or use More → "Install app". Install: the app opens
+   full screen with the BoardX icon.
+3. In DevTools → Network choose "Offline" (or unplug the network) and reload: the board opens and
+   works.
+4. Deploy a new build: a banner offers "Update now".
+
+**Follow-ups.**
+- The first visit downloads about 7.9 MB (about 3 MB gzipped on the wire). On very slow school
+  connections T18's native packages avoid this entirely.
+- iOS Safari supports "Add to Home Screen" but ignores `beforeinstallprompt`. The hint text covers
+  it.
