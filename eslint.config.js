@@ -28,4 +28,15 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Only the canvas adapter may know about Excalidraw (see src/canvas/types.ts).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/canvas/**', 'src/test/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['@excalidraw/*'], message: 'Use the CanvasEngine interface.' }] },
+      ],
+    },
+  },
 );

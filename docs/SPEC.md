@@ -266,7 +266,7 @@ Repeat these steps:
 - [x] **T01 Project scaffold and CLAUDE.md.** Depends on: none
   - Build: React + TypeScript + Vite PWA, ESLint, Prettier, Vitest, Playwright. `CLAUDE.md` summarising the product, the modes, the ease-of-use principles, the stack and the loop rules. Folders: `src/canvas`, `src/storage`, `src/tools`, `src/ui`, `src/i18n`, `server/`.
   - Done when: `npm run dev`, `npm test` and `npm run lint` all work; `CLAUDE.md` exists.
-- [ ] **T02 Canvas engine.** Depends on: T01
+- [x] **T02 Canvas engine.** Depends on: T01
   - Build: a `CanvasEngine` interface and an Excalidraw (MIT) adapter behind it, so the engine can be swapped. Full-screen board, pen ready on open, no login.
   - Done when: you can draw on open; no app code outside `src/canvas` imports Excalidraw.
 - [ ] **T03 Local-first storage.** Depends on: T02

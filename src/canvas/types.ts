@@ -1,0 +1,103 @@
+/**
+ * Engine-neutral canvas contract. App code talks only to `CanvasEngine`; the Excalidraw adapter in
+ * this folder is the only code that knows about Excalidraw, so the engine can be swapped later
+ * (e.g. for a native Android ink layer or tldraw).
+ */
+
+export type ToolId =
+  | 'pen'
+  | 'highlighter'
+  | 'eraser'
+  | 'select'
+  | 'hand'
+  | 'rectangle'
+  | 'ellipse'
+  | 'diamond'
+  | 'arrow'
+  | 'line'
+  | 'text'
+  | 'laser';
+
+export const ALL_TOOLS: readonly ToolId[] = [
+  'pen',
+  'highlighter',
+  'eraser',
+  'select',
+  'hand',
+  'rectangle',
+  'ellipse',
+  'diamond',
+  'arrow',
+  'line',
+  'text',
+  'laser',
+];
+
+/**
+ * A JSON-serialisable snapshot of one board page. The element and file shapes belong to the engine;
+ * callers must treat them as opaque and only store, copy or hand them back.
+ */
+export interface BoardScene {
+  elements: readonly unknown[];
+  files: Readonly<Record<string, unknown>>;
+}
+
+export const EMPTY_SCENE: BoardScene = { elements: [], files: {} };
+
+export interface InkStyle {
+  color: string;
+  /** 1 = thin, 2 = medium, 4 = bold */
+  width: 1 | 2 | 4;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ImageInsert {
+  /** data: URL of a PNG, JPEG, SVG or WebP image */
+  dataUrl: string;
+  mimeType: string;
+  /** Scene-space rectangle; defaults to fit the current viewport */
+  rect?: Rect;
+  /** Lock the image so ink can be drawn over it without moving it (imported pages) */
+  locked?: boolean;
+}
+
+export interface TextInsert {
+  text: string;
+  x: number;
+  y: number;
+  fontSize?: number;
+  color?: string;
+}
+
+export interface CanvasEngine {
+  readonly kind: string;
+  setTool(tool: ToolId): void;
+  getTool(): ToolId;
+  setInkStyle(style: Partial<InkStyle>): void;
+  getInkStyle(): InkStyle;
+  /** Current page content */
+  getScene(): BoardScene;
+  /** Replace the page content (e.g. page switch or reload). Does not fire `onSceneChange`. */
+  loadScene(scene: BoardScene): void;
+  /** Fires after the user (or an insert call) changed the elements of the current page. */
+  onSceneChange(cb: (scene: BoardScene) => void): () => void;
+  onToolChange(cb: (tool: ToolId) => void): () => void;
+  addImage(image: ImageInsert): Promise<void>;
+  addText(text: TextInsert): void;
+  /** Text of the selected text elements, joined by newlines (for text-to-speech) */
+  getSelectedText(): string;
+  /** The visible area in scene coordinates */
+  getViewportRect(): Rect;
+  /** Render a scene to PNG (defaults to the current page) */
+  exportPng(scene?: BoardScene, opts?: { scale?: number; background?: string }): Promise<Blob>;
+  /** Render a scene to an SVG element (defaults to the current page) */
+  exportSvg(scene?: BoardScene): Promise<SVGSVGElement>;
+  /** The element that receives pointer input, for gesture handling */
+  getInputElement(): HTMLElement | null;
+}
