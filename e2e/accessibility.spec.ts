@@ -182,3 +182,42 @@ test('axe: the phone remote pairing dialog and the phone screen have no violatio
   await expect(phone.getByTestId('remote-page')).toBeVisible();
   await expectNoAxeViolations(phone, 'phone remote');
 });
+
+test('axe: the quiz composer, board card, student sheet and reports have no violations', async ({
+  page,
+  browser,
+}) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('quiz');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Quiz and poll' }).click();
+  await page.getByTestId('quiz-start').click(); // shows what's missing
+  await expectNoAxeViolations(page, 'quiz composer');
+  await page.getByRole('radio', { name: 'True or false' }).click();
+  await page.getByTestId('quiz-question').fill('The Sun is a star');
+  await page.getByRole('radio', { name: 'True', exact: true }).click();
+  await page.getByTestId('quiz-start').click();
+  const code = (await page.getByTestId('join-code').textContent())!.replace(' ', '');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Show results' }).click();
+  await expectNoAxeViolations(page, 'quiz card');
+
+  const student = await (
+    await browser.newContext({ viewport: { width: 412, height: 915 } })
+  ).newPage();
+  await openBoard(student, `/?join=${code}`);
+  await expect(student.getByTestId('student-activity')).toBeVisible();
+  await expectNoAxeViolations(student, 'student name');
+  await student.getByRole('textbox', { name: 'Your name' }).fill('Asha');
+  await student.getByRole('button', { name: 'Continue' }).click();
+  await student.getByRole('button', { name: 'True' }).click();
+  await expectNoAxeViolations(student, 'student sheet');
+
+  await page.getByRole('button', { name: 'Stop answers' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('report');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Quiz reports' }).click();
+  await page.getByTestId('report').locator('summary').click();
+  await expectNoAxeViolations(page, 'quiz reports');
+});

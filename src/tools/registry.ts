@@ -242,6 +242,22 @@ const builtIn: ToolDef[] = [
     keywords: ['remote', 'phone', 'mobile', 'notes', 'photo', 'camera', 'control', 'clicker'],
   },
   {
+    id: 'quiz',
+    label: 'tool.quiz',
+    icon: 'quiz',
+    group: 'classroom',
+    kind: 'panel',
+    keywords: ['quiz', 'poll', 'question', 'mcq', 'vote', 'test', 'exit ticket', 'assessment'],
+  },
+  {
+    id: 'quiz-reports',
+    label: 'tool.quizReports',
+    icon: 'grid',
+    group: 'classroom',
+    kind: 'panel',
+    keywords: ['report', 'results', 'marks', 'scores', 'quiz', 'csv', 'spreadsheet'],
+  },
+  {
     id: 'install',
     label: 'tool.install',
     icon: 'install',

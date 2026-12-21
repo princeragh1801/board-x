@@ -37,6 +37,10 @@ import { formatCode } from '../sync/room';
 import { GuestDialog, JoinDialog, LiveBadge, ShareDialog } from './LiveBoard';
 import { useRemoteHost } from '../remote/useRemoteHost';
 import { RemoteDialog } from './RemoteDialog';
+import { useClassroom, useQuizHistory, useQuizHost } from '../tools/quiz/hooks';
+import { ClassActivity } from '../tools/quiz/ClassActivity';
+import { QuizComposer } from '../tools/quiz/QuizComposer';
+import { ReportsDialog } from '../tools/quiz/Reports';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -125,6 +129,12 @@ export function App() {
 
   const [latencyPanel, setLatencyPanel] = useState(false);
 
+  // Quizzes and polls run in the class room that goes with the live board.
+  const classroom = useClassroom(live);
+  const quizHistory = useQuizHistory();
+  const [quizDialog, setQuizDialog] = useState<'compose' | 'reports' | null>(null);
+  const closeQuizDialog = useCallback(() => setQuizDialog(null), []);
+
   // Live board: share this board with a QR code / code, or join someone else's.
   const openLive = () => {
     if (live?.role === 'guest') setLiveDialog('guest');
@@ -133,6 +143,11 @@ export function App() {
       setLiveDialog('share');
     }
   };
+  const quiz = useQuizHost(
+    live?.role === 'host' ? (classroom?.channel ?? null) : null,
+    quizHistory,
+    openLive,
+  );
   const stopLive = (notice: MessageKey) => {
     leave();
     setLiveDialog(null);
@@ -188,6 +203,8 @@ export function App() {
     else if (id === 'ink-latency') setLatencyPanel((v) => !v);
     else if (id === 'share') openLive();
     else if (id === 'join') setLiveDialog('join');
+    else if (id === 'quiz') setQuizDialog('compose');
+    else if (id === 'quiz-reports') setQuizDialog('reports');
     else if (id === 'remote') {
       remote.pair();
       setRemoteDialog(true);
@@ -321,6 +338,28 @@ export function App() {
           onChange={chooseLanguage}
           onClose={closeLanguageDialog}
         />
+      )}
+      {live && classroom && (
+        <ClassActivity
+          role={live.role}
+          channel={classroom.channel}
+          sync={classroom.sync}
+          controls={quiz}
+          answerKey={quiz.key}
+        />
+      )}
+      {quizDialog === 'compose' && (
+        <QuizComposer
+          onStart={(draft) => {
+            quiz.start(draft);
+            setQuizDialog(null);
+          }}
+          onReports={() => setQuizDialog('reports')}
+          onClose={closeQuizDialog}
+        />
+      )}
+      {quizDialog === 'reports' && quizHistory && (
+        <ReportsDialog history={quizHistory} onClose={closeQuizDialog} />
       )}
       {live && (
         <LiveBadge

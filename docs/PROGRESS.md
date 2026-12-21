@@ -1017,3 +1017,89 @@ met.
   screen.
 - Anyone who gets the remote link controls the board until "New code". Consider a confirm-on-board
   step the first time a new phone connects.
+
+## T21 Quizzes and polls
+
+**Plan.**
+- Activities run in a class room that goes with the live board (`<code>-C`): a separate small Yjs
+  document, so quiz traffic never touches the board's pages or undo.
+  - `current.activity` is the running question (written by the teacher).
+  - `answers[activityId][studentId]` holds the answers. Each student writes only their own
+    entry, so 40 students answering at once never conflict.
+- The answer key stays on the teacher's device (`QuizHistory`, IndexedDB `boardx-quiz`, never
+  synced) until "Show the answer". Finished questions are saved there for reports.
+- Kinds: multiple choice (2–6 options), true/false, fill in the blank (accepted answers; case and
+  spacing ignored), poll (no right answer), exit ticket (1–5 rating plus "one thing I learned").
+- Teacher: More → "Quiz and poll" opens a composer that lists what's missing. Start → a card on
+  the board (readable from the back) with answered/joined counts and controls: Show results,
+  Show the answer, Stop answers, Done. If the board isn't live yet, Start shares it first and
+  shows the join code.
+- Student: an answer sheet at the bottom of their screen. They enter their name once, then get
+  big answer buttons. They can change the answer until it closes, then see right/wrong and the
+  results. The sheet can be minimised.
+- Reports: past questions, each student's answer and right/wrong, % correct, CSV download.
+
+**Built.**
+- `src/tools/quiz/model.ts`: types and `draftProblems`, `normalizeText`/`parseAccepted`,
+  `isCorrect`, `validAnswer` (a device could send anything), `tally` (per option / grouped
+  fill-ins / rating distribution and average), `reportCsv` (quoted cells).
+- `src/tools/quiz/ClassChannel.ts`: start (the old question's answers are dropped from the shared
+  document; the teacher keeps them in reports), show results, reveal, close, clear. `submit`
+  works only while open and with a valid answer.
+- `src/tools/quiz/QuizHistory.ts`: answer keys and saved records (saving again replaces).
+- `src/tools/quiz/hooks.ts`:
+  - `useChanges`, `useClassroom(live)`, `useQuizHistory`.
+  - `useQuizHost`: if the board isn't live, the question is queued while sharing starts. It
+    also handles close-and-save and finish.
+  - Student id and name in localStorage.
+- UI: `QuizComposer`, `ActivityCard` (in the draggable widget shell), `StudentActivity`,
+  `ActivityResults`/`ResultBars`, and `Reports` (CSV with a BOM so Excel reads Indian scripts).
+  `ClassActivity` picks the teacher card or the student sheet.
+- Registry tools `quiz` and `quiz-reports` (Classroom group, in More).
+- Strings in all 5 languages. Number-only labels such as "11 (28%)" are built in code, not
+  translated.
+- Global fix: a selected button no longer loses its background on hover (white text on a pale
+  background failed contrast).
+
+**Check.** Done when "40 simulated students can answer at once": met.
+- `server/quiz.test.ts` (Node, real WebSockets): 40 students answer in the same tick and the
+  teacher counts 40 with exact per-option counts. The key isn't sent before reveal; a changed
+  answer is updated; answers after closing are refused; reveal reaches all 40. Runs in about
+  0.4 s.
+- `e2e/quiz.spec.ts`:
+  1. The teacher composes in the UI; Start shares the board.
+  2. A real phone-sized student joins via the link, enters a name and answers.
+  3. 39 simulated students answer at once. The card shows "40 answered · 40 joined".
+  4. Results bars show Mercury 11. Stop answers, then Show the answer: the student sees
+     "Correct, well done!".
+  5. Done clears both screens. The report shows "40 answers · 28% correct", and the CSV
+     downloads.
+  6. A second test: fill-in answers are grouped ("Photosynthesis" = "photosynthesis "), with
+     the right one marked.
+- Unit tests: `model.test.ts` (problems, matching, validation, tallies, CSV quoting, the channel
+  and the key), `QuizUI.test.tsx` (composer validation, exit-ticket default, student name →
+  answer → teacher count → reveal, reports and CSV and two-tap delete).
+- Axe: composer with errors, card with results, student name step and sheet, reports have no
+  violations.
+- Quiz and live specs passed 3× repeated.
+- Lint, typecheck and Prettier are clean; 273 unit tests and 58 e2e tests pass.
+
+**Manual test.**
+1. With the sync server running, on the panel: More → "Quiz and poll" → write a multiple-choice
+   question, tick the right answer → Start.
+2. Students scan the QR. Each enters their name once and taps an answer. The card counts up.
+3. Show results → bars. Stop answers → Show the answer. Students see right/wrong.
+4. Done. More → "Quiz reports" → open the question → Download spreadsheet → open the CSV in
+   Excel or Sheets: names and Hindi text display correctly.
+5. Try an exit ticket at the end of class: average understanding and the "learned" notes.
+
+**Follow-ups.**
+- Answers travel in the shared class document, so a determined student with developer tools
+  could read classmates' answers. For tests that matter, route answers to the teacher only (a
+  server-side "teacher-only" map).
+- Question bank and reuse; timed questions (countdown); images in questions; several questions
+  as one quiz.
+- Reports per student across lessons (T27 class progress builds on this). Export to Google
+  Classroom (T28).
+- Identity is a name typed on the device. Class lists (T11) could give a pick-your-name list
+  instead.

@@ -326,7 +326,7 @@ Repeat these steps:
 - [x] **T20 Phone remote.** Depends on: T19
   - Build: teacher’s phone changes pages, shows private notes and pushes photos to the board.
   - Done when: works on a phone browser.
-- [ ] **T21 Quizzes and polls.** Depends on: T19
+- [x] **T21 Quizzes and polls.** Depends on: T19
   - Build: MCQ, true/false and fill-in questions; polls; live results; exit tickets; reports.
   - Done when: 40 simulated students can answer at once.
 - [ ] **T22 QR answer cards.** Depends on: T21
