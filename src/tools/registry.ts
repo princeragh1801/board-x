@@ -28,6 +28,7 @@ export type ToolGroup =
   | 'classroom'
   | 'stem'
   | 'business'
+  | 'file'
   | 'settings';
 
 const tools: ToolDef[] = [];
@@ -183,6 +184,38 @@ const builtIn: ToolDef[] = [
     group: 'classroom',
     kind: 'panel',
     keywords: ['teams', 'groups', 'pairs', 'random', 'class list', 'split'],
+  },
+  {
+    id: 'save-board',
+    label: 'tool.saveBoard',
+    icon: 'save',
+    group: 'file',
+    kind: 'action',
+    keywords: ['save', 'download', 'file', 'boardx', 'lesson', 'backup', 'keep'],
+  },
+  {
+    id: 'open-board',
+    label: 'tool.openBoard',
+    icon: 'folder',
+    group: 'file',
+    kind: 'action',
+    keywords: ['open', 'load', 'file', 'boardx', 'lesson'],
+  },
+  {
+    id: 'export-pdf',
+    label: 'tool.exportPdf',
+    icon: 'filePdf',
+    group: 'file',
+    kind: 'action',
+    keywords: ['pdf', 'export', 'print', 'share', 'notes', 'download'],
+  },
+  {
+    id: 'export-png',
+    label: 'tool.exportPng',
+    icon: 'image',
+    group: 'file',
+    kind: 'action',
+    keywords: ['png', 'image', 'picture', 'photo', 'export', 'screenshot', 'share'],
   },
   {
     id: 'mode',

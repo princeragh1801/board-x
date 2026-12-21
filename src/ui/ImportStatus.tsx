@@ -24,6 +24,7 @@ export function ImportStatus({ dragging, progress, result }: FileImportState) {
       )}
       {!progress && result && (
         <div className="bx-import bx-panel" role="status" data-testid="import-result">
+          {result.opened && <span>{t('import.opened', { name: result.opened })}</span>}
           {result.pages > 0 && <span>{tp('import.pages', result.pages)}</span>}
           {result.images > 0 && <span>{tp('import.images', result.images)}</span>}
           {result.failed.length > 0 && (

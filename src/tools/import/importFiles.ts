@@ -3,11 +3,13 @@ import type { BoardSession } from '../../board/BoardSession';
 import { readImageFile, type LoadedImage } from './images';
 import type { RenderedPage } from './pdf';
 import { slideToItems } from './slideToScene';
+import { decodeBoardFile, isBoardFile } from '../../storage/boardFile';
 
-export type ImportKind = 'pdf' | 'pptx' | 'image' | 'unsupported';
+export type ImportKind = 'board' | 'pdf' | 'pptx' | 'image' | 'unsupported';
 
 export function importKind(file: { name: string; type: string }): ImportKind {
   const name = file.name.toLowerCase();
+  if (isBoardFile(file)) return 'board';
   if (file.type === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
   if (
     name.endsWith('.pptx') ||
@@ -30,6 +32,8 @@ export interface ImportResult {
   images: number;
   failed: string[];
   unsupported: string[];
+  /** Name of a board file that was opened (it replaced the board) */
+  opened?: string;
 }
 
 export interface ImportDeps {
@@ -58,7 +62,8 @@ export function fitInto(size: { width: number; height: number }, view: Rect, mar
 
 /**
  * Import dropped or picked files: every PDF page becomes a new board page (a locked background
- * image you can write over); images are placed on the current page.
+ * image you can write over); images are placed on the current page; a `.boardx` file opens as the
+ * board (the old pages stay recoverable).
  */
 export async function importFiles(files: readonly File[], deps: ImportDeps): Promise<ImportResult> {
   const { engine, session, onProgress } = deps;
@@ -73,7 +78,12 @@ export async function importFiles(files: readonly File[], deps: ImportDeps): Pro
       continue;
     }
     try {
-      if (kind === 'pdf') {
+      if (kind === 'board') {
+        onProgress?.({ fileName: file.name, done: 0, total: 0 });
+        const pages = decodeBoardFile(new Uint8Array(await file.arrayBuffer()));
+        session.replaceAllPages(pages);
+        result.opened = file.name;
+      } else if (kind === 'pdf') {
         onProgress?.({ fileName: file.name, done: 0, total: 0 });
         const pages = await renderPdf(await file.arrayBuffer(), {
           onProgress: (done, total) => onProgress?.({ fileName: file.name, done, total }),

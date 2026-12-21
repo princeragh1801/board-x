@@ -318,3 +318,33 @@ describe('page operations can be undone; deleted pages can be recovered', () => 
     expect(store.getPage(b)).toBeUndefined();
   });
 });
+
+test('opening a board file replaces all pages; Undo brings the old board back', () => {
+  const store = new BoardStore();
+  const engine = new FakeCanvasEngine();
+  const session = new BoardSession(store, engine);
+  engine.userDraws({ id: 'old1' });
+  session.addPage();
+  engine.userDraws({ id: 'old2' });
+  const before = session.allPageScenes();
+  const oldIds = session.getState().pageIds;
+
+  const fileScenes = [
+    { elements: [{ id: 'f1', version: 1, index: 'a0' }], files: {} },
+    { elements: [{ id: 'f2', version: 1, index: 'a0' }], files: {} },
+    { elements: [{ id: 'f3', version: 1, index: 'a0' }], files: {} },
+  ];
+  session.replaceAllPages(fileScenes);
+  expect(session.allPageScenes()).toEqual(fileScenes);
+  expect(session.getState().currentIndex).toBe(0);
+  expect(engine.scene.elements.map((e) => e.id)).toEqual(['f1']);
+  // The old pages are recoverable from "Recently deleted".
+  expect(store.deletedPageIds().sort()).toEqual([...oldIds].sort());
+
+  session.undo();
+  expect(session.getState().pageIds).toEqual(oldIds);
+  expect(session.allPageScenes()).toEqual(before);
+
+  session.redo();
+  expect(session.allPageScenes()).toEqual(fileScenes);
+});

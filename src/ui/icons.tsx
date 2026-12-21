@@ -60,6 +60,10 @@ const paths: Record<string, string> = {
   language: 'M4 5h8M8 3v2M5 5c0 4 3 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5',
   speaker: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11',
   accessibility: 'M12 3a2 2 0 110 4 2 2 0 010-4zM5 8l7 2 7-2M12 10v4M9 21l3-7 3 7',
+  save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  filePdf: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
   follow: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 110 6 3 3 0 010-6z',
 };
 

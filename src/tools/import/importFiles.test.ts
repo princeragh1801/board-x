@@ -115,3 +115,38 @@ test('a PowerPoint deck becomes one page per slide with its text', async () => {
     .map((e) => e.text);
   expect(texts).toEqual(['Photosynthesis', 'Class 7 Science']);
 });
+
+describe('board files', () => {
+  it('a .boardx file opens as the board', async () => {
+    const { encodeBoardFile } = await import('../../storage/boardFile');
+    const { BoardStore } = await import('../../storage/BoardStore');
+    const { BoardSession } = await import('../../board/BoardSession');
+    const { FakeCanvasEngine } = await import('../../test/FakeCanvasEngine');
+    const engine = new FakeCanvasEngine();
+    const session = new BoardSession(new BoardStore(), engine);
+    const pages = [
+      { elements: [{ id: 'x', version: 1, index: 'a0' }], files: {} },
+      { elements: [{ id: 'y', version: 1, index: 'a0' }], files: {} },
+    ];
+    const bytes = encodeBoardFile(pages);
+    const file = new File([bytes as BlobPart], 'Lesson.boardx');
+    const result = await importFiles([file], { engine, session });
+    expect(result).toMatchObject({ opened: 'Lesson.boardx', pages: 0, failed: [] });
+    expect(session.allPageScenes()).toEqual(pages);
+  });
+
+  it('a damaged board file is reported, and the board is untouched', async () => {
+    const { BoardStore } = await import('../../storage/BoardStore');
+    const { BoardSession } = await import('../../board/BoardSession');
+    const { FakeCanvasEngine } = await import('../../test/FakeCanvasEngine');
+    const engine = new FakeCanvasEngine();
+    const session = new BoardSession(new BoardStore(), engine);
+    const before = session.getState().pageIds;
+    const result = await importFiles([new File(['nonsense'], 'broken.boardx')], {
+      engine,
+      session,
+    });
+    expect(result.failed).toEqual(['broken.boardx']);
+    expect(session.getState().pageIds).toEqual(before);
+  });
+});

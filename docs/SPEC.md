@@ -305,7 +305,7 @@ Repeat these steps:
 - [x] **T14 Accessibility.** Depends on: T12
   - Build: text-to-speech for selected text, high-contrast theme, large-UI mode, keyboard navigation.
   - Done when: axe checks pass on the main screen.
-- [ ] **T15 Export.** Depends on: T04
+- [x] **T15 Export.** Depends on: T04
   - Build: export the board to PDF and PNG; save and open a `.boardx` file.
   - Done when: an exported file reopens identically.
 - [ ] **T16 Installable offline app.** Depends on: T03

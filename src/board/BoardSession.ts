@@ -194,6 +194,42 @@ export class BoardSession {
     return ids;
   }
 
+  /** Every page's content in order (saving the current page first), e.g. for export. */
+  allPageScenes(): BoardScene[] {
+    this.flush();
+    return this.store.pageIds().map((id) => this.store.getPageScene(id));
+  }
+
+  /**
+   * Replace the whole board with these pages (opening a board file) and open the first. The old
+   * pages go to "Recently deleted", and Undo brings the old board back in one step.
+   */
+  replaceAllPages(scenes: readonly BoardScene[]): string[] {
+    if (!scenes.length) return [];
+    this.flush();
+    const from = this.pageId;
+    const oldIds = this.store.pageIds();
+    const apply = (ids?: readonly string[]) => {
+      const added = this.store.insertPages(this.store.pageIds().length, scenes, ids);
+      this.goToPage(added[0]);
+      oldIds.forEach((id) => this.store.deletePage(id));
+      return added;
+    };
+    const ids = apply();
+    this.pushPageOp(
+      () => {
+        oldIds.forEach((id, i) => this.store.restorePage(id, i));
+        ids.forEach((id) => this.store.purgePage(id));
+        return from;
+      },
+      () => {
+        apply(ids);
+        return ids[0];
+      },
+    );
+    return ids;
+  }
+
   /** Copy a page (inserted after it) and open the copy. Undoable. */
   duplicatePage(pageId: string = this.pageId): string {
     this.flush();

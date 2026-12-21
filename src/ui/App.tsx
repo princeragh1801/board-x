@@ -25,9 +25,13 @@ import { LanguageDialog } from './LanguagePicker';
 import { AccessibilityDialog } from './AccessibilityDialog';
 import { useToolShortcuts } from './useToolShortcuts';
 import { speak, speechSupported } from '../tools/accessibility/speech';
+import { exportBaseName } from '../tools/export/download';
+import { exportBoardPdf, exportPagePng, saveBoardFile } from '../tools/export/exportBoard';
+import { BOARD_FILE_EXTENSION } from '../storage/boardFile';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
+const FILE_COMMANDS: readonly string[] = ['save-board', 'export-pdf', 'export-png'];
 
 declare global {
   interface Window {
@@ -52,16 +56,51 @@ export function App() {
   useToolShortcuts(engine, session);
 
   // Short message at the top of the screen (e.g. "Select some text first").
-  const [notice, setNotice] = useState<MessageKey | null>(null);
+  const [notice, setNoticeState] = useState<{
+    key: MessageKey;
+    vars?: Record<string, string>;
+  } | null>(null);
+  const setNotice = useCallback(
+    (key: MessageKey | null, vars?: Record<string, string>) =>
+      setNoticeState(key ? { key, vars } : null),
+    [],
+  );
   useEffect(() => {
     if (!notice) return;
-    const id = window.setTimeout(() => setNotice(null), 2500);
+    const id = window.setTimeout(() => setNoticeState(null), 2500);
     return () => window.clearTimeout(id);
   }, [notice]);
   const readAloud = () => {
     if (!engine) return;
     if (!speechSupported()) setNotice('speech.unavailable');
     else if (!speak(engine.getSelectedText(), settings.language)) setNotice('speech.nothing');
+  };
+
+  // Saving and exporting (all offline: files go to the device's downloads).
+  const [pdfProgress, setPdfProgress] = useState<{ done: number; total: number } | null>(null);
+  const fileCommand = async (id: string) => {
+    if (!engine || !session) return;
+    const base = exportBaseName(t('app.name'));
+    try {
+      if (id === 'save-board') {
+        saveBoardFile(session, base);
+        setNotice('export.saved', { name: `${base}${BOARD_FILE_EXTENSION}` });
+      } else if (id === 'export-png') {
+        const png = await exportPagePng(engine, session, base);
+        setNotice(png ? 'export.saved' : 'export.emptyPage', { name: `${base}.png` });
+      } else if (id === 'export-pdf') {
+        setPdfProgress({ done: 0, total: session.getState().pageIds.length });
+        await exportBoardPdf(engine, session, base, (done, total) =>
+          setPdfProgress({ done, total }),
+        );
+        setNotice('export.saved', { name: `${base}.pdf` });
+      }
+    } catch (err) {
+      console.warn('Export failed', err);
+      setNotice('export.failed');
+    } finally {
+      setPdfProgress(null);
+    }
   };
 
   const [languageDialog, setLanguageDialog] = useState(false);
@@ -100,7 +139,8 @@ export function App() {
   const getSurface = useCallback(() => engine?.getRenderSurface() ?? null, [engine]);
 
   const onCommand = (id: string) => {
-    if (id === 'import') fileImport.openPicker();
+    if (id === 'import' || id === 'open-board') fileImport.openPicker();
+    else if (FILE_COMMANDS.includes(id)) void fileCommand(id);
     else if (id === 'reveal-card' && engine) insertRevealCard(engine);
     else if (OVERLAYS.includes(id)) toggleOverlay(id as Overlay);
     else if (isClassroomWidget(id)) openWidget(id);
@@ -215,9 +255,15 @@ export function App() {
         />
       )}
       {a11yDialog && <AccessibilityDialog onClose={closeA11yDialog} />}
+      {pdfProgress && (
+        <div className="bx-import bx-panel" role="status" data-testid="export-progress">
+          <strong>{t('export.working', pdfProgress)}</strong>
+          <progress max={pdfProgress.total} value={pdfProgress.done} />
+        </div>
+      )}
       {notice && (
         <div className="bx-toast" role="status" data-testid="notice">
-          {t(notice)}
+          {t(notice.key, notice.vars)}
         </div>
       )}
       {languageDialog && (

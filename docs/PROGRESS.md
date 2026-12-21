@@ -537,3 +537,60 @@ Lint, typecheck, 205 unit and 44 e2e tests pass.
   elements could get an accessible list later.
 - An "immersive reader" (spec row) beyond read aloud is still open.
 - Voices for Marathi, Tamil and Bengali depend on the device.
+
+## T15 Export
+
+**Plan.**
+- `.boardx` = a zip (fflate) with a versioned `board.json` holding every page's elements and files
+  (pictures as data URLs), in order.
+- Opening one replaces the board in one undoable step. The old pages go to "Recently deleted"
+  (principle 4), so opening a lesson never loses work.
+- PDF: every page rendered with the engine's PNG export and placed on an A4 landscape page with
+  pdf-lib (lazy-loaded). Blank pages stay blank, so page numbers match.
+- PNG: the current page.
+- All files go to the device's downloads; no network is needed.
+
+**Built.**
+- `src/storage/boardFile.ts`: `encodeBoardFile` / `decodeBoardFile` (format and version checks,
+  `BoardFileError` reasons `not-a-board` / `newer-version` / `empty`), `isBoardFile`.
+- `BoardSession.allPageScenes()` and `BoardSession.replaceAllPages(scenes)` (undo restores the old
+  board, redo re-opens the file).
+- `.boardx` joins the import pipeline: the file picker (now accepts `.boardx`) and drag-and-drop
+  open it. The result panel shows "Opened <name>".
+- `src/tools/export/`: `exportPdf.ts` (`placeOnPage`, `exportPdf`), `exportBoard.ts`
+  (`saveBoardFile`, `exportPagePng`, `exportBoardPdf`), `download.ts` (`downloadBlob`,
+  `exportBaseName` → "BoardX 2026-12-22").
+- More → new "Save and share" group: Save board file, Open board file, Save as PDF (with a page
+  progress bar), Save page as picture ("This page is empty" on a blank page). i18n keys added in
+  all five languages.
+- `pdf-lib` moved from devDependencies to dependencies.
+
+**Check.** "An exported file reopens identically":
+- `e2e/export.spec.ts` builds a board: strokes; an imported PDF page with writing; Hindi and
+  English text; a blank page.
+- It saves it through More and opens the download in a fresh browser profile that already had a
+  stroke on its board.
+- All four pages' scenes are deep-equal, and the SHA-256 of each page's rendered PNG matches.
+- Undo brings back the other board.
+- A second test covers PDF export (3 board pages → 3 PDF pages) and PNG export (a valid PNG named
+  "… - 2.png"; a blank page shows a notice).
+- Unit tests: format round trip (Unicode included), rejecting bad, empty and newer files,
+  replace / undo / redo, opening through `importFiles` (a damaged file is reported and leaves the
+  board alone), PDF page count and fit, file names.
+
+Lint, typecheck, 214 unit and 46 e2e tests pass.
+
+**Manual test.**
+1. Draw on two pages, then More → type "save" → Save board file. A `BoardX <date>.boardx` file
+   downloads.
+2. Draw something new, then drag the `.boardx` file onto the board: "Opened …" appears and the
+   saved pages are back. Undo returns to what was there.
+3. More → Save as PDF: a progress bar, then a PDF with one A4 page per board page.
+4. More → Save page as picture: a PNG of the current page.
+
+**Follow-ups.**
+- PDF pages are pictures (2× resolution), not vector, so text in the PDF isn't selectable. Vector
+  export via `exportSvg` and svg-to-pdf could come later.
+- On Android/Windows packages (T18), saving should use the native share/save dialogs.
+- `.boardx` keeps pictures as base64; a later version could store them as separate zip entries to
+  save about 25 %.

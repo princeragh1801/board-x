@@ -4,7 +4,7 @@ import type { BoardSession } from '../board/BoardSession';
 import { importFiles, type ImportProgress, type ImportResult } from '../tools/import/importFiles';
 
 export const IMPORT_ACCEPT =
-  'application/pdf,.pdf,image/*,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  'application/pdf,.pdf,image/*,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,.boardx';
 
 export interface FileImportState {
   dragging: boolean;
