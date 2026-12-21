@@ -58,6 +58,8 @@ const paths: Record<string, string> = {
   mode: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4',
   check: 'M5 12l5 5 9-10',
   language: 'M4 5h8M8 3v2M5 5c0 4 3 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5',
+  speaker: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11',
+  accessibility: 'M12 3a2 2 0 110 4 2 2 0 010-4zM5 8l7 2 7-2M12 10v4M9 21l3-7 3 7',
   follow: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 110 6 3 3 0 010-6z',
 };
 

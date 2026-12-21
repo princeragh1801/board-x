@@ -201,6 +201,22 @@ const builtIn: ToolDef[] = [
     keywords: ['hindi', 'marathi', 'tamil', 'bengali', 'english', 'translate', 'bhasha', 'भाषा'],
   },
   {
+    id: 'read-aloud',
+    label: 'tool.readAloud',
+    icon: 'speaker',
+    group: 'present',
+    kind: 'action',
+    keywords: ['speak', 'speech', 'voice', 'tts', 'listen', 'read', 'accessibility'],
+  },
+  {
+    id: 'accessibility',
+    label: 'tool.accessibility',
+    icon: 'accessibility',
+    group: 'settings',
+    kind: 'action',
+    keywords: ['contrast', 'large', 'big', 'zoom', 'keyboard', 'vision', 'theme', 'a11y'],
+  },
+  {
     id: 'follow-hand',
     label: 'tool.followHand',
     icon: 'follow',

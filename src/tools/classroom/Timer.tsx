@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { useT } from '../../i18n';
+import { useT, type MessageKey } from '../../i18n';
 import { Icon } from '../../ui/icons';
 import { elapsed, formatDuration, isRunning, pause, remaining, start, stoppedClock } from './clock';
 import { chime, useNow } from './useNow';
 
 const PRESETS = [1, 2, 3, 5, 10];
+const ADJUSTMENTS: { delta: number; text: string; label: MessageKey }[] = [
+  { delta: -60_000, text: '−1:00', label: 'classroom.removeMinute' },
+  { delta: -10_000, text: '−0:10', label: 'classroom.removeSeconds' },
+  { delta: 10_000, text: '+0:10', label: 'classroom.addSeconds' },
+  { delta: 60_000, text: '+1:00', label: 'classroom.addMinute' },
+];
 const MAX = 99 * 60_000;
 
 /** Countdown timer with presets, big digits, and a flash + chime when time is up. */
@@ -26,7 +32,7 @@ export function Timer() {
 
   /** Change the time; once time is up, extra time counts from now. Keeps at least 10 s. */
   const adjust = (delta: number) => {
-    const spent = elapsed(clock, Date.now());
+    const spent = elapsed(clock, now);
     setDuration((d) => {
       const base = done ? spent : d;
       return Math.min(MAX, Math.max(10_000, spent + 1000, base + delta));
@@ -55,34 +61,18 @@ export function Timer() {
         </div>
       )}
       <div className="bx-row">
-        <button
-          className="bx-btn bx-btn--text"
-          onClick={() => adjust(-60_000)}
-          aria-label={t('classroom.removeMinute')}
-        >
-          −1:00
-        </button>
-        <button
-          className="bx-btn bx-btn--text"
-          onClick={() => adjust(-10_000)}
-          aria-label={t('classroom.removeSeconds')}
-        >
-          −0:10
-        </button>
-        <button
-          className="bx-btn bx-btn--text"
-          onClick={() => adjust(10_000)}
-          aria-label={t('classroom.addSeconds')}
-        >
-          +0:10
-        </button>
-        <button
-          className="bx-btn bx-btn--text"
-          onClick={() => adjust(60_000)}
-          aria-label={t('classroom.addMinute')}
-        >
-          +1:00
-        </button>
+        {ADJUSTMENTS.map(({ delta, text, label }) => (
+          <button
+            key={delta}
+            className="bx-btn bx-btn--text"
+            onClick={() => adjust(delta)}
+            title={t(label)}
+          >
+            {/* The visible text stays part of the name, so "click plus one" works with voice control. */}
+            {text}
+            <span className="bx-sr-only">, {t(label)}</span>
+          </button>
+        ))}
       </div>
       <div className="bx-row">
         {!done && (

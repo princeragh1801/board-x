@@ -29,7 +29,7 @@ describe('Timer', () => {
     expect(digits).toHaveTextContent('5:00');
     fireEvent.click(screen.getByRole('button', { name: '1 min' }));
     expect(digits).toHaveTextContent('1:00');
-    fireEvent.click(screen.getByRole('button', { name: 'Add 10 seconds' }));
+    fireEvent.click(screen.getByRole('button', { name: /Add 10 seconds/ }));
     expect(digits).toHaveTextContent('1:10');
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     act(() => vi.advanceTimersByTime(30_000));
@@ -41,17 +41,22 @@ describe('Timer', () => {
     act(() => vi.advanceTimersByTime(41_000));
     expect(digits).toHaveTextContent('0:00');
     expect(screen.getByText("Time's up!")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Add one minute' }));
+    fireEvent.click(screen.getByRole('button', { name: /Add one minute/ }));
     expect(screen.queryByText("Time's up!")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
+  it('time buttons keep their visible text in the accessible name (voice control)', () => {
+    render(<Timer />);
+    expect(screen.getByRole('button', { name: '+1:00, Add one minute' })).toBeInTheDocument();
+  });
+
   it('never goes below 10 seconds', () => {
     render(<Timer />);
     fireEvent.click(screen.getByRole('button', { name: '1 min' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Take away one minute' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Take away one minute' }));
+    fireEvent.click(screen.getByRole('button', { name: /Take away one minute/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Take away one minute/ }));
     expect(screen.getByRole('timer')).toHaveTextContent('0:10');
   });
 });

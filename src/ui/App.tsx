@@ -17,11 +17,14 @@ import { insertRevealCard } from '../tools/annotation/revealCard';
 import { Widget } from '../tools/classroom/Widget';
 import { CLASSROOM_WIDGETS, isClassroomWidget } from '../tools/classroom/widgets';
 import { modeTools } from '../tools/modes';
-import { setLanguage } from '../i18n';
-import { updateSettings, useSettings } from '../storage/settings';
+import { setLanguage, t, type MessageKey } from '../i18n';
+import { applyDisplaySettings, updateSettings, useSettings } from '../storage/settings';
 import { ModeDialog } from './ModePicker';
 import { Onboarding } from './Onboarding';
 import { LanguageDialog } from './LanguagePicker';
+import { AccessibilityDialog } from './AccessibilityDialog';
+import { useToolShortcuts } from './useToolShortcuts';
+import { speak, speechSupported } from '../tools/accessibility/speech';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -43,6 +46,24 @@ export function App() {
   const settings = useSettings();
   const [modeDialog, setModeDialog] = useState(false);
   const closeModeDialog = useCallback(() => setModeDialog(false), []);
+  const [a11yDialog, setA11yDialog] = useState(false);
+  const closeA11yDialog = useCallback(() => setA11yDialog(false), []);
+  useEffect(() => applyDisplaySettings(settings), [settings]);
+  useToolShortcuts(engine, session);
+
+  // Short message at the top of the screen (e.g. "Select some text first").
+  const [notice, setNotice] = useState<MessageKey | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 2500);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+  const readAloud = () => {
+    if (!engine) return;
+    if (!speechSupported()) setNotice('speech.unavailable');
+    else if (!speak(engine.getSelectedText(), settings.language)) setNotice('speech.nothing');
+  };
+
   const [languageDialog, setLanguageDialog] = useState(false);
   const closeLanguageDialog = useCallback(() => setLanguageDialog(false), []);
   const chooseLanguage = (language: string) => {
@@ -85,6 +106,8 @@ export function App() {
     else if (isClassroomWidget(id)) openWidget(id);
     else if (id === 'mode') setModeDialog(true);
     else if (id === 'language') setLanguageDialog(true);
+    else if (id === 'accessibility') setA11yDialog(true);
+    else if (id === 'read-aloud') readAloud();
   };
 
   useEffect(() => {
@@ -117,6 +140,16 @@ export function App() {
         onSelect: () => engine.setTool('select'),
       },
       { id: 'add-page', label: 'pages.add', icon: 'plus', onSelect: () => session.addPage() },
+      ...(engine.getSelectedText().trim()
+        ? [
+            {
+              id: 'read-aloud',
+              label: 'tool.readAloud' as const,
+              icon: 'speaker' as const,
+              onSelect: readAloud,
+            },
+          ]
+        : []),
       {
         id: 'delete',
         label: 'menu.deleteSelected',
@@ -180,6 +213,12 @@ export function App() {
           onChange={(mode) => updateSettings({ mode })}
           onClose={closeModeDialog}
         />
+      )}
+      {a11yDialog && <AccessibilityDialog onClose={closeA11yDialog} />}
+      {notice && (
+        <div className="bx-toast" role="status" data-testid="notice">
+          {t(notice)}
+        </div>
       )}
       {languageDialog && (
         <LanguageDialog

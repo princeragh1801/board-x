@@ -12,6 +12,7 @@ import { useT, type MessageKey } from '../i18n';
 import { allTools, getTool, searchTools, SHAPE_TOOLS, type ToolDef } from '../tools/registry';
 import { clampPosition, followPosition, type Point } from './followPosition';
 import { Icon } from './icons';
+import { isTyping, shortcutFor } from './useToolShortcuts';
 
 export const DEFAULT_TOOLBAR: readonly string[] = [
   'pen',
@@ -56,6 +57,7 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
   const [tool, setTool] = useState<ToolId>(engine.getTool());
   const [ink, setInk] = useState<InkStyle>(engine.getInkStyle());
   const [popover, setPopover] = useState<Popover>(null);
+  const [searchByKeyboard, setSearchByKeyboard] = useState(false);
   const [pos, setPos] = useState<Point>({ x: 12, y: 120 });
   const [follow, setFollow] = useState(true);
   const pages = useSyncExternalStore(
@@ -159,6 +161,49 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
   const onRightHalf = pos.x > window.innerWidth / 2;
   const shapeActive = SHAPE_TOOLS.includes(tool);
 
+  // "/" opens the tool search from anywhere (unless typing).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      e.preventDefault();
+      setSearchByKeyboard(true);
+      setPopover('more');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  /** Arrow keys move between toolbar buttons; Escape closes an open popover. */
+  const onToolbarKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' && popover) {
+      setPopover(null);
+      return;
+    }
+    const bar = ref.current;
+    if (!bar || (e.target as HTMLElement).parentElement !== bar) return;
+    const keys: Record<string, number> = {
+      ArrowDown: 1,
+      ArrowRight: 1,
+      ArrowUp: -1,
+      ArrowLeft: -1,
+    };
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)')];
+    const i = buttons.indexOf(e.target as HTMLButtonElement);
+    let next = -1;
+    if (e.key in keys) next = (i + keys[e.key] + buttons.length) % buttons.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = buttons.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    buttons[next].focus();
+  };
+
+  /** Tooltip with the keyboard shortcut, e.g. "Pen (P)". */
+  const tip = (id: string, label: string) => {
+    const key = shortcutFor(id);
+    return key ? t('toolbar.withShortcut', { tool: label, key }) : label;
+  };
+
   return (
     <div
       ref={ref}
@@ -169,6 +214,7 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
       aria-label={t('toolbar.label')}
       data-testid="toolbar"
       data-follow={follow ? 'true' : 'false'}
+      onKeyDown={onToolbarKey}
     >
       <button
         className="bx-btn bx-toolbar__grip"
@@ -209,7 +255,8 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
             key={id}
             className="bx-btn"
             aria-label={t(def.label)}
-            title={t(def.label)}
+            title={tip(id, t(def.label))}
+            aria-keyshortcuts={shortcutFor(id)}
             aria-pressed={def.kind === 'canvas' ? active : undefined}
             onClick={() => pressTool(def)}
             data-tool={id}
@@ -246,10 +293,14 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
       <button
         className="bx-btn"
         aria-label={t('toolbar.more')}
-        title={t('toolbar.more')}
+        title={t('toolbar.withShortcut', { tool: t('toolbar.more'), key: '/' })}
+        aria-keyshortcuts="/"
         aria-haspopup="dialog"
         aria-expanded={popover === 'more'}
-        onClick={() => setPopover(popover === 'more' ? null : 'more')}
+        onClick={() => {
+          setSearchByKeyboard(false);
+          setPopover(popover === 'more' ? null : 'more');
+        }}
         data-tool="more"
       >
         <Icon name="grid" />
@@ -269,7 +320,8 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
                 key={id}
                 className="bx-btn"
                 aria-label={t(def.label)}
-                title={t(def.label)}
+                title={tip(id, t(def.label))}
+                aria-keyshortcuts={shortcutFor(id)}
                 aria-pressed={tool === id}
                 onClick={() => run(def)}
                 data-tool={id}
@@ -315,7 +367,12 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
       )}
 
       {popover === 'more' && (
-        <MorePanel toolbarY={pos.y} onPick={run} onClose={() => setPopover(null)} />
+        <MorePanel
+          toolbarY={pos.y}
+          focusSearch={searchByKeyboard}
+          onPick={run}
+          onClose={() => setPopover(null)}
+        />
       )}
     </div>
   );
@@ -348,10 +405,14 @@ function Popover({
 
 function MorePanel({
   toolbarY,
+  focusSearch,
   onPick,
   onClose,
 }: {
   toolbarY: number;
+  /** Opened from the keyboard: focus the search box (not on touch, where it would pop up the
+   * on-screen keyboard) */
+  focusSearch: boolean;
   onPick: (d: ToolDef) => void;
   onClose: () => void;
 }) {
@@ -377,6 +438,7 @@ function MorePanel({
           value={query}
           placeholder={t('toolbar.searchPlaceholder')}
           onChange={(e) => setQuery(e.target.value)}
+          autoFocus={focusSearch}
           data-testid="tool-search"
         />
       </label>

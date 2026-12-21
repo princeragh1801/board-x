@@ -462,3 +462,78 @@ launch the guide offers all five.
 - Text typed onto the board uses Excalidraw's fonts. Indic characters fall back to system fonts on
   the canvas; T38 (remaining languages and transliteration) should check this.
 - Numbers stay in Western digits.
+
+## T14 Accessibility
+
+**Plan.**
+- Two display settings (high contrast, large UI) stored with the other settings and reflected as
+  `data-theme` / `data-size` on `<html>`. CSS variables do the rest.
+- Read aloud uses the device's own speech engine (`speechSynthesis`, offline where the OS has
+  voices) in the UI language.
+- Keyboard: single-letter tool keys, Page Up / Page Down, "/" for tool search, arrow keys within the
+  toolbar, Escape closes popovers.
+- Verify with axe (`@axe-core/playwright`, WCAG 2.1 A/AA plus best practices) on the main screen
+  and its common states.
+
+**Built.**
+- Settings gain `highContrast` (follows the system's `prefers-contrast: more` until chosen) and
+  `largeUi`, plus `applyDisplaySettings()`.
+- `src/ui/AccessibilityDialog.tsx`: switches (`role="switch"`) and a keyboard cheat sheet. "Change
+  mode", "Language" and "Accessibility" sit together in More → Settings.
+- `src/tools/accessibility/speech.ts`: `speak()` and `pickVoice()` (en-IN, hi-IN, mr-IN, ta-IN,
+  bn-IN). "Read aloud" is in More and in the long-press menu when the selection has text; without a
+  selection it shows a "Select some text first" notice.
+- `src/ui/useToolShortcuts.ts`: P / H / E / T / V / R / O / D / A / L / K pick tools, Page Up /
+  Page Down change page. Runs in the capture phase so the canvas's own single-key shortcuts don't
+  disagree. Ignored while typing or with Ctrl/⌘/Alt.
+- Toolbar:
+  - Tooltips show shortcuts ("Pen (P)") and `aria-keyshortcuts` is set.
+  - Arrow keys, Home and End move between buttons.
+  - "/" opens More with the cursor in search. Opening More by tap does not focus search, so no
+    on-screen keyboard pops up.
+  - Escape closes popovers.
+- CSS: high-contrast theme (black panels, white text, yellow accent, blue focus ring); large UI
+  (64 px targets, 32 px icons, about 1.25× text). Hard-coded colours replaced with variables
+  (`--bx-on-accent`, `--bx-success`).
+- Fixes found on the way:
+  - The viewport meta no longer disables zoom (axe `meta-viewport`).
+  - The timer's ±time buttons keep their visible text in the accessible name (axe
+    `label-content-name-mismatch`; matters for voice control).
+  - The toolbar is now a grid that flows into a second column when the screen is too short. In
+    large UI on a 720 px screen it was 781 px tall and More was off screen.
+  - The toolbar grip is now a full 48 px target.
+  - The toolbar sits above widgets so More is never hidden behind one.
+
+**Check.** "axe checks pass on the main screen": `e2e/accessibility.spec.ts` runs axe with no
+violations on:
+- the main screen;
+- the More panel;
+- the page strip;
+- the timer and name-picker widgets;
+- the accessibility dialog;
+- high contrast with large UI (every toolbar button on screen, 64 px buttons, remembered after a
+  reload);
+- the first-launch guide.
+
+The same spec also covers a keyboard-only flow (tool keys, Page Up/Down, "/" search → Tab → Enter
+opens the timer, arrows and Enter on the toolbar) and read aloud (a stubbed `speechSynthesis`
+receives the selected text with `en-IN`).
+
+Unit tests: speech, shortcuts, toolbar keyboard and tooltips, the dialog, and display settings.
+
+Lint, typecheck, 205 unit and 44 e2e tests pass.
+
+**Manual test.**
+1. More → type "access" → Accessibility → turn on High contrast: panels turn black with yellow
+   highlights.
+2. Turn on Large buttons and text: everything grows. On a laptop the toolbar becomes two columns.
+3. Type text on the board, select it, long-press → Read aloud (or More → Read aloud): the device
+   speaks it. Switch the language to Hindi and it uses a Hindi voice if one is installed.
+4. With a keyboard: press E (eraser), P (pen), Page Down (next page), "/" (search tools). Tab to
+   the toolbar and use the arrow keys.
+
+**Follow-ups.**
+- Screen-reader access to board content (describing strokes and shapes) isn't covered. Text
+  elements could get an accessible list later.
+- An "immersive reader" (spec row) beyond read aloud is still open.
+- Voices for Marathi, Tamil and Bengali depend on the device.

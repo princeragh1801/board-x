@@ -127,3 +127,38 @@ test('every tool is reachable in 1 tap on the toolbar or 2 taps via More', async
 test('every tool label is translated', () => {
   for (const tool of allTools()) expect(t(tool.label)).not.toBe(tool.label);
 });
+
+test('arrow keys move along the toolbar, Home and End jump to the ends', async () => {
+  const { user } = setup();
+  const pen = screen.getByRole('button', { name: 'Pen' });
+  pen.focus();
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('button', { name: 'Highlighter' })).toHaveFocus();
+  await user.keyboard('{ArrowUp}{ArrowUp}');
+  expect(screen.getByRole('button', { name: 'Move toolbar' })).toHaveFocus();
+  await user.keyboard('{End}');
+  expect(screen.getByRole('button', { name: 'More tools' })).toHaveFocus();
+  await user.keyboard('{Home}');
+  expect(screen.getByRole('button', { name: 'Move toolbar' })).toHaveFocus();
+});
+
+test('"/" opens the tool search with the cursor in it; Escape closes it', async () => {
+  const { user } = setup();
+  await user.keyboard('/');
+  expect(screen.getByTestId('tool-search')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByTestId('more-panel')).not.toBeInTheDocument();
+});
+
+test('opening More by tap does not focus the search box (no on-screen keyboard pop-up)', async () => {
+  const { user } = setup();
+  await user.click(screen.getByRole('button', { name: 'More tools' }));
+  expect(screen.getByTestId('tool-search')).not.toHaveFocus();
+});
+
+test('tooltips show the keyboard shortcut', () => {
+  setup();
+  const pen = screen.getByRole('button', { name: 'Pen' });
+  expect(pen).toHaveAttribute('title', 'Pen (P)');
+  expect(pen).toHaveAttribute('aria-keyshortcuts', 'P');
+});

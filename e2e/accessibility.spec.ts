@@ -1,0 +1,144 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { openBoard } from './helpers';
+
+/** Run axe (WCAG 2.1 A/AA rules) and fail with a readable list of problems. */
+async function expectNoAxeViolations(page: Page, label: string) {
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+    .analyze();
+  const problems = result.violations.map(
+    (v) => `${label}: ${v.id} (${v.impact}) ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
+  expect(problems).toEqual([]);
+}
+
+async function openA11y(page: Page) {
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('access');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Accessibility' }).click();
+}
+
+test('axe: main screen, More panel, dialogs and widgets have no violations', async ({ page }) => {
+  await openBoard(page);
+  await expectNoAxeViolations(page, 'main screen');
+
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await expectNoAxeViolations(page, 'More panel');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Show pages' }).click();
+  await expectNoAxeViolations(page, 'page strip');
+  await page.getByRole('button', { name: 'Hide pages' }).click();
+
+  await page.getByTestId('toolbar').locator('[data-tool="timer"]').click();
+  await page.getByTestId('toolbar').locator('[data-tool="name-picker"]').click();
+  await expectNoAxeViolations(page, 'widgets');
+  await page.getByTestId('widget-timer-close').click();
+  await page.getByTestId('widget-name-picker-close').click();
+
+  await openA11y(page);
+  await expectNoAxeViolations(page, 'accessibility dialog');
+});
+
+test('axe: high contrast and large UI also pass, and the settings are remembered', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await openA11y(page);
+  const dialog = page.getByTestId('accessibility-dialog');
+  await dialog.getByRole('switch', { name: /High contrast/ }).click();
+  await dialog.getByRole('switch', { name: /Large buttons/ }).click();
+  await expectNoAxeViolations(page, 'contrast dialog');
+  await page.keyboard.press('Escape');
+
+  const root = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+  expect(root).toMatchObject({ theme: 'contrast', size: 'large' });
+  const pen = await page.getByTestId('toolbar').locator('[data-tool="pen"]').boundingBox();
+  expect(pen!.height).toBeGreaterThanOrEqual(64);
+  // Every toolbar button stays on screen (the toolbar flows into two columns if needed).
+  const viewport = page.viewportSize()!;
+  for (const b of await page
+    .getByTestId('toolbar')
+    .locator(':scope > button')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
+    expect(b.top).toBeGreaterThanOrEqual(0);
+    expect(b.bottom).toBeLessThanOrEqual(viewport.height);
+  }
+  await expectNoAxeViolations(page, 'contrast + large main screen');
+
+  await page.reload();
+  await page.waitForFunction(() => !!window.__boardx?.session);
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('contrast');
+});
+
+test('axe: the first-launch guide has no violations', async ({ page }) => {
+  await openBoard(page, '/', { firstLaunch: true });
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+  await expectNoAxeViolations(page, 'onboarding');
+});
+
+test('keyboard only: pick tools, change page and search tools', async ({ page }) => {
+  await openBoard(page);
+  await page.keyboard.press('e');
+  expect(await page.evaluate(() => window.__boardx!.engine!.getTool())).toBe('eraser');
+  await expect(page.getByTestId('toolbar').locator('[data-tool="eraser"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('p');
+  expect(await page.evaluate(() => window.__boardx!.engine!.getTool())).toBe('pen');
+
+  await page.evaluate(() => window.__boardx!.session!.addPage());
+  await page.keyboard.press('PageUp');
+  await expect(page.getByText('1 / 2')).toBeVisible();
+  await page.keyboard.press('PageDown');
+  await expect(page.getByText('2 / 2')).toBeVisible();
+
+  await page.keyboard.press('/');
+  await expect(page.getByTestId('tool-search')).toBeFocused();
+  await page.keyboard.type('timer');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('widget-timer')).toBeVisible();
+
+  // Tab reaches the toolbar; arrow keys move along it; Enter activates.
+  await page.getByTestId('toolbar').locator('[data-tool="pen"]').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => window.__boardx!.engine!.getTool())).toBe('highlighter');
+});
+
+test('read aloud speaks the selected text in the UI language', async ({ page }) => {
+  await page.addInitScript(() => {
+    const spoken: { text: string; lang: string }[] = [];
+    (window as unknown as { __spoken: typeof spoken }).__spoken = spoken;
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        cancel() {},
+        getVoices: () => [],
+        speak: (u: SpeechSynthesisUtterance) => spoken.push({ text: u.text, lang: u.lang }),
+      },
+    });
+  });
+  await openBoard(page);
+
+  // Nothing selected: a hint instead.
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('read');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Read aloud' }).click();
+  await expect(page.getByTestId('notice')).toHaveText(/Select some text first/);
+
+  await page.evaluate(() => {
+    const engine = window.__boardx!.engine!;
+    engine.addText({ text: 'Plants make food from sunlight', x: 300, y: 300 });
+    engine.select(engine.elementIds());
+  });
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('read');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Read aloud' }).click();
+  const spoken = await page.evaluate(
+    () => (window as unknown as { __spoken: { text: string; lang: string }[] }).__spoken,
+  );
+  expect(spoken).toEqual([{ text: 'Plants make food from sunlight', lang: 'en-IN' }]);
+});

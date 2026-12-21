@@ -9,9 +9,10 @@ import '@fontsource/noto-sans-bengali/400.css';
 import '@fontsource/noto-sans-bengali/700.css';
 import './ui/global.css';
 import { setLanguage } from './i18n';
-import { getSettings } from './storage/settings';
+import { applyDisplaySettings, getSettings } from './storage/settings';
 
 setLanguage(getSettings().language);
+applyDisplaySettings();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -11,7 +11,48 @@
   --bx-danger: #c92a2a;
   --bx-shadow: 0 4px 18px rgba(20, 30, 50, 0.16);
   --bx-focus: 0 0 0 3px #ffb703;
+  --bx-on-accent: #ffffff;
+  --bx-success: #2b8a3e;
+  --bx-icon: 24px;
+  --bx-ui-scale: 1;
   color: var(--bx-text);
+}
+
+/* High contrast: black panels, white text, yellow accents. Readable in a sunny classroom and for
+   low vision. The board itself stays white so ink colours keep their meaning. */
+:root[data-theme='contrast'] {
+  --bx-panel: #000000;
+  --bx-panel-border: #ffffff;
+  --bx-text: #ffffff;
+  --bx-muted: #f1f3f5;
+  --bx-accent: #ffd43b;
+  --bx-accent-soft: #3d3300;
+  --bx-on-accent: #000000;
+  --bx-danger: #ff8787;
+  --bx-success: #8ce99a;
+  --bx-shadow: 0 0 0 2px #ffffff;
+  --bx-focus: 0 0 0 4px #4dabf7;
+}
+:root[data-theme='contrast'] .bx-panel {
+  border-width: 2px;
+}
+:root[data-theme='contrast'] .bx-btn:disabled {
+  opacity: 0.55;
+}
+
+/* Large UI: bigger targets, icons and text (e.g. for the back of a big room, or young children). */
+:root[data-size='large'] {
+  --bx-target: 64px;
+  --bx-icon: 32px;
+  --bx-ui-scale: 1.25;
+}
+:root[data-size='large'] .bx-panel,
+:root[data-size='large'] .bx-toast {
+  font-size: calc(16px * var(--bx-ui-scale));
+}
+.bx-btn > svg {
+  width: var(--bx-icon);
+  height: var(--bx-icon);
 }
 
 html,
@@ -71,7 +112,7 @@ body,
 .bx-btn[aria-pressed='true'],
 .bx-btn.is-active {
   background: var(--bx-accent);
-  color: #fff;
+  color: var(--bx-on-accent);
 }
 .bx-btn:disabled {
   opacity: 0.35;
@@ -200,26 +241,39 @@ body,
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  /* Above classroom widgets (30+), so its popovers (More, colours) are never hidden by one. */
+  z-index: 45;
+  /* One column of buttons that flows into a second column when the screen is too short
+     (e.g. large UI on a laptop). auto-fit collapses unused rows, so a tall screen stays at one. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fit, var(--bx-target));
+  grid-auto-columns: var(--bx-target);
+  max-height: calc(100vh - 24px);
+  place-items: center;
   padding: 4px;
   gap: 2px;
   transition: transform 260ms ease;
   will-change: transform;
 }
 .bx-toolbar__grip {
-  min-height: 28px;
   cursor: grab;
   color: var(--bx-muted);
   touch-action: none;
 }
+/* The separator before undo/redo is drawn as a short line above the undo button, so it doesn't
+   take a whole row. */
 .bx-toolbar__sep {
-  width: 70%;
+  display: none;
+}
+.bx-toolbar__sep + .bx-btn::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 20%;
+  width: 60%;
   height: 1px;
   background: var(--bx-panel-border);
-  margin: 4px 0;
 }
 .bx-toolbar__swatch {
   position: absolute;
@@ -628,12 +682,13 @@ body,
 }
 .bx-btn--primary {
   background: var(--bx-accent);
-  color: #fff;
+  color: var(--bx-on-accent);
   padding: 0 20px;
   font-weight: 600;
 }
 .bx-btn--primary:hover:not(:disabled) {
-  background: #1a5fd0;
+  background: var(--bx-accent);
+  filter: brightness(0.92);
 }
 .bx-btn--text {
   padding: 0 14px;
@@ -686,7 +741,7 @@ body,
   font: inherit;
   font-size: 17px;
   color: var(--bx-text);
-  background: #fff;
+  background: var(--bx-panel);
 }
 .bx-field textarea {
   resize: vertical;
@@ -834,7 +889,7 @@ body,
   height: 0;
   border-left: 16px solid transparent;
   border-right: 16px solid transparent;
-  border-top: 30px solid #1b1f24;
+  border-top: 30px solid var(--bx-text);
   z-index: 1;
 }
 .bx-spinner__result {
@@ -966,7 +1021,7 @@ body,
   gap: 10px;
 }
 .bx-onboarding__great {
-  color: #2b8a3e;
+  color: var(--bx-success);
   animation: bx-pop 0.35s ease-out;
 }
 @keyframes bx-pop {
@@ -993,7 +1048,7 @@ body,
   transform: scale(1.25);
 }
 .bx-dots li.is-done {
-  background: #2b8a3e;
+  background: var(--bx-success);
 }
 .bx-chip--big {
   min-height: 56px;
@@ -1003,5 +1058,91 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .bx-onboarding__great {
     animation: none;
+  }
+}
+
+/* Accessibility dialog -------------------------------------------------------- */
+.bx-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 14px;
+  border: 2px solid var(--bx-panel-border);
+  border-radius: 14px;
+  background: var(--bx-panel);
+  color: var(--bx-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bx-switch:focus-visible {
+  outline: none;
+  box-shadow: var(--bx-focus);
+}
+.bx-switch__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bx-switch__label {
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.bx-switch__hint {
+  color: var(--bx-muted);
+  font-size: 0.9em;
+}
+.bx-switch__track {
+  flex: none;
+  width: 56px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--bx-panel-border);
+  position: relative;
+  transition: background 0.15s;
+}
+.bx-switch__thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.bx-switch.is-on .bx-switch__track {
+  background: var(--bx-accent);
+}
+.bx-switch.is-on .bx-switch__thumb {
+  transform: translateX(24px);
+  background: var(--bx-on-accent);
+}
+:root[data-theme='contrast'] .bx-switch.is-on .bx-switch__thumb {
+  background: #000000;
+}
+.bx-a11y__note {
+  margin: 0;
+  color: var(--bx-muted);
+}
+.bx-a11y__heading {
+  margin: 4px 0 0;
+  font-size: 1.05em;
+}
+.bx-a11y__keys {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bx-switch__track,
+  .bx-switch__thumb {
+    transition: none;
   }
 }

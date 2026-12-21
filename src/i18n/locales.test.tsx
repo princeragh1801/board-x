@@ -19,7 +19,7 @@ const SCRIPT: Record<string, RegExp> = {
   bn: /\p{Script=Bengali}/u,
 };
 // Keys that are the same in every language (brand name, or only numbers and placeholders).
-const SAME_EVERYWHERE = new Set<MessageKey>(['app.name']);
+const SAME_EVERYWHERE = new Set<MessageKey>(['app.name', 'toolbar.withShortcut']);
 
 test('the first five languages are offered, each named in its own script', () => {
   expect(availableLanguages().map((l) => l.code)).toEqual(['en', 'hi', 'mr', 'ta', 'bn']);

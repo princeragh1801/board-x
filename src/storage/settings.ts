@@ -9,10 +9,27 @@ export interface Settings {
   language: string;
   /** The first-launch flow has been finished or skipped */
   onboarded: boolean;
+  /** High-contrast colours for bright rooms and low vision */
+  highContrast: boolean;
+  /** Bigger buttons and text */
+  largeUi: boolean;
 }
 
 export const SETTINGS_KEY = 'boardx.settings';
-export const DEFAULT_SETTINGS: Settings = { mode: 'school', language: 'en', onboarded: false };
+export const DEFAULT_SETTINGS: Settings = {
+  mode: 'school',
+  language: 'en',
+  onboarded: false,
+  highContrast: false,
+  largeUi: false,
+};
+
+/** Follow the system's "increase contrast" setting until the user chooses. */
+function prefersContrast(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-contrast: more)').matches
+    : false;
+}
 
 function load(): Settings {
   try {
@@ -21,9 +38,11 @@ function load(): Settings {
       mode: MODE_IDS.includes(raw.mode as ModeId) ? (raw.mode as ModeId) : DEFAULT_SETTINGS.mode,
       language: typeof raw.language === 'string' ? raw.language : DEFAULT_SETTINGS.language,
       onboarded: raw.onboarded === true,
+      highContrast: typeof raw.highContrast === 'boolean' ? raw.highContrast : prefersContrast(),
+      largeUi: raw.largeUi === true,
     };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, highContrast: prefersContrast() };
   }
 }
 
@@ -50,6 +69,12 @@ export function updateSettings(patch: Partial<Settings>): Settings {
 export function reloadSettings(): void {
   current = null;
   listeners.forEach((l) => l());
+}
+
+/** Reflect display settings on <html> so CSS can switch theme and size. */
+export function applyDisplaySettings(s: Settings = getSettings(), root = document.documentElement) {
+  root.dataset.theme = s.highContrast ? 'contrast' : 'standard';
+  root.dataset.size = s.largeUi ? 'large' : 'standard';
 }
 
 function subscribe(cb: () => void) {
