@@ -14,15 +14,28 @@ test('loads the stored page into the engine on start', () => {
   expect(engine.scene.elements.map((e) => e.id)).toEqual(['a']);
 });
 
-test('auto-saves edits after a short delay', () => {
+test('in-progress edits are auto-saved after a short delay', () => {
+  const store = new BoardStore();
+  const engine = new FakeCanvasEngine();
+  const session = new BoardSession(store, engine, { saveDelay: 300 });
+  const el = { id: 'live', version: 1 };
+  engine.userEdit({ elements: [el], files: {} }, false);
+  engine.userEdit({ elements: [{ ...el, version: 2 }], files: {} }, false);
+  expect(store.getPageScene(session.currentPageId).elements).toHaveLength(0);
+  vi.advanceTimersByTime(300);
+  expect(store.getPageScene(session.currentPageId).elements).toHaveLength(1);
+});
+
+test('each finished stroke is saved at once and is its own undo step', () => {
   const store = new BoardStore();
   const engine = new FakeCanvasEngine();
   const session = new BoardSession(store, engine, { saveDelay: 300 });
   engine.userDraws();
   engine.userDraws();
-  expect(store.getPageScene(session.currentPageId).elements).toHaveLength(0);
-  vi.advanceTimersByTime(300);
   expect(store.getPageScene(session.currentPageId).elements).toHaveLength(2);
+  expect(session.history.undoDepth).toBe(2);
+  session.undo();
+  expect(engine.scene.elements).toHaveLength(1);
 });
 
 test('flush and dispose save immediately', () => {
@@ -135,5 +148,50 @@ describe('page navigation', () => {
     const perSwitch = (performance.now() - start) / 150;
     expect(store.getPageScene(store.pageIds()[49]).elements).toHaveLength(20);
     expect(perSwitch).toBeLessThan(16);
+  });
+});
+
+describe('undo and redo', () => {
+  test('undo removes the last change and redo brings it back', () => {
+    const store = new BoardStore();
+    const engine = new FakeCanvasEngine();
+    const session = new BoardSession(store, engine);
+    engine.userDraws();
+    session.flush();
+    engine.userDraws();
+    expect(session.getState().canUndo).toBe(true);
+    session.undo();
+    expect(engine.scene.elements).toHaveLength(1);
+    expect(store.getPageScene(session.currentPageId).elements).toHaveLength(1);
+    session.undo();
+    expect(engine.scene.elements).toHaveLength(0);
+    expect(session.getState().canUndo).toBe(false);
+    session.redo();
+    session.redo();
+    expect(engine.scene.elements).toHaveLength(2);
+    expect(session.getState().canRedo).toBe(false);
+  });
+
+  test('undo goes back to the page where the change was made', () => {
+    const store = new BoardStore();
+    const engine = new FakeCanvasEngine();
+    const session = new BoardSession(store, engine);
+    const first = session.currentPageId;
+    engine.userDraws();
+    session.addPage();
+    session.undo();
+    expect(session.currentPageId).toBe(first);
+    expect(engine.scene.elements).toHaveLength(0);
+  });
+
+  test('a save with no real change adds no history', () => {
+    const store = new BoardStore();
+    const engine = new FakeCanvasEngine();
+    const session = new BoardSession(store, engine);
+    const el = engine.userDraws();
+    session.flush();
+    engine.userEdit({ elements: [el], files: {} });
+    session.flush();
+    expect(session.history.undoDepth).toBe(1);
   });
 });

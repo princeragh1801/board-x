@@ -16,6 +16,7 @@ import type {
   ImageInsert,
   InkStyle,
   Rect,
+  SceneChangeInfo,
   TextInsert,
   ToolId,
 } from './types';
@@ -52,13 +53,35 @@ export function fitRect(size: { width: number; height: number }, box: Rect, marg
   };
 }
 
+/** True when no stroke, drag, resize, rotation or text edit is in progress. */
+export function isSettled(s: {
+  newElement?: unknown;
+  multiElement?: unknown;
+  editingTextElement?: unknown;
+  resizingElement?: unknown;
+  selectedElementsAreBeingDragged?: boolean;
+  isResizing?: boolean;
+  isRotating?: boolean;
+}): boolean {
+  return !(
+    s.newElement ||
+    s.multiElement ||
+    s.editingTextElement ||
+    s.resizingElement ||
+    s.selectedElementsAreBeingDragged ||
+    s.isResizing ||
+    s.isRotating
+  );
+}
+
 export class ExcalidrawEngine implements CanvasEngine {
   readonly kind = 'excalidraw';
   private tool: ToolId = 'pen';
   private ink: InkStyle = { color: '#1e1e1e', width: 2 };
   private lastVersion = -1;
+  private wasSettled = true;
   private applying = false;
-  private sceneListeners = new Set<Listener<BoardScene>>();
+  private sceneListeners = new Set<(scene: BoardScene, info: SceneChangeInfo) => void>();
   private toolListeners = new Set<Listener<ToolId>>();
   private unsubscribe: () => void;
 
@@ -75,10 +98,13 @@ export class ExcalidrawEngine implements CanvasEngine {
         this.toolListeners.forEach((l) => l(this.tool));
       }
       const version = getSceneVersion(elements);
-      if (version !== this.lastVersion) {
+      const settled = isSettled(appState);
+      // Report real edits, plus the moment an in-progress edit finishes (it may not bump the version).
+      if (version !== this.lastVersion || (settled && !this.wasSettled)) {
         this.lastVersion = version;
+        this.wasSettled = settled;
         const scene = this.getScene();
-        this.sceneListeners.forEach((l) => l(scene));
+        this.sceneListeners.forEach((l) => l(scene, { settled }));
       }
     });
     this.applyTool();
@@ -150,7 +176,7 @@ export class ExcalidrawEngine implements CanvasEngine {
     this.api.history.clear();
   }
 
-  onSceneChange(cb: Listener<BoardScene>): () => void {
+  onSceneChange(cb: (scene: BoardScene, info: SceneChangeInfo) => void): () => void {
     this.sceneListeners.add(cb);
     return () => this.sceneListeners.delete(cb);
   }

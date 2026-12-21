@@ -1,4 +1,4 @@
-import { ExcalidrawEngine, fitRect } from './ExcalidrawEngine';
+import { ExcalidrawEngine, fitRect, isSettled } from './ExcalidrawEngine';
 import { createFakeApi } from '../test/fakeExcalidrawApi';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 
@@ -122,4 +122,23 @@ test('addImage registers the file and fits the image in the viewport', async () 
   expect(scene.elements).toHaveLength(1);
   expect(scene.elements[0]).toMatchObject({ type: 'image', locked: true, width: 100 });
   expect(Object.keys(scene.files)).toHaveLength(1);
+});
+
+test('isSettled is false while drawing, dragging or editing text', () => {
+  expect(isSettled({})).toBe(true);
+  expect(isSettled({ newElement: {} })).toBe(false);
+  expect(isSettled({ editingTextElement: {} })).toBe(false);
+  expect(isSettled({ selectedElementsAreBeingDragged: true })).toBe(false);
+  expect(isSettled({ isResizing: true })).toBe(false);
+});
+
+test('reports settled only when the stroke is finished, even if the version did not change', () => {
+  const { api, engine } = setup();
+  const seen: boolean[] = [];
+  engine.onSceneChange((_s, info) => seen.push(info.settled));
+  api.appState.newElement = { id: 'e1' };
+  api.userDraws(); // stroke in progress
+  api.appState.newElement = null;
+  api.updateScene({}); // pointer up: same elements, now settled
+  expect(seen).toEqual([false, true]);
 });

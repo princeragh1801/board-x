@@ -2,3 +2,9 @@
   position: absolute;
   inset: 0;
 }
+/* BoardX draws its own toolbar and menus; hide Excalidraw's built-in UI. */
+.bx-canvas .layer-ui__wrapper,
+.bx-canvas .App-menu,
+.bx-canvas .App-bottom-bar {
+  display: none !important;
+}

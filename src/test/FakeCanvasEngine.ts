@@ -5,6 +5,7 @@ import type {
   ImageInsert,
   InkStyle,
   Rect,
+  SceneChangeInfo,
   SceneElement,
   TextInsert,
   ToolId,
@@ -20,7 +21,7 @@ export class FakeCanvasEngine implements CanvasEngine {
   scene: BoardScene = { elements: [], files: {} };
   selectedText = '';
   loadCount = 0;
-  private sceneListeners = new Set<(s: BoardScene) => void>();
+  private sceneListeners = new Set<(s: BoardScene, info: SceneChangeInfo) => void>();
   private toolListeners = new Set<(t: ToolId) => void>();
   inputElement: HTMLElement | null = null;
 
@@ -44,7 +45,7 @@ export class FakeCanvasEngine implements CanvasEngine {
     this.loadCount += 1;
     this.scene = { elements: [...scene.elements], files: { ...scene.files } };
   }
-  onSceneChange(cb: (s: BoardScene) => void) {
+  onSceneChange(cb: (s: BoardScene, info: SceneChangeInfo) => void) {
     this.sceneListeners.add(cb);
     return () => this.sceneListeners.delete(cb);
   }
@@ -84,10 +85,10 @@ export class FakeCanvasEngine implements CanvasEngine {
     return this.inputElement;
   }
 
-  /** Simulate the user changing the page */
-  userEdit(scene: BoardScene) {
+  /** Simulate the user changing the page (settled = the stroke/drag is finished) */
+  userEdit(scene: BoardScene, settled = true) {
     this.scene = scene;
-    this.sceneListeners.forEach((l) => l(scene));
+    this.sceneListeners.forEach((l) => l(scene, { settled }));
   }
 
   /** Simulate drawing one stroke */

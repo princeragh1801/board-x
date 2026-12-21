@@ -1,0 +1,97 @@
+import type { ToolId } from '../canvas/types';
+import type { MessageKey } from '../i18n';
+import type { IconName } from '../ui/icons';
+
+/**
+ * Every tool the user can reach. The floating toolbar shows a mode's default tools; all others are
+ * in "More" with search. Later tasks register more tools here (annotation, classroom, STEM…).
+ */
+export interface ToolDef {
+  id: string;
+  label: MessageKey;
+  icon: IconName;
+  /** Extra search words (English; translations are searched through the label) */
+  keywords?: string[];
+  /** Grouping in the More panel */
+  group: ToolGroup;
+  /** A canvas tool switches the drawing tool; an action runs once; a panel opens a widget. */
+  kind: 'canvas' | 'action' | 'panel';
+  canvasTool?: ToolId;
+}
+
+export type ToolGroup = 'draw' | 'shapes' | 'edit' | 'present' | 'classroom' | 'stem' | 'business';
+
+const tools: ToolDef[] = [];
+
+export function registerTool(def: ToolDef): void {
+  const i = tools.findIndex((t) => t.id === def.id);
+  if (i >= 0) tools[i] = def;
+  else tools.push(def);
+}
+
+export function allTools(): readonly ToolDef[] {
+  return tools;
+}
+
+export function getTool(id: string): ToolDef | undefined {
+  return tools.find((t) => t.id === id);
+}
+
+const canvas = (
+  id: ToolId,
+  label: MessageKey,
+  icon: IconName,
+  group: ToolGroup,
+  keywords: string[] = [],
+): ToolDef => ({ id, label, icon, group, kind: 'canvas', canvasTool: id, keywords });
+
+const builtIn: ToolDef[] = [
+  canvas('pen', 'tool.pen', 'pen', 'draw', ['write', 'draw', 'ink', 'marker']),
+  canvas('highlighter', 'tool.highlighter', 'highlighter', 'draw', ['highlight', 'marker']),
+  canvas('eraser', 'tool.eraser', 'eraser', 'draw', ['erase', 'rubber', 'delete']),
+  canvas('select', 'tool.select', 'select', 'edit', ['move', 'pick', 'choose', 'pointer']),
+  canvas('hand', 'tool.hand', 'hand', 'edit', ['pan', 'scroll', 'move board']),
+  canvas('text', 'tool.text', 'text', 'draw', ['type', 'keyboard', 'words', 'label']),
+  canvas('rectangle', 'tool.rectangle', 'rectangle', 'shapes', ['square', 'box', 'shape']),
+  canvas('ellipse', 'tool.ellipse', 'ellipse', 'shapes', ['circle', 'oval', 'shape']),
+  canvas('diamond', 'tool.diamond', 'diamond', 'shapes', ['rhombus', 'shape']),
+  canvas('arrow', 'tool.arrow', 'arrow', 'shapes', ['pointer', 'shape']),
+  canvas('line', 'tool.line', 'line', 'shapes', ['straight', 'ruler', 'shape']),
+  canvas('laser', 'tool.laser', 'laser', 'present', ['pointer', 'present', 'show']),
+  {
+    id: 'undo',
+    label: 'tool.undo',
+    icon: 'undo',
+    group: 'edit',
+    kind: 'action',
+    keywords: ['back', 'oops'],
+  },
+  {
+    id: 'redo',
+    label: 'tool.redo',
+    icon: 'redo',
+    group: 'edit',
+    kind: 'action',
+    keywords: ['again'],
+  },
+  {
+    id: 'follow-hand',
+    label: 'tool.followHand',
+    icon: 'follow',
+    group: 'edit',
+    kind: 'action',
+    keywords: ['toolbar', 'reach', 'move toolbar'],
+  },
+];
+builtIn.forEach(registerTool);
+
+export const SHAPE_TOOLS: ToolId[] = ['rectangle', 'ellipse', 'diamond', 'arrow', 'line'];
+
+/** Search tools by translated label, id and keywords. */
+export function searchTools(query: string, translate: (k: MessageKey) => string): ToolDef[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...tools];
+  return tools.filter((t) =>
+    [translate(t.label), t.id, ...(t.keywords ?? [])].some((s) => s.toLowerCase().includes(q)),
+  );
+}

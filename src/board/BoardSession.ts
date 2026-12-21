@@ -1,5 +1,6 @@
 import type { BoardScene, CanvasEngine } from '../canvas/types';
 import type { BoardStore } from '../storage/BoardStore';
+import { History, type HistoryEntry } from './History';
 
 export interface BoardSessionOptions {
   /** Delay before a change is written to the store (ms). Drawing produces many tiny changes. */
@@ -10,6 +11,16 @@ export interface PageState {
   pageIds: string[];
   currentPageId: string;
   currentIndex: number;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+function sameScene(a: BoardScene, b: BoardScene): boolean {
+  if (a.elements.length !== b.elements.length) return false;
+  return a.elements.every((el, i) => {
+    const other = b.elements[i];
+    return other.id === el.id && other.version === el.version && el.version !== undefined;
+  });
 }
 
 /**
@@ -27,6 +38,7 @@ export class BoardSession {
   private readonly saveDelay: number;
   private listeners = new Set<() => void>();
   private state: PageState;
+  readonly history = new History();
 
   constructor(
     readonly store: BoardStore,
@@ -36,7 +48,11 @@ export class BoardSession {
     this.saveDelay = opts.saveDelay ?? 300;
     this.pageId = store.ensureFirstPage();
     this.state = this.computeState();
-    this.unsubEngine = engine.onSceneChange((scene) => this.scheduleSave(scene));
+    this.unsubEngine = engine.onSceneChange((scene, info) => {
+      this.scheduleSave(scene);
+      // A finished stroke/drag is one undo step: commit it now rather than after the save delay.
+      if (info.settled) this.flush();
+    });
     this.unsubOrder = store.observePageOrder(() => this.onPageOrderChanged());
     this.openPage(this.pageId);
   }
@@ -57,7 +73,13 @@ export class BoardSession {
 
   private computeState(): PageState {
     const pageIds = this.store.pageIds();
-    return { pageIds, currentPageId: this.pageId, currentIndex: pageIds.indexOf(this.pageId) };
+    return {
+      pageIds,
+      currentPageId: this.pageId,
+      currentIndex: pageIds.indexOf(this.pageId),
+      canUndo: this.history.canUndo() || this.pending !== null,
+      canRedo: this.history.canRedo() && this.pending === null,
+    };
   }
 
   private emit(): void {
@@ -132,9 +154,39 @@ export class BoardSession {
   }
 
   private scheduleSave(scene: BoardScene): void {
+    const first = this.pending === null;
     this.pending = scene;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => this.flush(), this.saveDelay);
+    if (first) this.emit(); // undo becomes available straight away
+  }
+
+  /** Undo the latest change on any page (opens that page). */
+  undo(): void {
+    this.flush();
+    const entry = this.history.takeUndo();
+    if (entry) this.apply(entry, 'undo');
+    this.emit();
+  }
+
+  redo(): void {
+    this.flush();
+    const entry = this.history.takeRedo();
+    if (entry) this.apply(entry, 'redo');
+    this.emit();
+  }
+
+  private apply(entry: HistoryEntry, direction: 'undo' | 'redo'): void {
+    if (entry.kind === 'pageOp') {
+      const target = direction === 'undo' ? entry.undo() : entry.redo();
+      if (target && this.store.hasPage(target)) this.goToPage(target);
+      return;
+    }
+    if (!this.store.getPage(entry.pageId)) return;
+    if (this.store.hasPage(entry.pageId)) this.goToPage(entry.pageId);
+    const scene = direction === 'undo' ? entry.before : entry.after;
+    this.store.setPageScene(entry.pageId, scene);
+    if (entry.pageId === this.pageId) this.engine.loadScene(scene);
   }
 
   /** Write any pending change now (e.g. before switching pages or when the tab is hidden). */
@@ -144,7 +196,13 @@ export class BoardSession {
     if (!this.pending) return;
     const scene = this.pending;
     this.pending = null;
-    if (this.store.getPage(this.pageId)) this.store.setPageScene(this.pageId, scene);
+    if (!this.store.getPage(this.pageId)) return;
+    const before = this.store.getPageScene(this.pageId);
+    if (!sameScene(before, scene)) {
+      this.history.push({ kind: 'scene', pageId: this.pageId, before, after: scene });
+    }
+    this.store.setPageScene(this.pageId, scene);
+    this.emit();
   }
 
   dispose(): void {

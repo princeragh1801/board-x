@@ -93,6 +93,10 @@ export interface ExportPngOptions {
   background?: string;
 }
 
+export interface SceneChangeInfo {
+  settled: boolean;
+}
+
 export interface CanvasEngine {
   readonly kind: string;
   setTool(tool: ToolId): void;
@@ -103,8 +107,12 @@ export interface CanvasEngine {
   getScene(): BoardScene;
   /** Replace the page content (e.g. page switch or reload). Does not fire `onSceneChange`. */
   loadScene(scene: BoardScene): void;
-  /** Fires after the user (or an insert call) changed the elements of the current page. */
-  onSceneChange(cb: (scene: BoardScene) => void): () => void;
+  /**
+   * Fires after the user (or an insert call) changed the elements of the current page. `settled` is
+   * false while a stroke, drag, resize or text edit is still in progress; a settled change is one
+   * undo step.
+   */
+  onSceneChange(cb: (scene: BoardScene, info: SceneChangeInfo) => void): () => void;
   onToolChange(cb: (tool: ToolId) => void): () => void;
   addImage(image: ImageInsert): Promise<void>;
   addText(text: TextInsert): void;

@@ -14,6 +14,26 @@ const paths: Record<string, string> = {
   close: 'M6 6l12 12M18 6L6 18',
   arrowLeft: 'M19 12H5M11 18l-6-6 6-6',
   arrowRight: 'M5 12h14M13 6l6 6-6 6',
+  pen: 'M4 20l4-1L19 8a2.1 2.1 0 00-3-3L5 16l-1 4zM14 7l3 3',
+  highlighter: 'M9 11l-5 5v4h4l5-5M9 11l6-6 4 4-6 6M9 11l4 4M4 20h16',
+  eraser: 'M7 20h13M4.5 14.5l9-9a2 2 0 012.8 0l3.2 3.2a2 2 0 010 2.8L13 18H8z',
+  select: 'M5 3l14 8-6 2-2 6z',
+  hand: 'M8 13V5.5a1.5 1.5 0 013 0V12M11 11V4a1.5 1.5 0 013 0v7M14 11V5.5a1.5 1.5 0 013 0V14a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L3.5 14a1.5 1.5 0 012.5-1.6L8 15',
+  text: 'M5 6V4h14v2M12 4v16M9 20h6',
+  rectangle: 'M4 6h16v12H4z',
+  ellipse: 'M12 5c4.4 0 8 3.1 8 7s-3.6 7-8 7-8-3.1-8-7 3.6-7 8-7z',
+  diamond: 'M12 3l9 9-9 9-9-9z',
+  arrow: 'M5 19L19 5M10 5h9v9',
+  line: 'M5 19L19 5',
+  laser:
+    'M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3',
+  redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3',
+  shapes: 'M3 13h8v8H3zM17 3l4.5 8h-9zM17 14a3.5 3.5 0 110 7 3.5 3.5 0 010-7z',
+  search: 'M11 4a7 7 0 110 14 7 7 0 010-14zM20 20l-4-4',
+  grip: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
+  grid: 'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z',
+  follow: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 110 6 3 3 0 010-6z',
 };
 
 export type IconName = keyof typeof paths;

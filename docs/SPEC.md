@@ -275,7 +275,7 @@ Repeat these steps:
 - [x] **T04 Pages.** Depends on: T03
   - Build: add, delete, duplicate and reorder pages; page strip with thumbnails.
   - Done when: 50 pages stay smooth to switch between.
-- [ ] **T05 Floating toolbar.** Depends on: T02
+- [x] **T05 Floating toolbar.** Depends on: T02
   - Build: toolbar that follows the hand, with pen, highlighter, eraser, shapes, text, select, undo/redo and More (with tool search). Spec: “Ease-of-use principles” 2–3.
   - Done when: every tool is reachable within 1 tap of the toolbar or 2 taps via More.
 - [ ] **T06 Gestures.** Depends on: T05

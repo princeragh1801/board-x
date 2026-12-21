@@ -106,3 +106,37 @@ for Duplicate / Move earlier / Move later / Delete. Reload — pages and order a
 
 **Follow-ups.** Drag-to-reorder in the strip (currently via menu). Recovering deleted pages gets
 its UI in T07.
+
+## T05 Floating toolbar
+
+**Plan.** A tool registry (`src/tools/registry.ts`) as the single list of reachable tools; a
+floating vertical toolbar with pen, highlighter, eraser, shapes (popover), text, select, undo,
+redo and More (searchable grid of every registered tool). Toolbar follows the hand: after a pause
+it moves to the screen edge nearest the last pointer-up, at that height; dragging its grip pins
+it. Hide Excalidraw's built-in UI. Undo/redo implemented at app level (board-wide `History` in
+`BoardSession`), with Ctrl/Cmd+Z routed to it.
+
+**Built.**
+- `src/tools/registry.ts` — `ToolDef` (canvas / action / panel kinds), `registerTool`,
+  `searchTools` (translated label, id and keywords).
+- `src/ui/Toolbar.tsx` — toolbar, shapes and pen colour/size popovers (tap the active pen),
+  More panel with search, viewport-aware popovers, `onOpenPanel` hook for widget tools.
+- `src/ui/followPosition.ts` — pure placement maths; `src/ui/useUndoShortcuts.ts`.
+- `src/board/History.ts` + `BoardSession.undo/redo` — undo works across pages (opens the page
+  where the change was made); limit 100.
+- `CanvasEngine.onSceneChange` now reports `settled` (no stroke/drag/text edit in progress); each
+  settled change is saved at once and is one undo step. (Found by the e2e test: two quick strokes
+  were being merged into one undo step by the save debounce.)
+- Page bar moved to bottom centre so it never collides with the toolbar on either edge.
+
+**Check.** 6 default tools (≤ 8). Unit test asserts every registered tool is on the toolbar
+(1 tap) or in More (2 taps). All buttons are ≥ 48 px.
+
+**Manual test.** Open the app: toolbar on the left with the pen active. Draw on the right half
+and wait a moment — the toolbar slides to the right edge at your hand's height. Tap the pen again
+for colours/sizes. Tap Shapes → Circle and drag. Tap the grid (More), type "rubber" → Eraser.
+Undo/redo with the buttons or Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z. Drag the dotted grip to pin the
+toolbar; More → "Toolbar follows my hand" turns following back on.
+
+**Follow-ups.** No UI yet to restyle an existing selected shape (Excalidraw's properties panel is
+hidden). Adaptive toolbar (USP 5) is a later feature.

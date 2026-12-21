@@ -1,0 +1,410 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import type { CanvasEngine, InkStyle, ToolId } from '../canvas/types';
+import type { BoardSession } from '../board/BoardSession';
+import { useT, type MessageKey } from '../i18n';
+import { allTools, getTool, searchTools, SHAPE_TOOLS, type ToolDef } from '../tools/registry';
+import { clampPosition, followPosition, type Point } from './followPosition';
+import { Icon } from './icons';
+
+export const DEFAULT_TOOLBAR: readonly string[] = [
+  'pen',
+  'highlighter',
+  'eraser',
+  'shapes',
+  'text',
+  'select',
+];
+
+export const PEN_COLORS: { color: string; label: MessageKey }[] = [
+  { color: '#1e1e1e', label: 'color.black' },
+  { color: '#1971c2', label: 'color.blue' },
+  { color: '#e03131', label: 'color.red' },
+  { color: '#2f9e44', label: 'color.green' },
+  { color: '#f08c00', label: 'color.orange' },
+  { color: '#9c36b5', label: 'color.purple' },
+];
+
+const PEN_WIDTHS: InkStyle['width'][] = [1, 2, 4];
+const FOLLOW_DELAY_MS = 700;
+
+type Popover = 'pen' | 'shapes' | 'more' | null;
+
+interface Props {
+  engine: CanvasEngine;
+  session: BoardSession;
+  /** Tool ids shown directly on the toolbar ('shapes' is the shapes group). */
+  tools?: readonly string[];
+  /** Called for tools of kind 'panel' (widgets such as the timer). */
+  onOpenPanel?: (toolId: string) => void;
+}
+
+/**
+ * Small floating toolbar. It moves to the screen edge nearest the hand after the user stops
+ * working, at the hand's height, so everything is in reach on a tall panel. It can be dragged by
+ * its handle (which pins it until "Toolbar follows my hand" is chosen in More).
+ */
+export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onOpenPanel }: Props) {
+  const t = useT();
+  const ref = useRef<HTMLDivElement>(null);
+  const [tool, setTool] = useState<ToolId>(engine.getTool());
+  const [ink, setInk] = useState<InkStyle>(engine.getInkStyle());
+  const [popover, setPopover] = useState<Popover>(null);
+  const [pos, setPos] = useState<Point>({ x: 12, y: 120 });
+  const [follow, setFollow] = useState(true);
+  const pages = useSyncExternalStore(
+    (cb) => session.subscribe(cb),
+    () => session.getState(),
+  );
+
+  useEffect(() => engine.onToolChange(setTool), [engine]);
+
+  const size = useCallback(() => {
+    const r = ref.current?.getBoundingClientRect();
+    return { width: r?.width || 64, height: r?.height || 480 };
+  }, []);
+  const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
+
+  // Start vertically centred on the left edge.
+  useLayoutEffect(() => {
+    const s = size();
+    // Needs the measured toolbar size, so it runs after layout.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPos(clampPosition({ x: 12, y: (window.innerHeight - s.height) / 2 }, s, viewport()));
+  }, [size]);
+
+  // Follow the hand: after a pause, move next to where the user last worked.
+  useEffect(() => {
+    const el = engine.getInputElement();
+    if (!el || !follow) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onDown = () => clearTimeout(timer);
+    const onUp = (e: PointerEvent) => {
+      clearTimeout(timer);
+      const hand = { x: e.clientX, y: e.clientY };
+      timer = setTimeout(() => setPos(followPosition(hand, size(), viewport())), FOLLOW_DELAY_MS);
+    };
+    el.addEventListener('pointerdown', onDown, true);
+    el.addEventListener('pointerup', onUp, true);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener('pointerdown', onDown, true);
+      el.removeEventListener('pointerup', onUp, true);
+    };
+  }, [engine, follow, size]);
+
+  // Keep it on screen when the window resizes.
+  useEffect(() => {
+    const onResize = () => setPos((p) => clampPosition(p, size(), viewport()));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [size]);
+
+  const run = (def: ToolDef) => {
+    setPopover(null);
+    if (def.kind === 'canvas' && def.canvasTool) {
+      engine.setTool(def.canvasTool);
+      setTool(def.canvasTool);
+    } else if (def.id === 'undo') session.undo();
+    else if (def.id === 'redo') session.redo();
+    else if (def.id === 'follow-hand') setFollow(true);
+    else if (def.kind === 'panel') onOpenPanel?.(def.id);
+  };
+
+  const pressTool = (def: ToolDef) => {
+    // Tapping the active pen again opens its colour and size choices.
+    if (def.id === 'pen' && tool === 'pen') {
+      setPopover(popover === 'pen' ? null : 'pen');
+      return;
+    }
+    run(def);
+  };
+
+  const setInkStyle = (style: Partial<InkStyle>) => {
+    engine.setInkStyle(style);
+    setInk(engine.getInkStyle());
+    if (tool !== 'pen') {
+      engine.setTool('pen');
+      setTool('pen');
+    }
+  };
+
+  // Drag by the handle.
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const onGripDown = (e: React.PointerEvent) => {
+    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+  };
+  const onGripMove = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    setPos(
+      clampPosition(
+        { x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy },
+        size(),
+        viewport(),
+      ),
+    );
+  };
+  const onGripUp = () => {
+    if (drag.current) setFollow(false);
+    drag.current = null;
+  };
+
+  const onRightHalf = pos.x > window.innerWidth / 2;
+  const shapeActive = SHAPE_TOOLS.includes(tool);
+
+  return (
+    <div
+      ref={ref}
+      className={`bx-toolbar bx-panel${onRightHalf ? ' is-right' : ''}`}
+      style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+      role="toolbar"
+      aria-orientation="vertical"
+      aria-label={t('toolbar.label')}
+      data-testid="toolbar"
+      data-follow={follow ? 'true' : 'false'}
+    >
+      <button
+        className="bx-btn bx-toolbar__grip"
+        aria-label={t('toolbar.drag')}
+        title={t('toolbar.drag')}
+        onPointerDown={onGripDown}
+        onPointerMove={onGripMove}
+        onPointerUp={onGripUp}
+        onPointerCancel={onGripUp}
+        data-testid="toolbar-grip"
+      >
+        <Icon name="grip" />
+      </button>
+
+      {tools.map((id) => {
+        if (id === 'shapes') {
+          const current = getTool(shapeActive ? tool : 'rectangle')!;
+          return (
+            <button
+              key="shapes"
+              className={`bx-btn${shapeActive ? ' is-active' : ''}`}
+              aria-label={t('toolbar.shapes')}
+              title={t('toolbar.shapes')}
+              aria-haspopup="true"
+              aria-expanded={popover === 'shapes'}
+              onClick={() => setPopover(popover === 'shapes' ? null : 'shapes')}
+              data-tool="shapes"
+            >
+              <Icon name={shapeActive ? current.icon : 'shapes'} />
+            </button>
+          );
+        }
+        const def = getTool(id);
+        if (!def) return null;
+        const active = def.kind === 'canvas' && def.canvasTool === tool;
+        return (
+          <button
+            key={id}
+            className="bx-btn"
+            aria-label={t(def.label)}
+            title={t(def.label)}
+            aria-pressed={def.kind === 'canvas' ? active : undefined}
+            onClick={() => pressTool(def)}
+            data-tool={id}
+          >
+            <Icon name={def.icon} />
+            {id === 'pen' && (
+              <span className="bx-toolbar__swatch" style={{ background: ink.color }} />
+            )}
+          </button>
+        );
+      })}
+
+      <div className="bx-toolbar__sep" role="separator" />
+      <button
+        className="bx-btn"
+        aria-label={t('tool.undo')}
+        title={t('tool.undo')}
+        onClick={() => session.undo()}
+        disabled={!pages.canUndo}
+        data-tool="undo"
+      >
+        <Icon name="undo" />
+      </button>
+      <button
+        className="bx-btn"
+        aria-label={t('tool.redo')}
+        title={t('tool.redo')}
+        onClick={() => session.redo()}
+        disabled={!pages.canRedo}
+        data-tool="redo"
+      >
+        <Icon name="redo" />
+      </button>
+      <button
+        className="bx-btn"
+        aria-label={t('toolbar.more')}
+        title={t('toolbar.more')}
+        aria-haspopup="dialog"
+        aria-expanded={popover === 'more'}
+        onClick={() => setPopover(popover === 'more' ? null : 'more')}
+        data-tool="more"
+      >
+        <Icon name="grid" />
+      </button>
+
+      {popover === 'shapes' && (
+        <Popover
+          toolbarY={pos.y}
+          className="bx-popover--row"
+          role="group"
+          aria-label={t('toolbar.shapes')}
+        >
+          {SHAPE_TOOLS.map((id) => {
+            const def = getTool(id)!;
+            return (
+              <button
+                key={id}
+                className="bx-btn"
+                aria-label={t(def.label)}
+                title={t(def.label)}
+                aria-pressed={tool === id}
+                onClick={() => run(def)}
+                data-tool={id}
+              >
+                <Icon name={def.icon} />
+              </button>
+            );
+          })}
+        </Popover>
+      )}
+
+      {popover === 'pen' && (
+        <Popover toolbarY={pos.y} role="group" aria-label={t('toolbar.penStyle')}>
+          <div className="bx-popover__row">
+            {PEN_COLORS.map((c) => (
+              <button
+                key={c.color}
+                className="bx-btn bx-color"
+                aria-label={t(c.label)}
+                title={t(c.label)}
+                aria-pressed={ink.color === c.color}
+                onClick={() => setInkStyle({ color: c.color })}
+              >
+                <span className="bx-color__dot" style={{ background: c.color }} />
+              </button>
+            ))}
+          </div>
+          <div className="bx-popover__row">
+            {PEN_WIDTHS.map((w) => (
+              <button
+                key={w}
+                className="bx-btn"
+                aria-label={t(`toolbar.width.${w}` as MessageKey)}
+                title={t(`toolbar.width.${w}` as MessageKey)}
+                aria-pressed={ink.width === w}
+                onClick={() => setInkStyle({ width: w })}
+              >
+                <span className="bx-width" style={{ height: w * 3 }} />
+              </button>
+            ))}
+          </div>
+        </Popover>
+      )}
+
+      {popover === 'more' && (
+        <MorePanel toolbarY={pos.y} onPick={run} onClose={() => setPopover(null)} />
+      )}
+    </div>
+  );
+}
+
+/** Popover beside the toolbar, shifted up if needed so it stays inside the viewport. */
+function Popover({
+  toolbarY,
+  className = '',
+  children,
+  ...rest
+}: {
+  toolbarY: number;
+  className?: string;
+  children: React.ReactNode;
+} & React.HTMLAttributes<HTMLDivElement>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    const h = ref.current?.getBoundingClientRect().height ?? 0;
+    const overflow = toolbarY + h + 12 - window.innerHeight;
+    setTop(overflow > 0 ? -Math.min(overflow, Math.max(0, toolbarY - 12)) : 0);
+  }, [toolbarY, children]);
+  return (
+    <div ref={ref} className={`bx-popover bx-panel ${className}`} style={{ top }} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+function MorePanel({
+  toolbarY,
+  onPick,
+  onClose,
+}: {
+  toolbarY: number;
+  onPick: (d: ToolDef) => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const [query, setQuery] = useState('');
+  const results = searchTools(query, t);
+  const groups = Array.from(new Set(allTools().map((d) => d.group)));
+
+  return (
+    <Popover
+      toolbarY={toolbarY}
+      className="bx-more"
+      role="dialog"
+      aria-label={t('toolbar.more')}
+      data-testid="more-panel"
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+    >
+      <label className="bx-more__search">
+        <Icon name="search" />
+        <span className="bx-sr-only">{t('toolbar.search')}</span>
+        <input
+          type="search"
+          value={query}
+          placeholder={t('toolbar.searchPlaceholder')}
+          onChange={(e) => setQuery(e.target.value)}
+          data-testid="tool-search"
+        />
+      </label>
+      {results.length === 0 && <p className="bx-more__empty">{t('toolbar.noResults')}</p>}
+      <div className="bx-more__groups">
+        {groups.map((g) => {
+          const items = results.filter((d) => d.group === g);
+          if (!items.length) return null;
+          return (
+            <section key={g} className="bx-more__group">
+              <h3>{t(`group.${g}` as MessageKey)}</h3>
+              <div className="bx-more__grid">
+                {items.map((d) => (
+                  <button
+                    key={d.id}
+                    className="bx-btn bx-more__item"
+                    onClick={() => onPick(d)}
+                    data-more-tool={d.id}
+                  >
+                    <Icon name={d.icon} />
+                    <span>{t(d.label)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </Popover>
+  );
+}
