@@ -296,7 +296,7 @@ Repeat these steps:
 - [x] **T11 Classroom tools.** Depends on: T05
   - Build: timer, stopwatch, spinner, dice, random name picker, group maker.
   - Done when: class lists for the name picker are saved offline.
-- [ ] **T12 Modes and onboarding.** Depends on: T05
+- [x] **T12 Modes and onboarding.** Depends on: T05
   - Build: School, College/Coaching and Business modes with different default toolbars. 60-second first-launch flow (pick mode, pick language, three guided gestures). Spec: “Target users and modes”.
   - Done when: switching modes changes the default tools.
 - [ ] **T13 Languages (first 5).** Depends on: T12

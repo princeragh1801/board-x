@@ -16,6 +16,11 @@ import { Magnifier } from '../tools/annotation/Magnifier';
 import { insertRevealCard } from '../tools/annotation/revealCard';
 import { Widget } from '../tools/classroom/Widget';
 import { CLASSROOM_WIDGETS, isClassroomWidget } from '../tools/classroom/widgets';
+import { modeTools } from '../tools/modes';
+import { setLanguage } from '../i18n';
+import { updateSettings, useSettings } from '../storage/settings';
+import { ModeDialog } from './ModePicker';
+import { Onboarding } from './Onboarding';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -33,6 +38,14 @@ export function App() {
   useUndoShortcuts(session);
   const gestures = useGestures(engine, session);
   const fileImport = useFileImport(engine, session);
+
+  const settings = useSettings();
+  const [modeDialog, setModeDialog] = useState(false);
+  const closeModeDialog = useCallback(() => setModeDialog(false), []);
+  const chooseLanguage = (language: string) => {
+    updateSettings({ language });
+    setLanguage(language);
+  };
 
   const [overlays, setOverlays] = useState<ReadonlySet<Overlay>>(new Set());
   const toggleOverlay = (o: Overlay) =>
@@ -67,6 +80,7 @@ export function App() {
     else if (id === 'reveal-card' && engine) insertRevealCard(engine);
     else if (OVERLAYS.includes(id)) toggleOverlay(id as Overlay);
     else if (isClassroomWidget(id)) openWidget(id);
+    else if (id === 'mode') setModeDialog(true);
   };
 
   useEffect(() => {
@@ -141,7 +155,14 @@ export function App() {
           </Widget>
         );
       })}
-      {session && engine && <Toolbar engine={engine} session={session} onCommand={onCommand} />}
+      {session && engine && (
+        <Toolbar
+          engine={engine}
+          session={session}
+          tools={modeTools(settings.mode)}
+          onCommand={onCommand}
+        />
+      )}
       {session && <PageStrip session={session} />}
       <GestureFeedback palm={gestures.palm} toast={gestures.toast} />
       <ImportStatus
@@ -149,6 +170,24 @@ export function App() {
         progress={fileImport.progress}
         result={fileImport.result}
       />
+      {modeDialog && (
+        <ModeDialog
+          value={settings.mode}
+          onChange={(mode) => updateSettings({ mode })}
+          onClose={closeModeDialog}
+        />
+      )}
+      {session && engine && !settings.onboarded && (
+        <Onboarding
+          engine={engine}
+          session={session}
+          mode={settings.mode}
+          language={settings.language}
+          onMode={(mode) => updateSettings({ mode })}
+          onLanguage={chooseLanguage}
+          onFinish={() => updateSettings({ onboarded: true })}
+        />
+      )}
       {gestures.menu && (
         <ContextMenu
           x={gestures.menu.x}

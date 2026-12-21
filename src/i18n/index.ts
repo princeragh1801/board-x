@@ -40,6 +40,10 @@ export function setLanguage(lang: string): void {
   listeners.forEach((l) => l());
 }
 
+export function hasDictionary(lang: string): boolean {
+  return lang in dictionaries;
+}
+
 export function registerDictionary(lang: string, messages: Partial<Messages>): void {
   dictionaries[lang] = messages;
 }

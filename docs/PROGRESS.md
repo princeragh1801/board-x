@@ -355,3 +355,61 @@ spinner share the lists.
 - They could become board objects or activities (spec principle 7).
 - Noise meter and rewards (spec row "Classroom engagement") aren't in this task.
 - Opening the app itself offline is covered by T16.
+
+## T12 Modes and onboarding
+
+**Plan.**
+- Modes are data: each mode is a list of at most 8 toolbar tools. Undo, redo and More are always
+  shown.
+- A per-device settings store (mode, language, onboarded) in localStorage: small, read
+  synchronously at startup, works offline.
+- First launch shows a guide floating at the top that never blocks the board, so "pick up and
+  write" still holds and the pen works from the first second. Steps: mode → language → three real
+  gestures, each detected from board events (a finished stroke, something erased, a new or changed
+  page) → done.
+- Skip is always one tap away, and each gesture step has "Skip this step" for people without a pen
+  or touch screen.
+
+**Built.**
+- `src/storage/settings.ts`: `getSettings` / `updateSettings` / `useSettings`; validates stored
+  values.
+- `src/tools/modes.ts`: the defaults for each mode.
+  - School: pen, highlighter, eraser, shapes, text, timer, spinner, name picker.
+  - College: pen, highlighter, eraser, shapes, text, select, PDF/slides, laser.
+  - Business: pen, highlighter, eraser, shapes, text, select, PDF/slides, timer.
+- `src/ui/ModePicker.tsx`: mode cards as a radio group with arrow keys, plus `ModeDialog`. A new
+  "Change mode" tool sits in More under the new "Settings" group.
+- `src/ui/Onboarding.tsx`: the flow, plus `watchGesture()` to detect each gesture.
+- `src/i18n/languages.ts`: the five planned languages with native names. Only languages with a
+  registered dictionary are offered (English until T13).
+- `main.tsx` applies the saved language at startup. `App.tsx` passes the mode's tools to the
+  toolbar.
+- e2e `openBoard()` marks the device as onboarded unless `{ firstLaunch: true }` is passed.
+
+**Check.** "Switching modes changes the default tools":
+- `modes.test.ts`: each mode has 6–8 registered tools, and the modes differ.
+- `e2e/onboarding.spec.ts`: School → College via More → Change mode changes the toolbar; a timer
+  on the toolbar opens its widget.
+- The full first launch also runs end to end: draw before choosing, Business, English, write,
+  erase with the eraser, add a page, Start. Business tools stay after a reload and the guide
+  doesn't return.
+- Unit tests: `Onboarding.test.tsx` (the whole flow with real BoardSession events; a stroke still
+  being drawn doesn't count; skipping), `settings.test.ts`.
+
+Lint, typecheck, 173 unit and 35 e2e tests pass.
+
+**Manual test.**
+1. Clear site data and open the app: the guide shows "Welcome to BoardX".
+2. Tap Business, then English.
+3. Write something, and a green "Great!" appears.
+4. Wipe it with your palm or the eraser.
+5. Tap + to add a page.
+6. Tap "Start using the board". The toolbar shows the PDF/slides and timer tools.
+7. More → type "mode" → Change mode → School: the timer, spinner and name picker appear on the
+   toolbar.
+
+**Follow-ups.**
+- Only English is offered until T13.
+- The toolbar with 8 tools plus undo, redo and More is about 600 px tall. On short phone screens in
+  landscape it could need a two-column or scrolling layout (check in T14/T18).
+- Modes will gain their own tools in T24–T26 (stickers, LaTeX/graphing, sticky notes/voting).

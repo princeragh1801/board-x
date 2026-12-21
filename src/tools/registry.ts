@@ -20,7 +20,15 @@ export interface ToolDef {
 }
 
 export type ToolGroup =
-  'draw' | 'shapes' | 'edit' | 'insert' | 'present' | 'classroom' | 'stem' | 'business';
+  | 'draw'
+  | 'shapes'
+  | 'edit'
+  | 'insert'
+  | 'present'
+  | 'classroom'
+  | 'stem'
+  | 'business'
+  | 'settings';
 
 const tools: ToolDef[] = [];
 
@@ -175,6 +183,14 @@ const builtIn: ToolDef[] = [
     group: 'classroom',
     kind: 'panel',
     keywords: ['teams', 'groups', 'pairs', 'random', 'class list', 'split'],
+  },
+  {
+    id: 'mode',
+    label: 'tool.mode',
+    icon: 'mode',
+    group: 'settings',
+    kind: 'action',
+    keywords: ['school', 'college', 'coaching', 'business', 'office', 'toolbar', 'settings'],
   },
   {
     id: 'follow-hand',

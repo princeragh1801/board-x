@@ -52,6 +52,11 @@ const paths: Record<string, string> = {
   minus: 'M5 12h14',
   play: 'M7 4l13 8-13 8z',
   pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
+  school: 'M3 9l9-5 9 5-9 5zM7 11v5c0 1.7 2.2 3 5 3s5-1.3 5-3v-5M21 9v6',
+  college: 'M4 19V6a2 2 0 012-2h12v15H6a2 2 0 00-2 2 2 2 0 002 2h12M8 8h6M8 12h4',
+  business: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+  mode: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4',
+  check: 'M5 12l5 5 9-10',
   follow: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 110 6 3 3 0 010-6z',
 };
 

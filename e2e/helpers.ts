@@ -1,6 +1,17 @@
 import type { Page } from '@playwright/test';
 
-export async function openBoard(page: Page, path = '/') {
+/**
+ * Open the board. Unless `firstLaunch` is set, the device is marked as already onboarded so the
+ * first-launch guide doesn't sit over the board in tests about other features.
+ */
+export async function openBoard(page: Page, path = '/', opts: { firstLaunch?: boolean } = {}) {
+  if (!opts.firstLaunch) {
+    await page.addInitScript(() => {
+      const key = 'boardx.settings';
+      const s = JSON.parse(localStorage.getItem(key) ?? '{}');
+      localStorage.setItem(key, JSON.stringify({ ...s, onboarded: true }));
+    });
+  }
   await page.goto(path);
   await page.waitForFunction(() => !!window.__boardx?.engine && !!window.__boardx?.session);
 }

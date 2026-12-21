@@ -4,7 +4,7 @@ import { elementCount, openBoard } from './helpers';
 async function openTool(page: Page, search: string, name: string) {
   await page.getByRole('button', { name: 'More tools' }).click();
   await page.getByTestId('tool-search').fill(search);
-  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByTestId('more-panel').getByRole('button', { name, exact: true }).click();
 }
 
 test('a teacher finds the timer by typing "timer" and runs it', async ({ page }) => {
