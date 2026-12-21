@@ -25,7 +25,7 @@ export class FakeCanvasEngine implements CanvasEngine {
   private toolListeners = new Set<(t: ToolId) => void>();
   inputElement: HTMLElement | null = null;
 
-  setTool(tool: ToolId) {
+  setTool(tool: ToolId, _opts?: { immediate?: boolean }) {
     this.tool = tool;
     this.toolListeners.forEach((l) => l(tool));
   }
@@ -71,6 +71,33 @@ export class FakeCanvasEngine implements CanvasEngine {
   }
   getSelectedText() {
     return this.selectedText;
+  }
+  selectedIds: string[] = [];
+  batch = 0;
+  erased: { x: number; y: number; r: number }[] = [];
+  getSelectedIds() {
+    return this.selectedIds;
+  }
+  elementIds() {
+    return this.scene.elements.map((e) => e.id);
+  }
+  deleteElements(ids: readonly string[]) {
+    const set = new Set(ids);
+    if (!this.scene.elements.some((e) => set.has(e.id))) return;
+    this.userEdit({
+      elements: this.scene.elements.filter((e) => !set.has(e.id)),
+      files: this.scene.files,
+    });
+  }
+  eraseAt(x: number, y: number, r: number) {
+    this.erased.push({ x, y, r });
+    return 0;
+  }
+  beginBatch() {
+    this.batch += 1;
+  }
+  endBatch() {
+    this.batch -= 1;
   }
   getViewportRect(): Rect {
     return { x: 0, y: 0, width: 1000, height: 800 };

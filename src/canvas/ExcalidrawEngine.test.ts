@@ -10,6 +10,15 @@ vi.mock('@excalidraw/excalidraw', () => ({
   restoreElements: (els: unknown[]) => els,
   convertToExcalidrawElements: (els: object[]) =>
     els.map((e, i) => ({ id: `new${i}`, version: 1, ...e })),
+  newElementWith: (el: { version: number }, patch: object) => ({
+    ...el,
+    ...patch,
+    version: el.version + 1,
+  }),
+  viewportCoordsToSceneCoords: (
+    { clientX, clientY }: { clientX: number; clientY: number },
+    s: { scrollX: number; scrollY: number; zoom: { value: number } },
+  ) => ({ x: clientX / s.zoom.value - s.scrollX, y: clientY / s.zoom.value - s.scrollY }),
   exportToBlob: vi.fn(),
   exportToSvg: vi.fn(),
 }));
@@ -141,4 +150,61 @@ test('reports settled only when the stroke is finished, even if the version did 
   api.appState.newElement = null;
   api.updateScene({}); // pointer up: same elements, now settled
   expect(seen).toEqual([false, true]);
+});
+
+describe('erase, delete and batches', () => {
+  const box = (id: string, x: number, extra = {}) => ({
+    id,
+    type: 'rectangle',
+    version: 1,
+    x,
+    y: 0,
+    width: 50,
+    height: 50,
+    ...extra,
+  });
+
+  test('eraseAt deletes unlocked elements under the circle', () => {
+    const { api, engine } = setup();
+    api.userDraws(box('a', 0));
+    api.userDraws(box('b', 200));
+    api.userDraws(box('locked', 0, { locked: true }));
+    expect(engine.eraseAt(25, 25, 10)).toBe(1);
+    expect(engine.elementIds()).toEqual(['b', 'locked']);
+  });
+
+  test('eraseAt converts screen radius by zoom', () => {
+    const { api, engine } = setup();
+    api.userDraws(box('a', 0));
+    Object.assign(api.appState, { zoom: { value: 2 } });
+    // screen (140, 50) -> scene (70, 25): 20 px outside the box; 30 screen px = 15 scene px
+    expect(engine.eraseAt(140, 50, 30)).toBe(0);
+    expect(engine.eraseAt(140, 50, 50)).toBe(1);
+  });
+
+  test('deleteElements and selection ids', () => {
+    const { api, engine } = setup();
+    api.userDraws(box('a', 0));
+    api.userDraws(box('b', 100));
+    api.appState.selectedElementIds = { b: true };
+    expect(engine.getSelectedIds()).toEqual(['b']);
+    engine.deleteElements(['b']);
+    expect(engine.elementIds()).toEqual(['a']);
+  });
+
+  test('changes inside a batch are unsettled; endBatch reports one settled change', () => {
+    const { api, engine } = setup();
+    api.userDraws(box('a', 0));
+    api.userDraws(box('b', 100));
+    const seen: boolean[] = [];
+    engine.onSceneChange((_s, i) => seen.push(i.settled));
+    engine.beginBatch();
+    engine.eraseAt(25, 25, 5);
+    engine.eraseAt(125, 25, 5);
+    engine.endBatch();
+    expect(seen).toEqual([false, false, true]);
+    engine.beginBatch();
+    engine.endBatch(); // nothing changed: no event
+    expect(seen).toHaveLength(3);
+  });
 });

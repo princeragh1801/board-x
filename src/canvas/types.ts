@@ -99,7 +99,11 @@ export interface SceneChangeInfo {
 
 export interface CanvasEngine {
   readonly kind: string;
-  setTool(tool: ToolId): void;
+  /**
+   * Switch tool. `immediate` applies it synchronously, so a pointer event that is being dispatched
+   * right now already uses the new tool (used by gestures).
+   */
+  setTool(tool: ToolId, opts?: { immediate?: boolean }): void;
   getTool(): ToolId;
   setInkStyle(style: Partial<InkStyle>): void;
   getInkStyle(): InkStyle;
@@ -118,6 +122,23 @@ export interface CanvasEngine {
   addText(text: TextInsert): void;
   /** Text of the selected text elements, joined by newlines (for text-to-speech) */
   getSelectedText(): string;
+  /** Ids of selected elements */
+  getSelectedIds(): string[];
+  /** Ids of all (non-deleted) elements on the page, in z-order */
+  elementIds(): string[];
+  /** Delete elements (one undoable change) */
+  deleteElements(ids: readonly string[]): void;
+  /**
+   * Erase unlocked elements touched by a circle at a screen point (client px, radius in px).
+   * Returns how many were erased.
+   */
+  eraseAt(clientX: number, clientY: number, radius: number): number;
+  /**
+   * Group several changes (e.g. a palm-erase sweep) into one undo step: changes inside a batch are
+   * reported as not settled, and `endBatch` reports the settled result.
+   */
+  beginBatch(): void;
+  endBatch(): void;
   /** The visible area in scene coordinates */
   getViewportRect(): Rect;
   /** Render a scene to PNG (defaults to the current page) */

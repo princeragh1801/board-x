@@ -5,6 +5,9 @@ import type { BoardSession } from '../board/BoardSession';
 import { PageStrip } from './PageStrip';
 import { Toolbar } from './Toolbar';
 import { useUndoShortcuts } from './useUndoShortcuts';
+import { useGestures } from './useGestures';
+import { ContextMenu, type MenuItem } from './ContextMenu';
+import { GestureFeedback } from './GestureFeedback';
 
 declare global {
   interface Window {
@@ -17,10 +20,48 @@ export function App() {
   const session = useBoardSession(engine);
   const handleReady = useCallback((e: CanvasEngine) => setEngine(e), []);
   useUndoShortcuts(session);
+  const gestures = useGestures(engine, session);
 
   useEffect(() => {
     if (import.meta.env.DEV) window.__boardx = { engine, session };
   }, [engine, session]);
+
+  const menuItems = (): MenuItem[] => {
+    if (!engine || !session) return [];
+    const state = session.getState();
+    const selected = engine.getSelectedIds();
+    return [
+      {
+        id: 'undo',
+        label: 'tool.undo',
+        icon: 'undo',
+        disabled: !state.canUndo,
+        onSelect: () => session.undo(),
+      },
+      {
+        id: 'redo',
+        label: 'tool.redo',
+        icon: 'redo',
+        disabled: !state.canRedo,
+        onSelect: () => session.redo(),
+      },
+      {
+        id: 'select',
+        label: 'tool.select',
+        icon: 'select',
+        onSelect: () => engine.setTool('select'),
+      },
+      { id: 'add-page', label: 'pages.add', icon: 'plus', onSelect: () => session.addPage() },
+      {
+        id: 'delete',
+        label: 'menu.deleteSelected',
+        icon: 'trash',
+        danger: true,
+        disabled: selected.length === 0,
+        onSelect: () => engine.deleteElements(selected),
+      },
+    ];
+  };
 
   return (
     <main
@@ -32,6 +73,15 @@ export function App() {
       <BoardCanvas onReady={handleReady} />
       {session && engine && <Toolbar engine={engine} session={session} />}
       {session && <PageStrip session={session} />}
+      <GestureFeedback palm={gestures.palm} toast={gestures.toast} />
+      {gestures.menu && (
+        <ContextMenu
+          x={gestures.menu.x}
+          y={gestures.menu.y}
+          items={menuItems()}
+          onClose={gestures.closeMenu}
+        />
+      )}
     </main>
   );
 }

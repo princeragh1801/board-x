@@ -1,11 +1,15 @@
+import { flushSync } from 'react-dom';
 import {
   CaptureUpdateAction,
   convertToExcalidrawElements,
   exportToBlob,
   exportToSvg,
   getSceneVersion,
+  newElementWith,
   restoreElements,
+  viewportCoordsToSceneCoords,
 } from '@excalidraw/excalidraw';
+import { hitsElement, type HitElement } from './hitTest';
 import type { ExcalidrawImperativeAPI, BinaryFileData } from '@excalidraw/excalidraw/types';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import { fromExcalidrawTool, toExcalidrawTool } from './toolMapping';
@@ -80,6 +84,8 @@ export class ExcalidrawEngine implements CanvasEngine {
   private ink: InkStyle = { color: '#1e1e1e', width: 2 };
   private lastVersion = -1;
   private wasSettled = true;
+  private batchDepth = 0;
+  private batchChanged = false;
   private applying = false;
   private sceneListeners = new Set<(scene: BoardScene, info: SceneChangeInfo) => void>();
   private toolListeners = new Set<Listener<ToolId>>();
@@ -98,9 +104,10 @@ export class ExcalidrawEngine implements CanvasEngine {
         this.toolListeners.forEach((l) => l(this.tool));
       }
       const version = getSceneVersion(elements);
-      const settled = isSettled(appState);
+      const settled = isSettled(appState) && this.batchDepth === 0;
       // Report real edits, plus the moment an in-progress edit finishes (it may not bump the version).
       if (version !== this.lastVersion || (settled && !this.wasSettled)) {
+        if (this.batchDepth > 0 && version !== this.lastVersion) this.batchChanged = true;
         this.lastVersion = version;
         this.wasSettled = settled;
         const scene = this.getScene();
@@ -116,10 +123,11 @@ export class ExcalidrawEngine implements CanvasEngine {
     this.toolListeners.clear();
   }
 
-  setTool(tool: ToolId): void {
+  setTool(tool: ToolId, opts: { immediate?: boolean } = {}): void {
     const changed = tool !== this.tool;
     this.tool = tool;
-    this.applyTool();
+    if (opts.immediate) flushSync(() => this.applyTool());
+    else this.applyTool();
     if (changed) this.toolListeners.forEach((l) => l(tool));
   }
 
@@ -239,6 +247,60 @@ export class ExcalidrawEngine implements CanvasEngine {
       .filter((e) => selected[e.id] && e.type === 'text')
       .map((e) => (e as ExcalidrawElement & { text: string }).text)
       .join('\n');
+  }
+
+  getSelectedIds(): string[] {
+    const selected = this.api.getAppState().selectedElementIds;
+    return this.api
+      .getSceneElements()
+      .filter((e) => selected[e.id])
+      .map((e) => e.id);
+  }
+
+  elementIds(): string[] {
+    return this.api.getSceneElements().map((e) => e.id);
+  }
+
+  private markDeleted(shouldDelete: (e: ExcalidrawElement) => boolean): number {
+    let count = 0;
+    const elements = this.api.getSceneElementsIncludingDeleted().map((e) => {
+      if (e.isDeleted || !shouldDelete(e)) return e;
+      count += 1;
+      return newElementWith(e, { isDeleted: true });
+    });
+    if (count) {
+      this.api.updateScene({ elements, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+    }
+    return count;
+  }
+
+  deleteElements(ids: readonly string[]): void {
+    if (!ids.length) return;
+    const set = new Set(ids);
+    this.markDeleted((e) => set.has(e.id));
+  }
+
+  eraseAt(clientX: number, clientY: number, radius: number): number {
+    const state = this.api.getAppState();
+    const { x, y } = viewportCoordsToSceneCoords({ clientX, clientY }, state);
+    const r = radius / (state.zoom.value || 1);
+    return this.markDeleted((e) => hitsElement(e as unknown as HitElement, x, y, r));
+  }
+
+  beginBatch(): void {
+    if (this.batchDepth === 0) this.batchChanged = false;
+    this.batchDepth += 1;
+  }
+
+  endBatch(): void {
+    if (this.batchDepth === 0) return;
+    this.batchDepth -= 1;
+    if (this.batchDepth === 0 && this.batchChanged) {
+      this.batchChanged = false;
+      this.wasSettled = true;
+      const scene = this.getScene();
+      this.sceneListeners.forEach((l) => l(scene, { settled: true }));
+    }
   }
 
   getViewportRect(): Rect {

@@ -140,3 +140,38 @@ toolbar; More → "Toolbar follows my hand" turns following back on.
 
 **Follow-ups.** No UI yet to restyle an existing selected shape (Excalidraw's properties panel is
 hidden). Adaptive toolbar (USP 5) is a later feature.
+
+## T06 Gestures
+
+**Plan.** A pure `GestureRecognizer` (no DOM) that turns pointer samples into gesture actions
+and decides which events the canvas engine must not see; a DOM binding (`attachGestures`) on the
+board's input element in the capture phase. Rely on Excalidraw for two-finger pan/zoom. New
+engine primitives: immediate tool switch, `eraseAt`, `deleteElements`, batches, ids/selection.
+
+**Built** (one row per gesture in the spec table):
+| Gesture | How | Test |
+| --- | --- | --- |
+| Pen → write | Pen events pass through; first pen marks "pen seen" | unit + e2e (CDP pen) |
+| One finger → select or move | Fingers draw until a pen has been seen (boards without pens still work); after that a finger switches to Select synchronously and the next pen-down restores the drawing tool | unit + e2e |
+| Two fingers → pan or zoom | Native Excalidraw pinch | e2e (CDP multi-touch) |
+| Palm or fist → erase | Touch contact ≥ 40 px: events kept from the canvas, our hit-tested eraser (`src/canvas/hitTest.ts`, skips locked elements) in one undo batch, dashed circle feedback | unit + e2e |
+| Long press → context menu | 600 ms still (touch or pen), plus `contextmenu` (right-click, OS press-and-hold); the dot drawn under the press is removed without an undo step | unit + e2e |
+| Three-finger swipe → next/previous page | Third finger is ours; horizontal centroid move ≥ 100 px | unit + e2e |
+| Pen double-tap → pen/highlighter | Two pen taps ≤ 350 ms, ≤ 30 px apart; tap dots removed; "Highlighter" toast | unit + e2e |
+
+Also: `ContextMenu` (Undo, Redo, Select, Add page, Delete selected), gesture toast, reduced-motion
+support, and `History.push(…, { collapse })` + `BoardSession.discardElements` so gesture clean-up
+leaves no undo step (opt-in, so "draw then erase" stays two steps).
+
+**Bugs found and fixed while testing.** Strokes drawn before IndexedDB finished loading were wiped
+when the session opened — now adopted into the page. A right-click in the app's first second was
+ignored (de-duplication timer started at 0).
+
+**Manual test** (touch panel with pen): write with the pen; drag a stroke with one finger; pinch
+to zoom; rub with a flat palm to erase (dashed circle), then Undo restores it; hold a finger still
+for ~½ s for the menu; swipe three fingers left/right to change page; double-tap the pen to switch
+to the highlighter and back. On a laptop: right-click for the menu.
+
+**Follow-ups.** Palm detection needs hardware that reports contact size (`PointerEvent.width`);
+panels that don't report it fall back to the eraser tool. Consider a "fingers draw" setting for
+schools whose panels have pens but whose teachers prefer fingers.

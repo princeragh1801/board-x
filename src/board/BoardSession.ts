@@ -1,6 +1,6 @@
 import type { BoardScene, CanvasEngine } from '../canvas/types';
 import type { BoardStore } from '../storage/BoardStore';
-import { History, type HistoryEntry } from './History';
+import { History, sameScene, type HistoryEntry } from './History';
 
 export interface BoardSessionOptions {
   /** Delay before a change is written to the store (ms). Drawing produces many tiny changes. */
@@ -13,14 +13,6 @@ export interface PageState {
   currentIndex: number;
   canUndo: boolean;
   canRedo: boolean;
-}
-
-function sameScene(a: BoardScene, b: BoardScene): boolean {
-  if (a.elements.length !== b.elements.length) return false;
-  return a.elements.every((el, i) => {
-    const other = b.elements[i];
-    return other.id === el.id && other.version === el.version && el.version !== undefined;
-  });
 }
 
 /**
@@ -39,6 +31,7 @@ export class BoardSession {
   private listeners = new Set<() => void>();
   private state: PageState;
   readonly history = new History();
+  private collapseNext = false;
 
   constructor(
     readonly store: BoardStore,
@@ -54,7 +47,25 @@ export class BoardSession {
       if (info.settled) this.flush();
     });
     this.unsubOrder = store.observePageOrder(() => this.onPageOrderChanged());
+    // The board is usable before storage has loaded: keep anything drawn in the meantime.
+    const drawnEarly = engine.getScene();
     this.openPage(this.pageId);
+    this.adoptEarlyDrawing(drawnEarly);
+  }
+
+  private adoptEarlyDrawing(early: BoardScene): void {
+    if (!early.elements.length) return;
+    const stored = this.store.getPageScene(this.pageId);
+    const known = new Set(stored.elements.map((e) => e.id));
+    const extra = early.elements.filter((e) => !known.has(e.id));
+    if (!extra.length) return;
+    const merged: BoardScene = {
+      elements: [...stored.elements, ...extra],
+      files: { ...stored.files, ...early.files },
+    };
+    this.engine.loadScene(merged);
+    this.pending = merged;
+    this.flush();
   }
 
   get currentPageId(): string {
@@ -199,10 +210,28 @@ export class BoardSession {
     if (!this.store.getPage(this.pageId)) return;
     const before = this.store.getPageScene(this.pageId);
     if (!sameScene(before, scene)) {
-      this.history.push({ kind: 'scene', pageId: this.pageId, before, after: scene });
+      this.history.push(
+        { kind: 'scene', pageId: this.pageId, before, after: scene },
+        { collapse: this.collapseNext },
+      );
+      this.collapseNext = false;
     }
     this.store.setPageScene(this.pageId, scene);
     this.emit();
+  }
+
+  /**
+   * Remove elements that a gesture drew by accident (e.g. the dot under a long press) without
+   * leaving an undo step behind.
+   */
+  discardElements(ids: readonly string[]): void {
+    if (!ids.length) return;
+    this.flush();
+    this.collapseNext = true;
+    // The engine may report the deletion asynchronously; the flag is consumed by the next flush
+    // that records a change, with a safety reset in case nothing changes.
+    this.engine.deleteElements(ids);
+    setTimeout(() => (this.collapseNext = false), 1000);
   }
 
   dispose(): void {

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export async function openBoard(page: Page, path = '/') {
   await page.goto(path);
-  await page.waitForFunction(() => !!window.__boardx?.engine);
+  await page.waitForFunction(() => !!window.__boardx?.engine && !!window.__boardx?.session);
 }
 
 /** Draw a diagonal stroke centred on (cx, cy) in page coordinates. */

@@ -195,3 +195,14 @@ describe('undo and redo', () => {
     expect(session.history.undoDepth).toBe(1);
   });
 });
+
+test('strokes drawn before storage finished loading are kept', () => {
+  const store = new BoardStore();
+  const pageId = store.ensureFirstPage();
+  store.setPageScene(pageId, { elements: [{ id: 'old', version: 1, index: 'a0' }], files: {} });
+  const engine = new FakeCanvasEngine();
+  engine.userDraws({ id: 'early', index: 'a1' }); // drawn before the session existed
+  new BoardSession(store, engine);
+  expect(engine.scene.elements.map((e) => e.id)).toEqual(['old', 'early']);
+  expect(store.getPageScene(pageId).elements.map((e) => e.id)).toEqual(['old', 'early']);
+});
