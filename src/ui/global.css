@@ -21,7 +21,10 @@ body,
   height: 100%;
   overflow: hidden;
   touch-action: none;
-  font-family: system-ui, 'Noto Sans', sans-serif;
+  /* Latin from the system font; Indic scripts from the bundled Noto fonts (work offline). */
+  font-family:
+    system-ui, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali',
+    sans-serif;
   background: var(--bx-bg);
 }
 
@@ -309,6 +312,8 @@ body,
 .bx-more__item {
   flex-direction: column;
   min-height: 76px;
+  padding: 8px 6px;
+  overflow-wrap: anywhere;
   font-size: 13px;
   text-align: center;
   border: 1px solid var(--bx-panel-border);

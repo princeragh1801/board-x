@@ -299,7 +299,7 @@ Repeat these steps:
 - [x] **T12 Modes and onboarding.** Depends on: T05
   - Build: School, College/Coaching and Business modes with different default toolbars. 60-second first-launch flow (pick mode, pick language, three guided gestures). Spec: “Target users and modes”.
   - Done when: switching modes changes the default tools.
-- [ ] **T13 Languages (first 5).** Depends on: T12
+- [x] **T13 Languages (first 5).** Depends on: T12
   - Build: i18n system with English, Hindi, Marathi, Tamil and Bengali; Indic fonts.
   - Done when: no hard-coded UI strings remain.
 - [ ] **T14 Accessibility.** Depends on: T12

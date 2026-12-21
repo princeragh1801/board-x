@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import type { CanvasEngine } from '../canvas/types';
 import type { BoardSession } from '../board/BoardSession';
 import { t as translate, useT } from '../i18n';
-import { availableLanguages } from '../i18n/languages';
 import type { ModeId } from '../storage/settings';
 import { Icon } from './icons';
 import { ModePicker } from './ModePicker';
+import { LanguagePicker } from './LanguagePicker';
 
 export const ONBOARDING_STEPS = ['mode', 'language', 'write', 'erase', 'page', 'done'] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -102,7 +102,6 @@ export function Onboarding({
     };
   }, [step, engine, session]);
 
-  const languages = availableLanguages();
   const total = ONBOARDING_STEPS.length - 1;
 
   return (
@@ -149,23 +148,13 @@ export function Onboarding({
       {step === 'language' && (
         <>
           <h2>{t('onboarding.languageQuestion')}</h2>
-          <div className="bx-chips" role="radiogroup" aria-label={t('onboarding.languageQuestion')}>
-            {languages.map((l) => (
-              <button
-                key={l.code}
-                role="radio"
-                aria-checked={l.code === language}
-                lang={l.code}
-                className={`bx-chip bx-chip--big${l.code === language ? ' is-active' : ''}`}
-                onClick={() => {
-                  onLanguage(l.code);
-                  next();
-                }}
-              >
-                {l.name}
-              </button>
-            ))}
-          </div>
+          <LanguagePicker
+            value={language}
+            onChange={(code) => {
+              onLanguage(code);
+              next();
+            }}
+          />
         </>
       )}
 

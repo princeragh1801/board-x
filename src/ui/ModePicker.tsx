@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
 import { useT } from '../i18n';
 import { MODES } from '../tools/modes';
 import { MODE_IDS, type ModeId } from '../storage/settings';
 import { Icon } from './icons';
+import { Dialog } from './Dialog';
 
 /** Three big cards, one per mode (a radio group: arrow keys move between them). */
 export function ModePicker({ value, onChange }: { value: ModeId; onChange: (m: ModeId) => void }) {
@@ -57,39 +57,16 @@ export function ModeDialog({
   onClose: () => void;
 }) {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
   return (
-    <div className="bx-scrim" onPointerDown={onClose}>
-      <div
-        ref={ref}
-        className="bx-dialog bx-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('mode.title')}
-        onPointerDown={(e) => e.stopPropagation()}
-        data-testid="mode-dialog"
-      >
-        <header className="bx-dialog__head">
-          <h2>{t('mode.title')}</h2>
-          <button className="bx-btn" onClick={onClose} aria-label={t('common.close')}>
-            <Icon name="close" />
-          </button>
-        </header>
-        <p className="bx-muted">{t('mode.hint')}</p>
-        <ModePicker
-          value={value}
-          onChange={(m) => {
-            onChange(m);
-            onClose();
-          }}
-        />
-      </div>
-    </div>
+    <Dialog title={t('mode.title')} testId="mode-dialog" onClose={onClose}>
+      <p className="bx-muted">{t('mode.hint')}</p>
+      <ModePicker
+        value={value}
+        onChange={(m) => {
+          onChange(m);
+          onClose();
+        }}
+      />
+    </Dialog>
   );
 }

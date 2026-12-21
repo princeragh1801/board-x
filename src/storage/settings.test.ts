@@ -1,4 +1,10 @@
-import { DEFAULT_SETTINGS, SETTINGS_KEY, getSettings, reloadSettings, updateSettings } from './settings';
+import {
+  DEFAULT_SETTINGS,
+  SETTINGS_KEY,
+  getSettings,
+  reloadSettings,
+  updateSettings,
+} from './settings';
 
 beforeEach(() => {
   localStorage.clear();

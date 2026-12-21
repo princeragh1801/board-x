@@ -57,6 +57,7 @@ const paths: Record<string, string> = {
   business: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
   mode: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4',
   check: 'M5 12l5 5 9-10',
+  language: 'M4 5h8M8 3v2M5 5c0 4 3 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5',
   follow: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 110 6 3 3 0 010-6z',
 };
 

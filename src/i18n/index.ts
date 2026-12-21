@@ -1,9 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { en, type MessageKey, type Messages } from './locales/en';
+import { hi } from './locales/hi';
+import { mr } from './locales/mr';
+import { ta } from './locales/ta';
+import { bn } from './locales/bn';
 
 export type { MessageKey, Messages };
 
-const dictionaries: Record<string, Partial<Messages>> = { en };
+// All five languages are bundled (about 15 KB each) so switching works offline.
+const dictionaries: Record<string, Partial<Messages>> = { en, hi, mr, ta, bn };
 let language = 'en';
 const listeners = new Set<() => void>();
 

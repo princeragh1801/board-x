@@ -138,6 +138,8 @@ export const en = {
   'classroom.namesCount.one': '{n} name',
   'classroom.namesCount.other': '{n} names',
   'tool.mode': 'Change mode',
+  'tool.language': 'Language',
+  'language.title': 'Choose your language',
   'group.settings': 'Settings',
   'mode.title': 'Choose a mode',
   'mode.hint': 'Each mode shows the tools you need most. All tools stay in More.',

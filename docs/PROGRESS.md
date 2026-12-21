@@ -413,3 +413,52 @@ Lint, typecheck, 173 unit and 35 e2e tests pass.
 - The toolbar with 8 tools plus undo, redo and More is about 600 px tall. On short phone screens in
   landscape it could need a two-column or scrolling layout (check in T14/T18).
 - Modes will gain their own tools in T24–T26 (stickers, LaTeX/graphing, sticky notes/voting).
+
+## T13 Languages (first 5)
+
+**Plan.**
+- Keep the existing `t()` / `tp()` system and add complete dictionaries for Hindi, Marathi, Tamil
+  and Bengali. Each is typed as the full `Messages` record, so a missing key fails typecheck.
+- Bundle the Noto Sans Devanagari, Tamil and Bengali fonts (OFL) so Indic text renders the same on
+  every panel and works offline.
+- Add a "Language" tool in More (Settings group) next to "Change mode". The first-launch guide's
+  language step now offers all five.
+- Prove "no hard-coded UI strings" with a test that parses every component.
+
+**Built.**
+- `src/i18n/locales/{hi,mr,ta,bn}.ts`: 171 keys each, plural forms included. All five are bundled
+  (about 15 KB each), so switching needs no network.
+- `src/i18n/languages.ts`: native names (हिन्दी, मराठी, தமிழ், বাংলা) and `hasDictionary`.
+- `src/ui/LanguagePicker.tsx` (picker and dialog) and `src/ui/Dialog.tsx` (shared modal shell, now
+  used by the mode dialog too). Registry gets a `language` tool with keywords that include "भाषा".
+- Fonts: `@fontsource/noto-sans-{devanagari,tamil,bengali}` at 400 and 700, imported in `main.tsx`
+  and added to the font stack. `unicode-range` means only the scripts in use are downloaded.
+- `src/i18n/noHardcodedStrings.test.ts` parses every non-test `.tsx` with the TypeScript compiler.
+  It fails on JSX text or on `aria-label` / `title` / `placeholder` / `alt` / `label` string
+  literals that contain letters, and has a self-test.
+- More-panel tiles get padding so long translated labels wrap inside them.
+
+**Check.** "No hard-coded UI strings remain":
+- The scanner test passes over all components.
+- `locales.test.tsx`: each dictionary has exactly the English keys, keeps the same `{placeholders}`,
+  and every value is in its own script.
+- Switching language re-renders the UI, sets `<html lang>` and picks the right plurals.
+- `e2e/languages.spec.ts`:
+  - Switch to Hindi from More.
+  - The toolbar and page bar are in Hindi.
+  - The choice survives a reload.
+  - Searching "टाइमर" finds the timer.
+  - The Devanagari font loads.
+  - The first-launch guide can pick Marathi, Tamil or Bengali.
+- Lint, typecheck, 189 unit and 39 e2e tests pass.
+
+**Manual test.** More → type "language" (or "भाषा") → Language → हिन्दी. The toolbar tooltips, page
+bar and More panel are now in Hindi. Reload: still Hindi. Repeat with தமிழ் and বাংলা. On first
+launch the guide offers all five.
+
+**Follow-ups.**
+- **Translations are machine-drafted.** They need review by native-speaking teachers before pilots,
+  especially the classroom vocabulary.
+- Text typed onto the board uses Excalidraw's fonts. Indic characters fall back to system fonts on
+  the canvas; T38 (remaining languages and transliteration) should check this.
+- Numbers stay in Western digits.

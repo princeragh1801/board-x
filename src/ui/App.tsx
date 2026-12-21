@@ -21,6 +21,7 @@ import { setLanguage } from '../i18n';
 import { updateSettings, useSettings } from '../storage/settings';
 import { ModeDialog } from './ModePicker';
 import { Onboarding } from './Onboarding';
+import { LanguageDialog } from './LanguagePicker';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -42,6 +43,8 @@ export function App() {
   const settings = useSettings();
   const [modeDialog, setModeDialog] = useState(false);
   const closeModeDialog = useCallback(() => setModeDialog(false), []);
+  const [languageDialog, setLanguageDialog] = useState(false);
+  const closeLanguageDialog = useCallback(() => setLanguageDialog(false), []);
   const chooseLanguage = (language: string) => {
     updateSettings({ language });
     setLanguage(language);
@@ -81,6 +84,7 @@ export function App() {
     else if (OVERLAYS.includes(id)) toggleOverlay(id as Overlay);
     else if (isClassroomWidget(id)) openWidget(id);
     else if (id === 'mode') setModeDialog(true);
+    else if (id === 'language') setLanguageDialog(true);
   };
 
   useEffect(() => {
@@ -175,6 +179,13 @@ export function App() {
           value={settings.mode}
           onChange={(mode) => updateSettings({ mode })}
           onClose={closeModeDialog}
+        />
+      )}
+      {languageDialog && (
+        <LanguageDialog
+          value={settings.language}
+          onChange={chooseLanguage}
+          onClose={closeLanguageDialog}
         />
       )}
       {session && engine && !settings.onboarded && (

@@ -193,6 +193,14 @@ const builtIn: ToolDef[] = [
     keywords: ['school', 'college', 'coaching', 'business', 'office', 'toolbar', 'settings'],
   },
   {
+    id: 'language',
+    label: 'tool.language',
+    icon: 'language',
+    group: 'settings',
+    kind: 'action',
+    keywords: ['hindi', 'marathi', 'tamil', 'bengali', 'english', 'translate', 'bhasha', 'भाषा'],
+  },
+  {
     id: 'follow-hand',
     label: 'tool.followHand',
     icon: 'follow',

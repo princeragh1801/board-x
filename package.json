@@ -20,6 +20,9 @@
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.1",
+    "@fontsource/noto-sans-bengali": "^5.3.1",
+    "@fontsource/noto-sans-devanagari": "^5.3.2",
+    "@fontsource/noto-sans-tamil": "^5.3.1",
     "fflate": "^0.8.4",
     "fractional-indexing": "^3.2.0",
     "pdfjs-dist": "^6.5.438",
