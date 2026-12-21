@@ -8,3 +8,11 @@
 .bx-canvas .App-bottom-bar {
   display: none !important;
 }
+/* On phones Excalidraw switches to its mobile layout, which uses different containers. */
+.bx-canvas .App-mobile-menu,
+.bx-canvas .App-toolbar,
+.bx-canvas .App-top-bar,
+.bx-canvas .HintViewer,
+.bx-canvas .mobile-misc-tools-container {
+  display: none !important;
+}

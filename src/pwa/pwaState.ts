@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { nativeShell } from '../platform/native';
 
 /** Install and update state of the offline app, shared with the UI. */
 export interface PwaState {
@@ -48,6 +49,7 @@ export function usePwaState(): PwaState {
 }
 
 export function isRunningInstalled(): boolean {
+  if (nativeShell()) return true; // the Android or Windows app
   return (
     typeof window.matchMedia === 'function' &&
     ['fullscreen', 'standalone', 'minimal-ui'].some(

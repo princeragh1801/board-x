@@ -53,3 +53,14 @@ test('"Later" hides the update banner; "ready offline" shows briefly', () => {
   vi.useRealTimers();
   void applyUpdate();
 });
+
+test('inside the Android or Windows app the board counts as installed', () => {
+  const w = window as unknown as { __TAURI_INTERNALS__?: unknown };
+  w.__TAURI_INTERNALS__ = {};
+  try {
+    watchInstall(new EventTarget() as unknown as Window);
+    expect(getPwaState().installed).toBe(true);
+  } finally {
+    delete w.__TAURI_INTERNALS__;
+  }
+});

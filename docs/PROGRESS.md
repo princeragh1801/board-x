@@ -727,3 +727,91 @@ into the Gate 1 report. Then draw quickly: the ink keeps up with the pen tip wit
 - Headless numbers aren't hardware numbers. Gate 1 sign-off should use the in-app test on the
   target Android panel and Windows PC (T18).
 - `getPredictedEvents` (pointer prediction) could shave a few more ms off the wet-ink tip.
+
+## T18 Android and Windows packages
+
+**Plan.**
+- Android: Capacitor 9 (`capacitor.config.ts`, `android/` project). It runs the production build
+  from local files, so it works offline from the first launch. Build a debug APK with the Gradle
+  wrapper and run it on the Android emulator (`Medium_Phone_API_37.0`). Start full-screen, in
+  landscape or portrait, with the screen kept on.
+- Windows: Tauri 2 (`src-tauri/`) wraps the same build in a native window (WebView2). Building it
+  needs the Rust toolchain. Running a Windows test build needs a Windows machine or CI runner
+  (`windows-latest`). Add a GitHub Actions workflow that builds the `.msi`/`.exe` there.
+- Web code: `src/platform/native.ts` detects the native shells. Inside them, skip the service worker
+  (the files are already inside the package) and treat the app as installed, so "Install app"
+  says it is already installed.
+- Scripts: `npm run android:build`, `npm run android:run`, `npm run windows:build`.
+
+**Status: `[!]`.** Android is done and tested. The Windows app is set up but has not been built
+or run: that needs a Windows machine, or a GitHub remote so the CI workflow can run.
+
+**Built.**
+- `src/platform/native.ts`: `nativeShell()` detects the Capacitor Android app or the Tauri
+  Windows app. Inside them the service worker is skipped (`registerServiceWorker.ts`) and the
+  board counts as installed (`isRunningInstalled`), so "Install app" says it's already installed.
+- Android (Capacitor 9.2): `capacitor.config.ts` (id `app.boardx.board`, `webDir: dist`,
+  hardware-keyboard input captured, DevTools inspection only in non-production builds). The
+  `android/` Gradle project has BoardX launcher icons (legacy and adaptive, from
+  `public/icons`).
+- Windows (Tauri 2.13): `src-tauri/` with product BoardX, the same id, a maximised 1280×800
+  window (min 360×480), and native drag-drop off so files dropped on the board still go to
+  Import. NSIS and MSI installers; WebView2 is fetched by the installer if missing. Icons were
+  made with `tauri icon`.
+- Phone layout fix found while testing on Android: on phones the canvas library switches to its
+  mobile layout, which showed its own top toolbar and hint text. Those containers are now hidden
+  too (`excalidraw-overrides.css`).
+- Scripts: `npm run android:build` (debug APK), `npm run android:run`, `npm run windows:build`,
+  `npm run windows:dev`.
+- `.github/workflows/native.yml` (manual or on `v*` tags):
+  - The Android job builds and uploads the APK.
+  - The Windows job (`windows-latest`) builds the installers, starts `boardx.exe`, checks it is
+    still running after 20 s, and uploads the `.msi`/`.exe`.
+
+**Check.**
+- Android:
+  - The debug APK built with the Gradle wrapper (BUILD SUCCESSFUL, about 10 MB).
+  - It ran on the `Medium_Phone_API_37.0` emulator (Android 17). It opened to onboarding. Then,
+    in airplane mode: Skip, drew two strokes, force-stopped and relaunched, and the strokes were
+    still there.
+  - After the phone-layout fix, the APK was rebuilt but couldn't be re-run because the emulator
+    refused to start for low disk space. The fix itself is covered by the new phone e2e test.
+- Windows: Rust was installed temporarily to compile `src-tauri` as a macOS debug build, as a
+  config check. The compile failed when the disk filled ("No space left on device", only 118 MB
+  free). `src-tauri/target` and the Rust toolchain were removed again to give the space back.
+- Unit tests:
+  - `native.test.ts`: browser, Capacitor native and web fallback, Tauri.
+  - `packaging.test.ts`: both packages wrap `dist` under the same name, id and version; the
+    Windows window is maximised with native drop off; the Gradle app id matches.
+  - `pwaState.test.tsx`: the board counts as installed inside a native shell.
+- e2e: `phone.spec.ts` (412×915 touch): the library's toolbar, menus and hints are hidden, the
+  BoardX toolbar shows, and drawing works. The test fails without the CSS fix.
+- Lint, typecheck and Prettier are clean; 230 unit tests and 50 e2e tests pass.
+
+**Manual test.**
+- Android: `npm run android:run` with a panel or phone connected over USB (or install
+  `android/app/build/outputs/apk/debug/app-debug.apk`). Turn on airplane mode, open BoardX, write,
+  close the app from recents, reopen: the ink is still there. Then run More → "Ink latency test"
+  for the Gate 1 hardware numbers.
+- Windows: on a Windows 10/11 PC with Node 22 and Rust, run `npm ci && npm run windows:build`, then
+  install `src-tauri/target/release/bundle/msi/BoardX_0.1.0_x64_en-US.msi`. Or run the "Native
+  packages" workflow on GitHub and download the `boardx-windows` artifact. Open BoardX from the
+  Start menu with the network off, write with pen and touch, close and reopen.
+
+**Question for the product owner (blocks ticking T18).** The Windows test build needs one of:
+(a) a Windows 10/11 machine where someone runs the Windows manual test above, or (b) a GitHub
+remote for this repo so `.github/workflows/native.yml` can run on `windows-latest`. Which one?
+Also, release builds need signing: an Android keystore, and a Windows code-signing certificate
+(paid) so SmartScreen doesn't warn.
+
+**Notes for the build machine.**
+- Gradle's Java downloader got "Connection refused" over IPv6 here. Use
+  `JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true"` if that happens.
+- This Mac is nearly out of disk (about 1.3 GB free). The Android emulator and a Rust/Tauri build
+  each need several GB.
+
+**Follow-ups.**
+- Keep the screen awake during lessons (Capacitor keep-awake plugin; Tauri needs nothing).
+- Native save and share dialogs for exports on Android, and a native file dialog on Windows.
+- Immersive full-screen on Android panels (hide the status and navigation bars).
+- Make offline WebView2 install (`offlineInstaller`) an option for schools without internet.
