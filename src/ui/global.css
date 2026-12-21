@@ -1162,3 +1162,51 @@ body,
   box-sizing: border-box;
   flex-wrap: wrap;
 }
+
+/* Ink latency test -------------------------------------------------------------- */
+.bx-latency {
+  position: fixed;
+  z-index: 50;
+  top: 16px;
+  right: 16px;
+  width: min(380px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 8px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bx-latency__table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.bx-latency__table th,
+.bx-latency__table td {
+  padding: 6px 8px;
+  text-align: end;
+  border-bottom: 1px solid var(--bx-panel-border);
+}
+.bx-latency__table th[scope='row'],
+.bx-latency__table thead th:first-child {
+  text-align: start;
+}
+.bx-latency__ok {
+  margin: 0;
+  font-weight: 700;
+  color: var(--bx-success);
+}
+.bx-latency__slow {
+  margin: 0;
+  font-weight: 700;
+  color: var(--bx-danger);
+}
+
+/* Wet ink overlay: above the board canvases, below every control; never takes input. */
+.bx-wet-ink {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}

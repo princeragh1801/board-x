@@ -81,6 +81,9 @@ export function isSettled(s: {
   );
 }
 
+/** How often an in-progress edit (stroke, drag, typing) is reported to listeners. */
+export const IN_PROGRESS_INTERVAL = 250;
+
 export class ExcalidrawEngine implements CanvasEngine {
   readonly kind = 'excalidraw';
   private tool: ToolId = 'pen';
@@ -93,6 +96,8 @@ export class ExcalidrawEngine implements CanvasEngine {
   private sceneListeners = new Set<(scene: BoardScene, info: SceneChangeInfo) => void>();
   private toolListeners = new Set<Listener<ToolId>>();
   private unsubscribe: () => void;
+  private inProgressTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastInProgressAt = -Infinity;
 
   constructor(
     private readonly api: ExcalidrawImperativeAPI,
@@ -113,14 +118,51 @@ export class ExcalidrawEngine implements CanvasEngine {
         if (this.batchDepth > 0 && version !== this.lastVersion) this.batchChanged = true;
         this.lastVersion = version;
         this.wasSettled = settled;
-        const scene = this.getScene();
-        this.sceneListeners.forEach((l) => l(scene, { settled }));
+        if (settled) {
+          this.cancelInProgressReport();
+          this.notify(true);
+        } else {
+          this.reportInProgress();
+        }
       }
     });
     this.applyTool();
   }
 
+  private notify(settled: boolean): void {
+    const scene = this.getScene();
+    this.sceneListeners.forEach((l) => l(scene, { settled }));
+  }
+
+  /**
+   * While a stroke or drag is in progress the canvas changes on every pointer move. Copying the
+   * whole scene for listeners each time would put work on the pen's critical path (and grows with
+   * the page), so in-progress changes are reported at most every IN_PROGRESS_INTERVAL ms. The
+   * finished change is always reported at once.
+   */
+  private reportInProgress(): void {
+    if (this.inProgressTimer) return;
+    const wait = this.lastInProgressAt + IN_PROGRESS_INTERVAL - performance.now();
+    if (wait <= 0) {
+      this.lastInProgressAt = performance.now();
+      this.notify(false);
+      return;
+    }
+    this.inProgressTimer = setTimeout(() => {
+      this.inProgressTimer = null;
+      if (this.wasSettled) return;
+      this.lastInProgressAt = performance.now();
+      this.notify(false);
+    }, wait);
+  }
+
+  private cancelInProgressReport(): void {
+    if (this.inProgressTimer) clearTimeout(this.inProgressTimer);
+    this.inProgressTimer = null;
+  }
+
   dispose(): void {
+    this.cancelInProgressReport();
     this.unsubscribe();
     this.sceneListeners.clear();
     this.toolListeners.clear();
@@ -437,8 +479,8 @@ export class ExcalidrawEngine implements CanvasEngine {
     if (this.batchDepth === 0 && this.batchChanged) {
       this.batchChanged = false;
       this.wasSettled = true;
-      const scene = this.getScene();
-      this.sceneListeners.forEach((l) => l(scene, { settled: true }));
+      this.cancelInProgressReport();
+      this.notify(true);
     }
   }
 

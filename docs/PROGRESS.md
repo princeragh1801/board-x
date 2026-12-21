@@ -654,3 +654,76 @@ Lint, typecheck, 217 unit and 48 e2e tests pass.
   connections T18's native packages avoid this entirely.
 - iOS Safari supports "Add to Home Screen" but ignores `beforeinstallprompt`. The hint text covers
   it.
+
+## T17 Ink latency
+
+**Plan.** Build a measurement first (usable on real panels and in CI), measure, optimise the ink
+path, then measure again. "Pen-down to pixel":
+- Start: the pointer event's time stamp (when the input arrived).
+- End: the first time ink is present at that spot in any board canvas, checked right after each
+  frame is painted.
+- The display's own refresh and panel delay (about one frame) come on top and can't be seen from
+  software.
+
+**Built.**
+- `src/tools/latency/inkLatency.ts`: `InkLatencyProbe`.
+  - Listens in the window's capture phase, so it looks before any drawing code runs.
+  - Skips spots that already have ink.
+  - Polls canvas pixels after each paint (a `MessageChannel` message posted from the frame
+    callback) and reports median, p95 and max for pen-down and pen-moving.
+- `src/tools/latency/InkLatencyPanel.tsx`: More → "Ink latency test". Write with a real pen to see
+  live results; "Copy results" gives JSON for Gate 1 reports from real hardware.
+- **Optimisation 1: wet ink** (`src/board/wetInk.ts`, `src/ui/WetInkLayer.tsx`).
+  - A pointer-events-free overlay canvas (`desynchronized: true`) draws the newest part of a pen
+    stroke inside the pointer event itself, using coalesced events. It keeps only the last 80 ms
+    of points.
+  - The engine's real stroke (one to two frames later) covers it. The overlay is thinner than the
+    real stroke (`strokeWidth × 4.25 × 0.4`, the thinnest the engine draws), so no second line
+    shows.
+  - Pen tool only, not the translucent highlighter.
+  - Touch waits for the first move so finger-select and palms never show ink. A second finger
+    cancels it.
+- **Optimisation 2:** the engine no longer copies the whole scene for listeners on every pointer
+  move. In-progress changes are reported at most every 250 ms (first one at once, one trailing
+  report); finished changes are reported at once. This removes work that grew with page size from
+  the pen's critical path.
+
+**Results** (production build, headless Chromium with software rendering, 4 strokes × 40 moves at
+about 8 ms intervals, `e2e/latency.spec.ts`, written to `test-results/ink-latency.json`):
+
+| Page | Before: pen down | Before: pen moving median / p95 | After: pen down | After: pen moving median / p95 |
+| --- | --- | --- | --- | --- |
+| Empty | 17.6 ms | 37.7 / 54.9 ms | 17–18 ms | **4.3 / 17–19 ms** |
+| Typical (300 strokes) | — | — | **22–28 ms** | **4.3–5.2 / 17–20 ms** |
+| Stress (2000 strokes, all in view) | — | 37.3 ms | 69–80 ms | **4.6–5.7 / 7–19 ms** |
+
+Before the changes, in the dev build, the stress page was 215 ms for pen down.
+
+**Gate 1 (< 30 ms): met** for pen moving on every page and for pen down on empty and typical
+pages. Four repeated runs were stable. Pen down on the 2000-stroke stress page is still about
+80 ms.
+
+**Check.**
+- `e2e/latency.spec.ts` logs all three scenarios and asserts pen moving < 30 ms everywhere and
+  pen down < 30 ms on the empty and typical pages.
+- Unit tests:
+  - `wetInk.test.ts`: draws at once, trims to the 80 ms tip, colour and width, nothing for other
+    tools, palms or a finger turned into select, a pinch cancels.
+  - `ExcalidrawEngine.test.ts`: in-progress reports are coalesced; the finished stroke is reported
+    at once. The batch test's expectation changed from `[false, false, true]` to `[false, true]`
+    because in-progress reports are now coalesced. All its guarantees are still asserted.
+- Gestures, undo, storage and draw e2e specs passed 3× repeated.
+- Lint, typecheck, 223 unit and 49 e2e tests pass.
+
+**Manual test.** On the panel, More → type "latency" → Ink latency test. Write several lines with
+the pen: the table fills in and shows "Within the 30 ms target". Tap "Copy results" and paste them
+into the Gate 1 report. Then draw quickly: the ink keeps up with the pen tip with no double line.
+
+**Follow-ups.**
+- Pen down on very busy pages: the canvas library redraws every visible element when a stroke
+  starts (about 70 ms for 2000 in-view strokes with software rendering). Options: patch the
+  library to skip that redraw for freehand, or cache the static layer as a bitmap. Measure on real
+  panel GPUs first, since headless software rendering exaggerates this.
+- Headless numbers aren't hardware numbers. Gate 1 sign-off should use the in-app test on the
+  target Android panel and Windows PC (T18).
+- `getPredictedEvents` (pointer prediction) could shave a few more ms off the wet-ink tip.

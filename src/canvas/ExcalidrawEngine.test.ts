@@ -201,10 +201,42 @@ describe('erase, delete and batches', () => {
     engine.beginBatch();
     engine.eraseAt(25, 25, 5);
     engine.eraseAt(125, 25, 5);
+    // In-progress changes are coalesced (see the 250 ms test below): nothing settled yet.
+    expect(seen).toEqual([false]);
     engine.endBatch();
-    expect(seen).toEqual([false, false, true]);
+    expect(seen).toEqual([false, true]);
     engine.beginBatch();
     engine.endBatch(); // nothing changed: no event
-    expect(seen).toHaveLength(3);
+    expect(seen).toHaveLength(2);
   });
+});
+
+test('in-progress changes are reported at most every 250 ms; the finished stroke at once', () => {
+  vi.useFakeTimers();
+  try {
+    const { api, engine } = setup();
+    const seen: [number, boolean][] = [];
+    engine.onSceneChange((s, info) => seen.push([s.elements.length, info.settled]));
+    api.appState.newElement = { id: 'e1' };
+    api.userDraws(); // first move: reported straight away
+    api.userDraws();
+    api.userDraws();
+    expect(seen).toEqual([[1, false]]);
+    vi.advanceTimersByTime(250); // one trailing report with the latest state
+    expect(seen).toEqual([
+      [1, false],
+      [3, false],
+    ]);
+    api.userDraws();
+    api.appState.newElement = null;
+    api.updateScene({}); // pen up: reported now, and the pending in-progress report is dropped
+    vi.advanceTimersByTime(1000);
+    expect(seen).toEqual([
+      [1, false],
+      [3, false],
+      [4, true],
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

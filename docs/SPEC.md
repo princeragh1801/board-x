@@ -311,7 +311,7 @@ Repeat these steps:
 - [x] **T16 Installable offline app.** Depends on: T03
   - Build: service worker and installable PWA.
   - Done when: the app installs and opens with no network.
-- [ ] **T17 Ink latency.** Depends on: T06
+- [x] **T17 Ink latency.** Depends on: T06
   - Build: test page that measures pen-down to pixel time; optimise the ink path.
   - Done when: results are logged; target under 30 ms (Gate 1).
 - [ ] **T18 Android and Windows packages.** Depends on: T16, T17

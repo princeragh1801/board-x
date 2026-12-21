@@ -226,6 +226,14 @@ const builtIn: ToolDef[] = [
     keywords: ['install', 'app', 'offline', 'home screen', 'desktop', 'shortcut'],
   },
   {
+    id: 'ink-latency',
+    label: 'tool.inkLatency',
+    icon: 'stopwatch',
+    group: 'settings',
+    kind: 'panel',
+    keywords: ['latency', 'speed', 'lag', 'delay', 'pen', 'test', 'performance'],
+  },
+  {
     id: 'mode',
     label: 'tool.mode',
     icon: 'mode',

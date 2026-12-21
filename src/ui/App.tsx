@@ -29,6 +29,8 @@ import { exportBaseName } from '../tools/export/download';
 import { exportBoardPdf, exportPagePng, saveBoardFile } from '../tools/export/exportBoard';
 import { BOARD_FILE_EXTENSION } from '../storage/boardFile';
 import { AppStatus } from './AppStatus';
+import { WetInkLayer } from './WetInkLayer';
+import { InkLatencyPanel } from '../tools/latency/InkLatencyPanel';
 import { getPwaState, promptInstall } from '../pwa/pwaState';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
@@ -110,6 +112,8 @@ export function App() {
     else if (!(await promptInstall())) setNotice('pwa.installHint');
   };
 
+  const [latencyPanel, setLatencyPanel] = useState(false);
+
   const [languageDialog, setLanguageDialog] = useState(false);
   const closeLanguageDialog = useCallback(() => setLanguageDialog(false), []);
   const chooseLanguage = (language: string) => {
@@ -156,6 +160,7 @@ export function App() {
     else if (id === 'accessibility') setA11yDialog(true);
     else if (id === 'read-aloud') readAloud();
     else if (id === 'install') void install();
+    else if (id === 'ink-latency') setLatencyPanel((v) => !v);
   };
 
   useEffect(() => {
@@ -217,6 +222,7 @@ export function App() {
       data-ready={session ? 'true' : 'false'}
     >
       <BoardCanvas onReady={handleReady} />
+      {engine && <WetInkLayer engine={engine} />}
       {overlays.has('shade') && <ScreenShade onClose={() => closeOverlay('shade')} />}
       {overlays.has('spotlight') && <Spotlight onClose={() => closeOverlay('spotlight')} />}
       {overlays.has('magnifier') && (
@@ -264,6 +270,9 @@ export function App() {
       )}
       {a11yDialog && <AccessibilityDialog onClose={closeA11yDialog} />}
       <AppStatus />
+      {latencyPanel && engine && (
+        <InkLatencyPanel engine={engine} onClose={() => setLatencyPanel(false)} />
+      )}
       {pdfProgress && (
         <div className="bx-import bx-panel" role="status" data-testid="export-progress">
           <strong>{t('export.working', pdfProgress)}</strong>
