@@ -1,0 +1,104 @@
+import type {
+  BoardScene,
+  CanvasEngine,
+  ImageInsert,
+  InkStyle,
+  Rect,
+  SceneElement,
+  TextInsert,
+  ToolId,
+} from '../canvas/types';
+
+let n = 0;
+
+/** In-memory CanvasEngine for unit tests of app logic. */
+export class FakeCanvasEngine implements CanvasEngine {
+  readonly kind = 'fake';
+  tool: ToolId = 'pen';
+  ink: InkStyle = { color: '#1e1e1e', width: 2 };
+  scene: BoardScene = { elements: [], files: {} };
+  selectedText = '';
+  loadCount = 0;
+  private sceneListeners = new Set<(s: BoardScene) => void>();
+  private toolListeners = new Set<(t: ToolId) => void>();
+  inputElement: HTMLElement | null = null;
+
+  setTool(tool: ToolId) {
+    this.tool = tool;
+    this.toolListeners.forEach((l) => l(tool));
+  }
+  getTool() {
+    return this.tool;
+  }
+  setInkStyle(style: Partial<InkStyle>) {
+    this.ink = { ...this.ink, ...style };
+  }
+  getInkStyle() {
+    return this.ink;
+  }
+  getScene() {
+    return this.scene;
+  }
+  loadScene(scene: BoardScene) {
+    this.loadCount += 1;
+    this.scene = { elements: [...scene.elements], files: { ...scene.files } };
+  }
+  onSceneChange(cb: (s: BoardScene) => void) {
+    this.sceneListeners.add(cb);
+    return () => this.sceneListeners.delete(cb);
+  }
+  onToolChange(cb: (t: ToolId) => void) {
+    this.toolListeners.add(cb);
+    return () => this.toolListeners.delete(cb);
+  }
+  async addImage(image: ImageInsert) {
+    const id = `img${++n}`;
+    this.userEdit({
+      elements: [
+        ...this.scene.elements,
+        { id: `el${id}`, version: 1, type: 'image', fileId: id, ...image.rect },
+      ],
+      files: { ...this.scene.files, [id]: { id, dataURL: image.dataUrl } },
+    });
+  }
+  addText(t: TextInsert) {
+    this.userEdit({
+      elements: [...this.scene.elements, { id: `t${++n}`, version: 1, type: 'text', ...t }],
+      files: this.scene.files,
+    });
+  }
+  getSelectedText() {
+    return this.selectedText;
+  }
+  getViewportRect(): Rect {
+    return { x: 0, y: 0, width: 1000, height: 800 };
+  }
+  async exportPng() {
+    return new Blob(['png'], { type: 'image/png' });
+  }
+  async exportSvg() {
+    return document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  }
+  getInputElement() {
+    return this.inputElement;
+  }
+
+  /** Simulate the user changing the page */
+  userEdit(scene: BoardScene) {
+    this.scene = scene;
+    this.sceneListeners.forEach((l) => l(scene));
+  }
+
+  /** Simulate drawing one stroke */
+  userDraws(extra: Partial<SceneElement> = {}) {
+    const el: SceneElement = {
+      id: `s${++n}`,
+      version: 1,
+      type: 'freedraw',
+      index: `a${String(n).padStart(4, '0')}`,
+      ...extra,
+    };
+    this.userEdit({ elements: [...this.scene.elements, el], files: this.scene.files });
+    return el;
+  }
+}

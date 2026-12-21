@@ -6,8 +6,6 @@ test('you can draw as soon as the board opens', async ({ page }) => {
   await expect(page.getByTestId('board-root')).toHaveAttribute('data-engine', 'excalidraw');
   await drawStroke(page);
   expect(await elementCount(page)).toBe(1);
-  const type = await page.evaluate(
-    () => (window.__boardx!.engine!.getScene().elements[0] as { type: string }).type,
-  );
+  const type = await page.evaluate(() => window.__boardx!.engine!.getScene().elements[0].type);
   expect(type).toBe('freedraw');
 });

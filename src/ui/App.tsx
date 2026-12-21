@@ -1,21 +1,30 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BoardCanvas, type CanvasEngine } from '../canvas';
+import { useBoardSession } from '../board/useBoardSession';
+import type { BoardSession } from '../board/BoardSession';
 
 declare global {
   interface Window {
-    __boardx?: { engine: CanvasEngine | null };
+    __boardx?: { engine: CanvasEngine | null; session?: BoardSession | null };
   }
 }
 
 export function App() {
   const [engine, setEngine] = useState<CanvasEngine | null>(null);
-  const handleReady = useCallback((e: CanvasEngine) => {
-    setEngine(e);
-    if (import.meta.env.DEV) window.__boardx = { engine: e };
-  }, []);
+  const session = useBoardSession(engine);
+  const handleReady = useCallback((e: CanvasEngine) => setEngine(e), []);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) window.__boardx = { engine, session };
+  }, [engine, session]);
 
   return (
-    <main className="board-root" data-testid="board-root" data-engine={engine?.kind ?? 'loading'}>
+    <main
+      className="board-root"
+      data-testid="board-root"
+      data-engine={engine?.kind ?? 'loading'}
+      data-ready={session ? 'true' : 'false'}
+    >
       <BoardCanvas onReady={handleReady} />
     </main>
   );

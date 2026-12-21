@@ -34,11 +34,21 @@ export const ALL_TOOLS: readonly ToolId[] = [
 ];
 
 /**
- * A JSON-serialisable snapshot of one board page. The element and file shapes belong to the engine;
- * callers must treat them as opaque and only store, copy or hand them back.
+ * One drawn object. Apart from `id`, `version` and `index`, its shape belongs to the engine; callers
+ * must treat it as opaque and only store, copy or hand it back.
  */
+export interface SceneElement {
+  readonly id: string;
+  /** Increases on every edit; used to detect changes */
+  readonly version?: number;
+  /** Sortable z-order key (fractional index) */
+  readonly index?: string | null;
+  readonly [key: string]: unknown;
+}
+
+/** A JSON-serialisable snapshot of one board page. */
 export interface BoardScene {
-  elements: readonly unknown[];
+  elements: readonly SceneElement[];
   files: Readonly<Record<string, unknown>>;
 }
 

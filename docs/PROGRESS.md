@@ -53,3 +53,26 @@ needed first. Excalidraw's own toolbar is still visible until T05 replaces it.
 
 **Follow-ups.** Excalidraw can't load in jsdom (no canvas), so engine unit tests stub its helpers;
 real behaviour is covered by Playwright. Excalidraw's built-in UI is hidden in T05.
+
+## T03 Local-first storage
+
+**Plan.** `BoardStore` wraps a Y.Doc (`pages` array of page maps, each with `elements` and `files`
+Y.Maps keyed by id, plus `meta`). `persistToIndexedDb` attaches y-indexeddb. `BoardSession` connects
+a `CanvasEngine` to the store: loads the page, debounced auto-save (300 ms), flush on
+`pagehide`/hidden, reloads the engine on remote changes. Tests with fake-indexeddb, a
+`FakeCanvasEngine`, and Playwright reload/offline tests.
+
+**Built.**
+- `src/storage/BoardStore.ts` — diff-based writes (only changed elements, by `version`), z-order by
+  fractional `index`, `observePage` that ignores local-origin transactions.
+- `src/storage/persistence.ts` — IndexedDB persistence; every Yjs update is saved automatically.
+- `src/board/BoardSession.ts`, `src/board/useBoardSession.ts` — engine ↔ store glue.
+- `SceneElement` type added to the canvas contract (`id`, `version`, `index`).
+- `src/test/FakeCanvasEngine.ts` for app-logic tests.
+
+**Manual test.** `npm run dev`, draw a few strokes, reload — they are still there. In DevTools →
+Network choose "Offline", draw more, wait a second, go back online and reload — the new strokes are
+kept. (Opening the app while offline needs the service worker from T16.)
+
+**Follow-ups.** Large images are stored inline as data URLs in the Y.Doc; move to a blob store if
+boards get heavy (T08/T15).

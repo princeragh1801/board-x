@@ -269,7 +269,7 @@ Repeat these steps:
 - [x] **T02 Canvas engine.** Depends on: T01
   - Build: a `CanvasEngine` interface and an Excalidraw (MIT) adapter behind it, so the engine can be swapped. Full-screen board, pen ready on open, no login.
   - Done when: you can draw on open; no app code outside `src/canvas` imports Excalidraw.
-- [ ] **T03 Local-first storage.** Depends on: T02
+- [x] **T03 Local-first storage.** Depends on: T02
   - Build: Yjs document with IndexedDB persistence and auto-save.
   - Done when: drawings survive a reload and work with the network off.
 - [ ] **T04 Pages.** Depends on: T03
