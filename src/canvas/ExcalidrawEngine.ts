@@ -232,6 +232,56 @@ export class ExcalidrawEngine implements CanvasEngine {
     this.appendElements([{ ...el, status: 'saved' } as ExcalidrawElement]);
   }
 
+  addItems(items: readonly SceneItem[]): string[] {
+    const { elements, files } = this.createScene(items);
+    const fileList = Object.values(files) as BinaryFileData[];
+    if (fileList.length) this.api.addFiles(fileList);
+    // Give the new elements z-order keys above everything already on the page.
+    const existing = this.api.getSceneElementsIncludingDeleted();
+    const top = existing.reduce<string | null>(
+      (max, e) => (e.index && (!max || e.index > max) ? e.index : max),
+      null,
+    );
+    const keys = generateNKeysBetween(top, null, elements.length);
+    const added = (elements as unknown as ExcalidrawElement[]).map((e, i) => ({
+      ...e,
+      index: keys[i],
+    })) as ExcalidrawElement[];
+    this.appendElements(added);
+    return added.map((e) => e.id);
+  }
+
+  getSelectionBounds(): Rect | null {
+    const selected = new Set(this.getSelectedIds());
+    const els = this.api.getSceneElements().filter((e) => selected.has(e.id));
+    if (!els.length) return null;
+    const x1 = Math.min(...els.map((e) => e.x));
+    const y1 = Math.min(...els.map((e) => e.y));
+    const x2 = Math.max(...els.map((e) => e.x + e.width));
+    const y2 = Math.max(...els.map((e) => e.y + e.height));
+    return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+  }
+
+  select(ids: readonly string[]): void {
+    this.setTool('select');
+    this.api.updateScene({
+      appState: { selectedElementIds: Object.fromEntries(ids.map((id) => [id, true])) },
+      captureUpdate: CaptureUpdateAction.NEVER,
+    });
+  }
+
+  getRenderSurface(): HTMLCanvasElement | null {
+    return (
+      this.container?.querySelector<HTMLCanvasElement>('canvas.excalidraw__canvas.static') ?? null
+    );
+  }
+
+  sceneToClient(x: number, y: number): { x: number; y: number } {
+    const s = this.api.getAppState();
+    const zoom = s.zoom.value || 1;
+    return { x: (x + s.scrollX) * zoom + s.offsetLeft, y: (y + s.scrollY) * zoom + s.offsetTop };
+  }
+
   async loadFonts(): Promise<void> {
     if (typeof document === 'undefined' || !document.fonts?.load) return;
     try {
@@ -274,8 +324,18 @@ export class ExcalidrawEngine implements CanvasEngine {
               backgroundColor: item.backgroundColor ?? 'transparent',
               fillStyle: 'solid',
               roughness: 0,
-              strokeWidth: 1,
+              strokeWidth: item.label ? 2 : 1,
+              roundness: item.label ? { type: 3 } : null,
               locked: item.locked ?? false,
+              customData: item.role ? { role: item.role } : undefined,
+              label: item.label
+                ? {
+                    text: item.label,
+                    fontSize: Math.max(16, Math.min(32, item.rect.height / 5)),
+                    strokeColor: item.labelColor ?? '#ffffff',
+                    fontFamily: FONT_FAMILY.Nunito,
+                  }
+                : undefined,
             },
           ]),
         );

@@ -462,3 +462,87 @@ body,
 .bx-import .is-error {
   color: var(--bx-danger);
 }
+
+/* Annotation overlays -------------------------------------------------------- */
+.bx-overlay-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--bx-panel);
+  box-shadow: var(--bx-shadow);
+  pointer-events: auto;
+}
+.bx-shade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  background: repeating-linear-gradient(0deg, #2b3440 0 6px, #303a47 6px 12px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.bx-shade__handle {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  width: 120px;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--bx-panel);
+  box-shadow: var(--bx-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ns-resize;
+}
+.bx-shade__handle:focus-visible {
+  outline: none;
+  box-shadow: var(--bx-focus);
+}
+.bx-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+.bx-spotlight svg {
+  display: block;
+}
+.bx-handle,
+.bx-shade__handle {
+  touch-action: none;
+}
+.bx-handle {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bx-panel);
+  box-shadow: var(--bx-shadow);
+  pointer-events: auto;
+  cursor: grab;
+}
+.bx-magnifier {
+  position: fixed;
+  z-index: 15;
+  pointer-events: none;
+}
+.bx-magnifier__lens {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 6px solid #1b1f24;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+  background: #fff;
+}
+.bx-magnifier__grab {
+  left: 50%;
+  bottom: -30px;
+  transform: translateX(-50%);
+}
+.bx-magnifier__close {
+  right: -8px;
+  top: -8px;
+}

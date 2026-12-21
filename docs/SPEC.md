@@ -290,7 +290,7 @@ Repeat these steps:
 - [x] **T09 Import PowerPoint.** Depends on: T08
   - Build: .pptx slides become board pages, with text kept editable where possible.
   - Done when: a sample deck imports with readable text.
-- [ ] **T10 Annotation tools.** Depends on: T05
+- [x] **T10 Annotation tools.** Depends on: T05
   - Build: screen shade, spotlight, magnifier, reveal card. Spec: “Core features” annotation row.
   - Done when: each tool works over imported content.
 - [ ] **T11 Classroom tools.** Depends on: T05

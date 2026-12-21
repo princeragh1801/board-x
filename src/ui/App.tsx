@@ -10,6 +10,13 @@ import { ContextMenu, type MenuItem } from './ContextMenu';
 import { GestureFeedback } from './GestureFeedback';
 import { useFileImport } from './useFileImport';
 import { ImportStatus } from './ImportStatus';
+import { ScreenShade } from '../tools/annotation/ScreenShade';
+import { Spotlight } from '../tools/annotation/Spotlight';
+import { Magnifier } from '../tools/annotation/Magnifier';
+import { insertRevealCard } from '../tools/annotation/revealCard';
+
+type Overlay = 'shade' | 'spotlight' | 'magnifier';
+const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
 
 declare global {
   interface Window {
@@ -25,8 +32,22 @@ export function App() {
   const gestures = useGestures(engine, session);
   const fileImport = useFileImport(engine, session);
 
+  const [overlays, setOverlays] = useState<ReadonlySet<Overlay>>(new Set());
+  const toggleOverlay = (o: Overlay) =>
+    setOverlays((prev) => {
+      const next = new Set(prev);
+      if (next.has(o)) next.delete(o);
+      else next.add(o);
+      return next;
+    });
+  const closeOverlay = (o: Overlay) =>
+    setOverlays((prev) => new Set([...prev].filter((x) => x !== o)));
+  const getSurface = useCallback(() => engine?.getRenderSurface() ?? null, [engine]);
+
   const onCommand = (id: string) => {
     if (id === 'import') fileImport.openPicker();
+    else if (id === 'reveal-card' && engine) insertRevealCard(engine);
+    else if (OVERLAYS.includes(id)) toggleOverlay(id as Overlay);
   };
 
   useEffect(() => {
@@ -78,6 +99,11 @@ export function App() {
       data-ready={session ? 'true' : 'false'}
     >
       <BoardCanvas onReady={handleReady} />
+      {overlays.has('shade') && <ScreenShade onClose={() => closeOverlay('shade')} />}
+      {overlays.has('spotlight') && <Spotlight onClose={() => closeOverlay('spotlight')} />}
+      {overlays.has('magnifier') && (
+        <Magnifier getSurface={getSurface} onClose={() => closeOverlay('magnifier')} />
+      )}
       {session && engine && <Toolbar engine={engine} session={session} onCommand={onCommand} />}
       {session && <PageStrip session={session} />}
       <GestureFeedback palm={gestures.palm} toast={gestures.toast} />

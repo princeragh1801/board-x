@@ -262,3 +262,37 @@ the slide with the pen.
 colours (`schemeClr`), group transforms, layout/master decorative shapes. Legacy `.ppt` and Google
 Slides need conversion (Google Slides can be exported as .pptx). Word (.docx) and SMART/IWB files
 from the spec's lesson-building row aren't covered by this task.
+
+## T10 Annotation tools
+
+**Plan.** Four presenter tools in the "present" group of More: screen shade and spotlight as
+full-screen overlays above the canvas (never touching the board content), a magnifier lens that
+copies from Excalidraw's render surface, and a reveal card as a real board object (a locked-free
+labelled rectangle) that you drag away to uncover what's under it. Overlays are draggable with
+Pointer Events (touch, pen, mouse) and closed with a 48 px button.
+
+**Built.**
+- `src/tools/annotation/ScreenShade.tsx` — dark shade from the top with a drag handle; drag down
+  to cover, up to reveal.
+- `src/tools/annotation/Spotlight.tsx` — darkened screen with a movable, resizable round hole; the
+  hole passes pointer events through so you can write inside it.
+- `src/tools/annotation/Magnifier.tsx` — draggable 2× lens, redrawn each animation frame from
+  `CanvasEngine.getRenderSurface()`.
+- `src/tools/annotation/revealCard.ts` — inserts a labelled card over the middle of the view via
+  the new `CanvasEngine.addItems()`, selects it so it can be dragged straight away; one undo step.
+- `src/ui/useDrag.ts` (pointer-capture drag), icons, i18n keys (`annotate.*`), CSS.
+- Engine: `addItems`, `select`, `getRenderSurface`, `sceneToClient`.
+
+**Check.** `e2e/annotate.spec.ts`: each tool is exercised over an imported PDF page — shade handle
+drag changes the covered height; a stroke drawn inside the spotlight lands on the board; the
+magnifier lens shows the PDF text (> 100 dark pixels); the reveal card is inserted and dragged
+> 200 px. Unit tests in `annotation.test.tsx`. Lint, typecheck, 137 unit and 29 e2e tests pass.
+
+**Manual test.** Import a PDF. More → Screen shade: drag the bar down over the page, then up line
+by line. More → Spotlight: drag the circle, drag its edge to resize, write inside it. More →
+Magnifier: drag the lens over small text. More → Reveal card: drag the card away to uncover the
+answer underneath; Undo removes it. Close each overlay with its × button.
+
+**Follow-ups.** Magnifier zoom is fixed at 2× (could add pinch-to-zoom on the lens). A grey image
+placeholder can appear for one frame right after inserting a card while images re-render; it
+clears itself.

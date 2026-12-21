@@ -91,7 +91,14 @@ export class FakeCanvasEngine implements CanvasEngine {
         return { ...base, type: 'image', fileId: id, ...item.rect, locked: item.locked };
       }
       if (item.kind === 'rect')
-        return { ...base, type: 'rectangle', ...item.rect, locked: item.locked };
+        return {
+          ...base,
+          type: 'rectangle',
+          ...item.rect,
+          locked: item.locked,
+          label: item.label,
+          customData: item.role ? { role: item.role } : undefined,
+        };
       return {
         ...base,
         type: 'text',
@@ -104,6 +111,28 @@ export class FakeCanvasEngine implements CanvasEngine {
     return { elements, files };
   }
   async loadFonts() {}
+  addItems(items: readonly SceneItem[]): string[] {
+    const created = this.createScene(items);
+    this.userEdit({
+      elements: [...this.scene.elements, ...created.elements],
+      files: { ...this.scene.files, ...created.files },
+    });
+    return created.elements.map((e) => e.id);
+  }
+  selectionBounds: Rect | null = null;
+  getSelectionBounds() {
+    return this.selectionBounds;
+  }
+  select(ids: readonly string[]) {
+    this.selectedIds = [...ids];
+    this.tool = 'select';
+  }
+  getRenderSurface() {
+    return null;
+  }
+  sceneToClient(x: number, y: number) {
+    return { x, y };
+  }
   addText(t: TextInsert) {
     this.userEdit({
       elements: [...this.scene.elements, { id: `t${++n}`, version: 1, type: 'text', ...t }],

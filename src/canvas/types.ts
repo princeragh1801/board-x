@@ -107,6 +107,11 @@ export type SceneItem =
       strokeColor?: string;
       backgroundColor?: string;
       locked?: boolean;
+      /** Text shown centred inside the rectangle */
+      label?: string;
+      labelColor?: string;
+      /** Marks special objects (e.g. 'reveal-card') */
+      role?: string;
     };
 
 export interface ExportPngOptions {
@@ -150,6 +155,16 @@ export interface CanvasEngine {
   createImageScene(images: readonly (ImageInsert & { rect: Rect })[]): BoardScene;
   /** Build a page scene from simple items (imported slides, templates…). */
   createScene(items: readonly SceneItem[]): BoardScene;
+  /** Add items to the current page as one undoable change; returns the new element ids. */
+  addItems(items: readonly SceneItem[]): string[];
+  /** Scene-space bounds of the selection, or null if nothing is selected */
+  getSelectionBounds(): Rect | null;
+  /** Select these elements (and switch to the select tool) */
+  select(ids: readonly string[]): void;
+  /** The element that shows the rendered board (for the magnifier), or null */
+  getRenderSurface(): HTMLCanvasElement | null;
+  /** Convert a scene point to client (screen) coordinates */
+  sceneToClient(x: number, y: number): { x: number; y: number };
   /** Make sure the fonts used for text are loaded, so text is measured correctly. */
   loadFonts(): Promise<void>;
   addText(text: TextInsert): void;
