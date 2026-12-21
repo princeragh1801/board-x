@@ -175,3 +175,31 @@ to the highlighter and back. On a laptop: right-click for the menu.
 **Follow-ups.** Palm detection needs hardware that reports contact size (`PointerEvent.width`);
 panels that don't report it fall back to the eraser tool. Consider a "fingers draw" setting for
 schools whose panels have pens but whose teachers prefer fingers.
+
+## T07 Undo and recovery
+
+**Plan.** Make page-list operations undoable in the same board-wide history as drawing (T05
+already undoes drawing across pages). Remember where a deleted page was; add "Recently deleted"
+to the page strip; purge deleted pages after 30 days. Verify 100 undo steps.
+
+**Built.**
+- `BoardSession.addPage / duplicatePage / deletePage / movePage / restorePage` each push a
+  `pageOp` history entry (undo/redo callbacks that also say which page to show).
+- Undoing the delete of the only page removes the blank page that replaced it.
+- `BoardStore`: `deletedIndex` (restore goes back to the same place), `purgePage`,
+  `purgeDeletedBefore`, `deletedPageIds({ includeEmpty })` (blank pages aren't offered).
+- Page strip: "Recently deleted (n)" tile → panel with thumbnails and Restore buttons.
+- Deleted pages are purged after 30 days (`DELETED_PAGE_RETENTION_MS`) when a board opens.
+- **Bug fixed:** the page-actions menu was clipped by the strip's scroll container and invisible in
+  a real browser (jsdom tests couldn't see it). It now renders in a portal above the thumbnail.
+
+**Check.** Unit test: 105 strokes across two pages, 100 undos leave 5, 100 redos restore 105.
+E2E: the same with 105 separate inserts in the real canvas via Ctrl/Cmd+Z; delete page 1 from the
+strip, restore it from "Recently deleted", then undo/redo the restore and the delete.
+
+**Manual test.** Draw on page 1, add page 2 and draw. Open the strip, ⋮ on page 1 → Delete. Tap
+"Recently deleted (1)" → Restore: page 1 is back in its place. Press Undo repeatedly: the restore,
+the delete, the second drawing, the new page and the first drawing are undone in order.
+
+**Follow-ups.** History is in memory: it doesn't survive a reload (deleted pages do, via
+"Recently deleted").

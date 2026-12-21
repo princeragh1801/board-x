@@ -116,38 +116,76 @@ export class BoardStore {
 
   /**
    * Remove a page from the board. Its content is kept (marked with `deletedAt`) so it can be
-   * restored. The last remaining page can't be deleted; it is cleared instead.
+   * restored. The board always keeps one page: deleting the last page adds a fresh blank one,
+   * whose id is returned.
    */
-  deletePage(pageId: string): void {
+  deletePage(pageId: string): string | null {
     const index = this.pageIndex(pageId);
-    if (index < 0) return;
+    if (index < 0) return null;
+    let replacement: string | null = null;
     this.doc.transact(() => {
-      if (this.pageOrder.length === 1) {
-        // Keep a page on the board: replace it with a fresh one and keep the old one restorable.
-        this.insertNewPage(1);
-      }
+      if (this.pageOrder.length === 1) replacement = this.insertNewPage(1);
       this.pageOrder.delete(index, 1);
-      this.getPage(pageId)?.set('deletedAt', Date.now());
+      const page = this.getPage(pageId);
+      page?.set('deletedAt', Date.now());
+      page?.set('deletedIndex', index);
     }, LOCAL_ORIGIN);
+    return replacement;
   }
 
-  /** Pages that were deleted and can be restored, newest first. */
-  deletedPageIds(): string[] {
+  /**
+   * Pages that were deleted and can be restored, newest first. Blank pages are left out unless
+   * `includeEmpty` is set (nobody needs to recover an empty page).
+   */
+  deletedPageIds(opts: { includeEmpty?: boolean } = {}): string[] {
     const live = new Set(this.pageIds());
     return Array.from(this.pageData.entries())
       .filter(([id, page]) => !live.has(id) && typeof page.get('deletedAt') === 'number')
+      .filter(([, page]) => opts.includeEmpty || this.elementsMap(page).size > 0)
       .sort((a, b) => (b[1].get('deletedAt') as number) - (a[1].get('deletedAt') as number))
       .map(([id]) => id);
   }
 
-  /** Put a deleted page back on the board at `index` (defaults to the end). */
-  restorePage(pageId: string, index: number = this.pageOrder.length): void {
+  deletedAt(pageId: string): number | undefined {
+    return this.getPage(pageId)?.get('deletedAt') as number | undefined;
+  }
+
+  /**
+   * Put a deleted page back on the board, by default where it was. Returns the index it went to,
+   * or -1 if it can't be restored.
+   */
+  restorePage(pageId: string, index?: number): number {
     const page = this.getPage(pageId);
-    if (!page || this.hasPage(pageId)) return;
+    if (!page || this.hasPage(pageId)) return -1;
+    const wanted =
+      index ?? (page.get('deletedIndex') as number | undefined) ?? this.pageOrder.length;
+    const at = Math.max(0, Math.min(wanted, this.pageOrder.length));
     this.doc.transact(() => {
       page.delete('deletedAt');
-      this.pageOrder.insert(Math.max(0, Math.min(index, this.pageOrder.length)), [pageId]);
+      page.delete('deletedIndex');
+      this.pageOrder.insert(at, [pageId]);
     }, LOCAL_ORIGIN);
+    return at;
+  }
+
+  /** Remove a page and its content for good. */
+  purgePage(pageId: string): void {
+    const index = this.pageIndex(pageId);
+    this.doc.transact(() => {
+      if (index >= 0) this.pageOrder.delete(index, 1);
+      this.pageData.delete(pageId);
+    }, LOCAL_ORIGIN);
+  }
+
+  /** Permanently remove pages deleted before `timestamp` (keeps the document from growing). */
+  purgeDeletedBefore(timestamp: number): number {
+    const old = this.deletedPageIds({ includeEmpty: true }).filter(
+      (id) => (this.deletedAt(id) ?? Infinity) < timestamp,
+    );
+    if (old.length) {
+      this.doc.transact(() => old.forEach((id) => this.pageData.delete(id)), LOCAL_ORIGIN);
+    }
+    return old.length;
   }
 
   /** Move a page to a new position in the page order. */

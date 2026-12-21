@@ -58,3 +58,31 @@ test('page menu duplicates, moves and deletes', async () => {
   expect(store.pageCount()).toBe(1);
   expect(store.pageIds()).not.toContain(first);
 });
+
+test('a deleted page can be restored from "Recently deleted"', async () => {
+  const { store, engine, session, user } = setup();
+  const first = session.currentPageId;
+  engine.userDraws();
+  session.addPage();
+  await user.click(screen.getByRole('button', { name: 'Show pages' }));
+  expect(screen.queryByTestId('recently-deleted')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Page 1 actions' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+  expect(store.pageIds()).not.toContain(first);
+  await user.click(screen.getByTestId('recently-deleted'));
+  expect(screen.getByTestId('recently-deleted')).toHaveTextContent('Recently deleted (1)');
+  await user.click(
+    within(screen.getByTestId('deleted-pages')).getByRole('button', { name: 'Restore' }),
+  );
+  expect(store.pageIds()[0]).toBe(first);
+  expect(session.currentPageId).toBe(first);
+  expect(screen.queryByTestId('recently-deleted')).not.toBeInTheDocument();
+});
+
+test('empty deleted pages are not offered for recovery', async () => {
+  const { session, user } = setup();
+  session.addPage();
+  session.deletePage();
+  await user.click(screen.getByRole('button', { name: 'Show pages' }));
+  expect(screen.queryByTestId('recently-deleted')).not.toBeInTheDocument();
+});

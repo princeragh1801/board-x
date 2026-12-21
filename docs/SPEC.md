@@ -281,7 +281,7 @@ Repeat these steps:
 - [x] **T06 Gestures.** Depends on: T05
   - Build: everything in the gestures table (pen, finger, two fingers, palm, long press, three-finger swipe, pen double-tap).
   - Done when: each gesture has an automated or manual test.
-- [ ] **T07 Undo and recovery.** Depends on: T04
+- [x] **T07 Undo and recovery.** Depends on: T04
   - Build: undo/redo across pages; recover deleted pages.
   - Done when: 100 undo steps work and a deleted page can be restored.
 - [ ] **T08 Import PDF and images.** Depends on: T04

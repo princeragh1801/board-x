@@ -174,13 +174,29 @@ describe('undo and redo', () => {
 
   test('undo goes back to the page where the change was made', () => {
     const store = new BoardStore();
+    store.ensureFirstPage();
+    store.addPage();
+    const engine = new FakeCanvasEngine();
+    const session = new BoardSession(store, engine);
+    const first = session.currentPageId;
+    engine.userDraws();
+    session.nextPage(); // navigating is not an undo step
+    session.undo();
+    expect(session.currentPageId).toBe(first);
+    expect(engine.scene.elements).toHaveLength(0);
+  });
+
+  test('adding a page is undone before the drawing made before it', () => {
+    const store = new BoardStore();
     const engine = new FakeCanvasEngine();
     const session = new BoardSession(store, engine);
     const first = session.currentPageId;
     engine.userDraws();
     session.addPage();
     session.undo();
-    expect(session.currentPageId).toBe(first);
+    expect(store.pageIds()).toEqual([first]);
+    expect(engine.scene.elements).toHaveLength(1);
+    session.undo();
     expect(engine.scene.elements).toHaveLength(0);
   });
 
@@ -205,4 +221,100 @@ test('strokes drawn before storage finished loading are kept', () => {
   new BoardSession(store, engine);
   expect(engine.scene.elements.map((e) => e.id)).toEqual(['old', 'early']);
   expect(store.getPageScene(pageId).elements.map((e) => e.id)).toEqual(['old', 'early']);
+});
+
+describe('page operations can be undone; deleted pages can be recovered', () => {
+  function setup(pages = 3) {
+    const store = new BoardStore();
+    store.ensureFirstPage();
+    for (let i = 1; i < pages; i++) store.addPage();
+    const engine = new FakeCanvasEngine();
+    const session = new BoardSession(store, engine);
+    return { store, engine, session };
+  }
+
+  test('undo/redo delete page restores it in place with its drawing', () => {
+    const { store, engine, session } = setup();
+    const [a, b, c] = store.pageIds();
+    session.goToPage(b);
+    engine.userDraws();
+    session.deletePage();
+    expect(store.pageIds()).toEqual([a, c]);
+    session.undo();
+    expect(store.pageIds()).toEqual([a, b, c]);
+    expect(session.currentPageId).toBe(b);
+    expect(engine.scene.elements).toHaveLength(1);
+    session.redo();
+    expect(store.pageIds()).toEqual([a, c]);
+  });
+
+  test('undo delete of the only page removes the blank replacement', () => {
+    const { store, engine, session } = setup(1);
+    const [a] = store.pageIds();
+    engine.userDraws();
+    session.deletePage();
+    expect(store.pageCount()).toBe(1);
+    session.undo();
+    expect(store.pageIds()).toEqual([a]);
+    expect(engine.scene.elements).toHaveLength(1);
+  });
+
+  test('undo/redo duplicate and move', () => {
+    const { store, session } = setup(2);
+    const [a, b] = store.pageIds();
+    const copy = session.duplicatePage(a);
+    expect(store.pageIds()).toEqual([a, copy, b]);
+    session.undo();
+    expect(store.pageIds()).toEqual([a, b]);
+    session.redo();
+    expect(store.pageIds()).toEqual([a, copy, b]);
+    session.movePage(a, 2);
+    expect(store.pageIds()).toEqual([copy, b, a]);
+    session.undo();
+    expect(store.pageIds()).toEqual([a, copy, b]);
+    session.redo();
+    expect(store.pageIds()).toEqual([copy, b, a]);
+  });
+
+  test('a deleted page can be restored later from "Recently deleted"', () => {
+    const { store, engine, session } = setup();
+    const [a, b, c] = store.pageIds();
+    session.goToPage(b);
+    engine.userDraws();
+    session.deletePage();
+    session.goToPage(c);
+    engine.userDraws(); // more work after the delete
+    expect(store.deletedPageIds()).toEqual([b]);
+    session.restorePage(b);
+    expect(store.pageIds()).toEqual([a, b, c]);
+    expect(session.currentPageId).toBe(b);
+    expect(engine.scene.elements).toHaveLength(1);
+    expect(store.deletedPageIds()).toEqual([]);
+    session.undo(); // undo the restore
+    expect(store.pageIds()).toEqual([a, c]);
+  });
+
+  test('100 undo steps work across pages', () => {
+    const { store, engine, session } = setup(2);
+    const [a, b] = store.pageIds();
+    for (let i = 0; i < 105; i++) {
+      session.goToPage(i % 2 ? b : a);
+      engine.userDraws();
+    }
+    for (let i = 0; i < 100; i++) session.undo();
+    const left = store.getPageScene(a).elements.length + store.getPageScene(b).elements.length;
+    expect(left).toBe(5);
+    for (let i = 0; i < 100; i++) session.redo();
+    expect(store.getPageScene(a).elements.length + store.getPageScene(b).elements.length).toBe(105);
+  });
+
+  test('old deleted pages are purged', () => {
+    const { store, session } = setup();
+    const [, b] = store.pageIds();
+    store.setPageScene(b, { elements: [{ id: 'x', version: 1 }], files: {} });
+    session.deletePage(b);
+    expect(store.purgeDeletedBefore(Date.now() - 1000)).toBe(0);
+    expect(store.purgeDeletedBefore(Date.now() + 1)).toBe(1);
+    expect(store.getPage(b)).toBeUndefined();
+  });
 });

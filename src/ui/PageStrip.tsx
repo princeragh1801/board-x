@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { BoardSession } from '../board/BoardSession';
 import { ThumbnailCache } from '../board/ThumbnailCache';
 import { useT } from '../i18n';
+import { createPortal } from 'react-dom';
 import { Icon } from './icons';
 
 interface Props {
@@ -17,6 +18,9 @@ export function PageStrip({ session }: Props) {
   );
   const [open, setOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
+  // Recomputed on every page-list change (the session re-renders us).
+  const deleted = open ? session.store.deletedPageIds() : [];
   const cache = useMemo(() => new ThumbnailCache(session.store, session.engine), [session]);
   const [, setTick] = useState(0);
 
@@ -37,32 +41,56 @@ export function PageStrip({ session }: Props) {
 
   return (
     <div className="bx-pages" data-testid="page-bar">
+      {open && showDeleted && deleted.length > 0 && (
+        <DeletedPages
+          ids={deleted}
+          getUrl={(id) => cache.get(id)}
+          onRestore={(id) => {
+            session.restorePage(id);
+            if (deleted.length <= 1) setShowDeleted(false);
+          }}
+          onClose={() => setShowDeleted(false)}
+        />
+      )}
       {open && (
-        <div className="bx-pages__strip" role="list" aria-label={t('pages.strip')}>
-          {state.pageIds.map((id, i) => (
-            <PageThumb
-              key={id}
-              index={i}
-              total={total}
-              active={id === state.currentPageId}
-              getUrl={() => cache.get(id)}
-              menuOpen={menuFor === id}
-              onOpen={() => {
-                setMenuFor(null);
-                session.goToPage(id);
-              }}
-              onMenu={() => setMenuFor(menuFor === id ? null : id)}
-              onDuplicate={() => {
-                setMenuFor(null);
-                session.duplicatePage(id);
-              }}
-              onDelete={() => {
-                setMenuFor(null);
-                session.deletePage(id);
-              }}
-              onMove={(delta) => session.movePage(id, i + delta)}
-            />
-          ))}
+        <div className="bx-pages__strip">
+          <div className="bx-pages__list" role="list" aria-label={t('pages.strip')}>
+            {state.pageIds.map((id, i) => (
+              <PageThumb
+                key={id}
+                index={i}
+                total={total}
+                active={id === state.currentPageId}
+                getUrl={() => cache.get(id)}
+                menuOpen={menuFor === id}
+                onOpen={() => {
+                  setMenuFor(null);
+                  session.goToPage(id);
+                }}
+                onMenu={() => setMenuFor(menuFor === id ? null : id)}
+                onDuplicate={() => {
+                  setMenuFor(null);
+                  session.duplicatePage(id);
+                }}
+                onDelete={() => {
+                  setMenuFor(null);
+                  session.deletePage(id);
+                }}
+                onMove={(delta) => session.movePage(id, i + delta)}
+              />
+            ))}
+          </div>
+          {deleted.length > 0 && (
+            <button
+              className="bx-btn bx-pages__deleted"
+              onClick={() => setShowDeleted((v) => !v)}
+              aria-expanded={showDeleted}
+              data-testid="recently-deleted"
+            >
+              <Icon name="restore" />
+              <span>{t('pages.recentlyDeleted', { n: deleted.length })}</span>
+            </button>
+          )}
         </div>
       )}
       <div className="bx-pages__bar bx-panel">
@@ -111,6 +139,85 @@ export function PageStrip({ session }: Props) {
         </button>
       </div>
     </div>
+  );
+}
+
+function DeletedPages({
+  ids,
+  getUrl,
+  onRestore,
+  onClose,
+}: {
+  ids: string[];
+  getUrl: (id: string) => string | null;
+  onRestore: (id: string) => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  return (
+    <section
+      className="bx-deleted bx-panel"
+      aria-label={t('pages.recentlyDeletedTitle')}
+      data-testid="deleted-pages"
+    >
+      <header className="bx-deleted__head">
+        <h2>{t('pages.recentlyDeletedTitle')}</h2>
+        <button className="bx-btn" onClick={onClose} aria-label={t('common.close')}>
+          <Icon name="close" />
+        </button>
+      </header>
+      <p className="bx-deleted__hint">{t('pages.recentlyDeletedHint')}</p>
+      <ul className="bx-deleted__list">
+        {ids.map((id) => {
+          const url = getUrl(id);
+          return (
+            <li key={id} className="bx-deleted__item">
+              <span className="bx-thumb__img" aria-hidden="true">
+                {url ? <img src={url} alt="" /> : null}
+              </span>
+              <button className="bx-btn bx-deleted__restore" onClick={() => onRestore(id)}>
+                <Icon name="restore" /> {t('pages.restore')}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Menu above its anchor, rendered into <body> so the scrolling strip can't clip it, and kept
+ * inside the viewport.
+ */
+function AnchoredMenu({
+  anchor,
+  children,
+}: {
+  anchor: React.RefObject<HTMLElement | null>;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const a = anchor.current?.getBoundingClientRect();
+    const m = ref.current?.getBoundingClientRect();
+    if (!a || !m) return;
+    setPos({
+      left: Math.max(8, Math.min(a.left, window.innerWidth - m.width - 8)),
+      top: Math.max(8, a.top - m.height - 6),
+    });
+  }, [anchor]);
+  return createPortal(
+    <div
+      ref={ref}
+      className="bx-menu bx-panel bx-menu--floating"
+      role="menu"
+      style={pos ?? { left: 0, top: 0, visibility: 'hidden' }}
+    >
+      {children}
+    </div>,
+    document.body,
   );
 }
 
@@ -184,7 +291,7 @@ function PageThumb(p: ThumbProps) {
         <Icon name="more" />
       </button>
       {p.menuOpen && (
-        <div className="bx-menu bx-panel" role="menu">
+        <AnchoredMenu anchor={ref}>
           <button role="menuitem" className="bx-menu__item" onClick={p.onDuplicate}>
             <Icon name="copy" /> {t('pages.duplicate')}
           </button>
@@ -207,7 +314,7 @@ function PageThumb(p: ThumbProps) {
           <button role="menuitem" className="bx-menu__item is-danger" onClick={p.onDelete}>
             <Icon name="trash" /> {t('pages.delete')}
           </button>
-        </div>
+        </AnchoredMenu>
       )}
     </div>
   );

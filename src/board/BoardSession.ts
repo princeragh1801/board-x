@@ -2,6 +2,9 @@ import type { BoardScene, CanvasEngine } from '../canvas/types';
 import type { BoardStore } from '../storage/BoardStore';
 import { History, sameScene, type HistoryEntry } from './History';
 
+/** Deleted pages can be recovered for 30 days. */
+export const DELETED_PAGE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
 export interface BoardSessionOptions {
   /** Delay before a change is written to the store (ms). Drawing produces many tiny changes. */
   saveDelay?: number;
@@ -40,6 +43,7 @@ export class BoardSession {
   ) {
     this.saveDelay = opts.saveDelay ?? 300;
     this.pageId = store.ensureFirstPage();
+    store.purgeDeletedBefore(Date.now() - DELETED_PAGE_RETENTION_MS);
     this.state = this.computeState();
     this.unsubEngine = engine.onSceneChange((scene, info) => {
       this.scheduleSave(scene);
@@ -139,29 +143,110 @@ export class BoardSession {
     this.goToIndex(this.state.currentIndex - 1);
   }
 
-  /** Add an empty page after the current one and open it. */
+  /** Record a page-list change as one undo step. */
+  private pushPageOp(undo: () => string | void, redo: () => string | void): void {
+    this.history.push({ kind: 'pageOp', undo, redo });
+    this.emit();
+  }
+
+  /** Add an empty page after the current one and open it. Undoable. */
   addPage(): string {
     this.flush();
+    const from = this.pageId;
     const id = this.store.addPage(this.state.currentIndex + 1);
     this.goToPage(id);
+    let at = -1;
+    this.pushPageOp(
+      () => {
+        at = this.store.pageIndex(id);
+        this.store.deletePage(id);
+        return from;
+      },
+      () => {
+        this.store.restorePage(id, at);
+        return id;
+      },
+    );
     return id;
   }
 
+  /** Copy a page (inserted after it) and open the copy. Undoable. */
   duplicatePage(pageId: string = this.pageId): string {
     this.flush();
     const id = this.store.duplicatePage(pageId);
     this.goToPage(id);
+    let at = -1;
+    this.pushPageOp(
+      () => {
+        at = this.store.pageIndex(id);
+        this.store.deletePage(id);
+        return pageId;
+      },
+      () => {
+        this.store.restorePage(id, at);
+        return id;
+      },
+    );
     return id;
   }
 
+  /** Delete a page; it can be brought back with Undo or from "Recently deleted". */
   deletePage(pageId: string = this.pageId): void {
     this.flush();
-    this.store.deletePage(pageId);
+    if (!this.store.hasPage(pageId)) return;
+    const index = this.store.pageIndex(pageId);
+    let replacement = this.store.deletePage(pageId);
+    this.pushPageOp(
+      () => {
+        this.store.restorePage(pageId, index);
+        // Deleting the last page added a blank one; take it away again.
+        if (replacement) this.store.purgePage(replacement);
+        return pageId;
+      },
+      () => {
+        replacement = this.store.deletePage(pageId);
+        return replacement ?? undefined;
+      },
+    );
   }
 
+  /** Bring back a page from "Recently deleted" (to where it was) and open it. Undoable. */
+  restorePage(pageId: string): void {
+    this.flush();
+    if (this.store.restorePage(pageId) < 0) return;
+    this.goToPage(pageId);
+    const from = this.pageId;
+    let at = -1;
+    this.pushPageOp(
+      () => {
+        at = this.store.pageIndex(pageId);
+        this.store.deletePage(pageId);
+        return undefined;
+      },
+      () => {
+        this.store.restorePage(pageId, at);
+        return from;
+      },
+    );
+  }
+
+  /** Move a page to another position. Undoable. */
   movePage(pageId: string, toIndex: number): void {
     this.flush();
+    const from = this.store.pageIndex(pageId);
     this.store.movePage(pageId, toIndex);
+    const to = this.store.pageIndex(pageId);
+    if (from < 0 || from === to) return;
+    this.pushPageOp(
+      () => {
+        this.store.movePage(pageId, from);
+        return pageId;
+      },
+      () => {
+        this.store.movePage(pageId, to);
+        return pageId;
+      },
+    );
   }
 
   private scheduleSave(scene: BoardScene): void {
