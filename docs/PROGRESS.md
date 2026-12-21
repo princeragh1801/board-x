@@ -203,3 +203,31 @@ the delete, the second drawing, the new page and the first drawing are undone in
 
 **Follow-ups.** History is in memory: it doesn't survive a reload (deleted pages do, via
 "Recently deleted").
+
+## T08 Import PDF and images
+
+**Plan.** pdf.js (Apache-2.0, bundled and lazy-loaded, worker served from our origin so it works
+offline) renders each PDF page to a JPEG; each becomes a new board page holding one locked image
+the teacher writes over. Pictures go on the current page. Files arrive by drag-and-drop anywhere on
+the board or through More → "Open PDF or picture". The whole import is one undo step.
+
+**Built.**
+- `src/tools/import/pdf.ts` (render, 1800 px longest side, JPEG 0.85), `images.ts` (large photos
+  scaled to 2400 px), `importFiles.ts` (orchestration, fitting into the visible area, progress,
+  failed/unsupported reporting).
+- `CanvasEngine.createImageScene` (build a page scene without touching the current page),
+  `BoardStore.insertPages`, `BoardSession.insertPages` (undo removes all imported pages).
+- `src/ui/useFileImport.ts` (hidden file input + window-level drag-and-drop that takes precedence
+  over Excalidraw's own drop), `src/ui/ImportStatus.tsx` (drop hint, progress bar, result).
+- Toolbar `onOpenPanel` generalised to `onCommand`; new "Insert" tool group.
+- `tp()` plural-aware translations (`Intl.PluralRules`).
+
+**Measured.** Generated 30-page A4 text PDF: imported in 0.8 s in Chromium (target < 10 s).
+
+**Manual test.** Drag a PDF from the desktop onto the board: a dashed drop zone appears; after a
+progress bar, page 2 shows PDF page 1, and the counter shows all pages. Write on it — the PDF
+image doesn't move (locked). Undo removes the whole import. More → "Open PDF or picture" → pick
+a photo: it appears in the middle of the current page.
+
+**Follow-ups.** PDF text is rasterised (not searchable/editable); text extraction could feed
+searchable lessons (T35). Images are stored inline in the board document (see T03 follow-up).

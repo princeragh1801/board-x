@@ -119,6 +119,11 @@ export interface CanvasEngine {
   onSceneChange(cb: (scene: BoardScene, info: SceneChangeInfo) => void): () => void;
   onToolChange(cb: (tool: ToolId) => void): () => void;
   addImage(image: ImageInsert): Promise<void>;
+  /**
+   * Build a page scene holding these images, without touching the current page (used to import
+   * PDF pages as new board pages). Each image needs a `rect`.
+   */
+  createImageScene(images: readonly (ImageInsert & { rect: Rect })[]): BoardScene;
   addText(text: TextInsert): void;
   /** Text of the selected text elements, joined by newlines (for text-to-speech) */
   getSelectedText(): string;

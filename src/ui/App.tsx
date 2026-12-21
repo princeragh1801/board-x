@@ -8,6 +8,8 @@ import { useUndoShortcuts } from './useUndoShortcuts';
 import { useGestures } from './useGestures';
 import { ContextMenu, type MenuItem } from './ContextMenu';
 import { GestureFeedback } from './GestureFeedback';
+import { useFileImport } from './useFileImport';
+import { ImportStatus } from './ImportStatus';
 
 declare global {
   interface Window {
@@ -21,6 +23,11 @@ export function App() {
   const handleReady = useCallback((e: CanvasEngine) => setEngine(e), []);
   useUndoShortcuts(session);
   const gestures = useGestures(engine, session);
+  const fileImport = useFileImport(engine, session);
+
+  const onCommand = (id: string) => {
+    if (id === 'import') fileImport.openPicker();
+  };
 
   useEffect(() => {
     if (import.meta.env.DEV) window.__boardx = { engine, session };
@@ -71,9 +78,14 @@ export function App() {
       data-ready={session ? 'true' : 'false'}
     >
       <BoardCanvas onReady={handleReady} />
-      {session && engine && <Toolbar engine={engine} session={session} />}
+      {session && engine && <Toolbar engine={engine} session={session} onCommand={onCommand} />}
       {session && <PageStrip session={session} />}
       <GestureFeedback palm={gestures.palm} toast={gestures.toast} />
+      <ImportStatus
+        dragging={fileImport.dragging}
+        progress={fileImport.progress}
+        result={fileImport.result}
+      />
       {gestures.menu && (
         <ContextMenu
           x={gestures.menu.x}

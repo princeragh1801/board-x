@@ -63,6 +63,23 @@ export class FakeCanvasEngine implements CanvasEngine {
       files: { ...this.scene.files, [id]: { id, dataURL: image.dataUrl } },
     });
   }
+  createImageScene(images: readonly (ImageInsert & { rect: Rect })[]): BoardScene {
+    const files: Record<string, unknown> = {};
+    const elements = images.map((img, i) => {
+      const id = `img${++n}`;
+      files[id] = { id, dataURL: img.dataUrl, mimeType: img.mimeType };
+      return {
+        id: `el${id}`,
+        version: 1,
+        index: `a${i}`,
+        type: 'image',
+        fileId: id,
+        ...img.rect,
+        locked: img.locked,
+      };
+    });
+    return { elements, files };
+  }
   addText(t: TextInsert) {
     this.userEdit({
       elements: [...this.scene.elements, { id: `t${++n}`, version: 1, type: 'text', ...t }],

@@ -7,12 +7,12 @@ import { FakeCanvasEngine } from '../test/FakeCanvasEngine';
 import { allTools, registerTool, SHAPE_TOOLS } from '../tools/registry';
 import { t } from '../i18n';
 
-function setup(onOpenPanel = vi.fn()) {
+function setup(onCommand = vi.fn()) {
   const store = new BoardStore();
   const engine = new FakeCanvasEngine();
   const session = new BoardSession(store, engine);
-  render(<Toolbar engine={engine} session={session} onOpenPanel={onOpenPanel} />);
-  return { store, engine, session, onOpenPanel, user: userEvent.setup() };
+  render(<Toolbar engine={engine} session={session} onCommand={onCommand} />);
+  return { store, engine, session, onCommand, user: userEvent.setup() };
 }
 
 test('opens with the pen selected', () => {
@@ -88,7 +88,7 @@ test('More search finds tools by name and keyword', async () => {
   expect(screen.queryByTestId('more-panel')).not.toBeInTheDocument();
 });
 
-test('panel tools call onOpenPanel', async () => {
+test('panel tools call onCommand', async () => {
   registerTool({
     id: 'test-widget',
     label: 'app.name',
@@ -96,10 +96,10 @@ test('panel tools call onOpenPanel', async () => {
     group: 'classroom',
     kind: 'panel',
   });
-  const { onOpenPanel, user } = setup();
+  const { onCommand, user } = setup();
   await user.click(screen.getByRole('button', { name: 'More tools' }));
   await user.click(screen.getByRole('button', { name: 'BoardX' }));
-  expect(onOpenPanel).toHaveBeenCalledWith('test-widget');
+  expect(onCommand).toHaveBeenCalledWith('test-widget');
 });
 
 test('every tool is reachable in 1 tap on the toolbar or 2 taps via More', async () => {

@@ -19,7 +19,8 @@ export interface ToolDef {
   canvasTool?: ToolId;
 }
 
-export type ToolGroup = 'draw' | 'shapes' | 'edit' | 'present' | 'classroom' | 'stem' | 'business';
+export type ToolGroup =
+  'draw' | 'shapes' | 'edit' | 'insert' | 'present' | 'classroom' | 'stem' | 'business';
 
 const tools: ToolDef[] = [];
 
@@ -73,6 +74,14 @@ const builtIn: ToolDef[] = [
     group: 'edit',
     kind: 'action',
     keywords: ['again'],
+  },
+  {
+    id: 'import',
+    label: 'tool.import',
+    icon: 'import',
+    group: 'insert',
+    kind: 'action',
+    keywords: ['pdf', 'image', 'picture', 'photo', 'open', 'file', 'upload', 'insert'],
   },
   {
     id: 'follow-hand',

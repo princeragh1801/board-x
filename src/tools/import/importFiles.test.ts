@@ -1,0 +1,101 @@
+import { fitInto, importFiles, importKind } from './importFiles';
+import { BoardSession } from '../../board/BoardSession';
+import { BoardStore } from '../../storage/BoardStore';
+import { FakeCanvasEngine } from '../../test/FakeCanvasEngine';
+
+const file = (name: string, type: string) => new File(['x'], name, { type });
+
+function setup() {
+  const store = new BoardStore();
+  const engine = new FakeCanvasEngine();
+  const session = new BoardSession(store, engine);
+  const renderPdf = vi.fn(
+    async (_d: ArrayBuffer, o: { onProgress?: (d: number, t: number) => void }) => {
+      const pages = [1, 2, 3].map((n) => ({
+        dataUrl: `data:image/jpeg;base64,${n}`,
+        mimeType: 'image/jpeg',
+        width: 816,
+        height: 1056,
+      }));
+      pages.forEach((_, i) => o.onProgress?.(i + 1, pages.length));
+      return pages;
+    },
+  );
+  const readImage = vi.fn(async () => ({
+    dataUrl: 'data:image/png;base64,AA',
+    mimeType: 'image/png',
+    width: 400,
+    height: 300,
+  }));
+  return { store, engine, session, renderPdf, readImage };
+}
+
+test('recognises file kinds', () => {
+  expect(importKind(file('a.PDF', ''))).toBe('pdf');
+  expect(importKind(file('a', 'application/pdf'))).toBe('pdf');
+  expect(importKind(file('photo.jpg', 'image/jpeg'))).toBe('image');
+  expect(importKind(file('deck.pptx', ''))).toBe('unsupported');
+});
+
+test('each PDF page becomes a new board page with a locked image, opened at the first', async () => {
+  const { store, session, engine, renderPdf, readImage } = setup();
+  const first = session.currentPageId;
+  const progress = vi.fn();
+  const result = await importFiles([file('notes.pdf', 'application/pdf')], {
+    engine,
+    session,
+    renderPdf,
+    readImage,
+    onProgress: progress,
+  });
+  expect(result).toEqual({ pages: 3, images: 0, failed: [], unsupported: [] });
+  const ids = store.pageIds();
+  expect(ids).toHaveLength(4);
+  expect(ids[0]).toBe(first);
+  expect(session.currentPageId).toBe(ids[1]);
+  const scene = store.getPageScene(ids[2]);
+  expect(scene.elements).toEqual([expect.objectContaining({ type: 'image', locked: true })]);
+  expect(Object.keys(scene.files)).toHaveLength(1);
+  expect(progress).toHaveBeenLastCalledWith({ fileName: 'notes.pdf', done: 3, total: 3 });
+
+  // One undo removes the whole import.
+  session.undo();
+  expect(store.pageIds()).toEqual([first]);
+  session.redo();
+  expect(store.pageIds()).toEqual(ids);
+});
+
+test('pictures go on the current page, fitted and not enlarged', async () => {
+  const { store, session, engine, renderPdf, readImage } = setup();
+  await importFiles([file('cat.png', 'image/png')], { engine, session, renderPdf, readImage });
+  expect(store.pageCount()).toBe(1);
+  const [img] = engine.scene.elements;
+  expect(img).toMatchObject({ type: 'image', width: 400, height: 300 });
+});
+
+test('unsupported and broken files are reported, others still import', async () => {
+  const { session, engine, renderPdf, readImage } = setup();
+  readImage.mockRejectedValueOnce(new Error('bad'));
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const result = await importFiles(
+    [file('broken.png', 'image/png'), file('deck.key', ''), file('a.pdf', 'application/pdf')],
+    { engine, session, renderPdf, readImage },
+  );
+  expect(result).toEqual({
+    pages: 3,
+    images: 0,
+    failed: ['broken.png'],
+    unsupported: ['deck.key'],
+  });
+});
+
+test('fitInto centres and fits', () => {
+  expect(
+    fitInto({ width: 200, height: 100 }, { x: 0, y: 0, width: 1000, height: 1000 }, 1),
+  ).toEqual({
+    x: 0,
+    y: 250,
+    width: 1000,
+    height: 500,
+  });
+});

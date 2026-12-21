@@ -226,6 +226,34 @@ export class ExcalidrawEngine implements CanvasEngine {
     this.appendElements([{ ...el, status: 'saved' } as ExcalidrawElement]);
   }
 
+  createImageScene(images: readonly (ImageInsert & { rect: Rect })[]): BoardScene {
+    const files: Record<string, BinaryFileData> = {};
+    const skeletons = images.map((image) => {
+      const id = newFileId() as BinaryFileData['id'];
+      files[id] = {
+        id,
+        dataURL: image.dataUrl as BinaryFileData['dataURL'],
+        mimeType: image.mimeType as BinaryFileData['mimeType'],
+        created: Date.now(),
+      };
+      return {
+        type: 'image' as const,
+        fileId: id,
+        x: image.rect.x,
+        y: image.rect.y,
+        width: image.rect.width,
+        height: image.rect.height,
+        locked: image.locked ?? false,
+      };
+    });
+    const elements = convertToExcalidrawElements(skeletons).map((el, i) => ({
+      ...el,
+      status: 'saved',
+      index: `a${i}`,
+    }));
+    return { elements: elements as unknown as BoardScene['elements'], files };
+  }
+
   addText(text: TextInsert): void {
     const els = convertToExcalidrawElements([
       {

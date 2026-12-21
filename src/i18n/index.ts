@@ -16,6 +16,19 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
   );
 }
 
+/** Keys that have `.one` / `.other` (etc.) plural forms, given without the suffix. */
+type PluralBase<K> = K extends `${infer B}.other` ? B : never;
+export type PluralKey = PluralBase<MessageKey>;
+
+/** Translate with the plural form that fits `n` in the current language (`{n}` is filled in). */
+export function tp(key: PluralKey, n: number, vars?: Record<string, string | number>): string {
+  const category = new Intl.PluralRules(language).select(n);
+  const dict = dictionaries[language] ?? {};
+  const full = `${key}.${category}` as MessageKey;
+  const chosen = (full in dict || full in en ? full : `${key}.other`) as MessageKey;
+  return t(chosen, { n, ...vars });
+}
+
 export function getLanguage(): string {
   return language;
 }

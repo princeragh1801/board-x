@@ -284,7 +284,7 @@ Repeat these steps:
 - [x] **T07 Undo and recovery.** Depends on: T04
   - Build: undo/redo across pages; recover deleted pages.
   - Done when: 100 undo steps work and a deleted page can be restored.
-- [ ] **T08 Import PDF and images.** Depends on: T04
+- [x] **T08 Import PDF and images.** Depends on: T04
   - Build: drag-drop or pick files; each PDF page becomes a board page.
   - Done when: a 30-page PDF imports in under 10 seconds.
 - [ ] **T09 Import PowerPoint.** Depends on: T08

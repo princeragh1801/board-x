@@ -170,6 +170,30 @@ export class BoardSession {
     return id;
   }
 
+  /**
+   * Insert new pages with content after the current page (e.g. an imported PDF) and open the first.
+   * Undo removes them all in one step.
+   */
+  insertPages(scenes: readonly BoardScene[]): string[] {
+    if (!scenes.length) return [];
+    this.flush();
+    const from = this.pageId;
+    const at = this.state.currentIndex + 1;
+    const ids = this.store.insertPages(at, scenes);
+    this.goToPage(ids[0]);
+    this.pushPageOp(
+      () => {
+        ids.forEach((id) => this.store.purgePage(id));
+        return from;
+      },
+      () => {
+        this.store.insertPages(at, scenes, ids);
+        return ids[0];
+      },
+    );
+    return ids;
+  }
+
   /** Copy a page (inserted after it) and open the copy. Undoable. */
   duplicatePage(pageId: string = this.pageId): string {
     this.flush();

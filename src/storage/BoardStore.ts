@@ -101,6 +101,20 @@ export class BoardStore {
     return id;
   }
 
+  /** Insert several pages with content at `index`, in one change. Returns their ids. */
+  insertPages(index: number, scenes: readonly BoardScene[], ids?: readonly string[]): string[] {
+    const out: string[] = [];
+    this.doc.transact(() => {
+      let at = Math.max(0, Math.min(index, this.pageOrder.length));
+      scenes.forEach((scene, i) => {
+        const id = this.insertNewPage(at++, ids?.[i]);
+        this.setPageScene(id, scene);
+        out.push(id);
+      });
+    }, LOCAL_ORIGIN);
+    return out;
+  }
+
   /** Copy a page and insert the copy right after it. */
   duplicatePage(pageId: string): string {
     const index = this.pageIndex(pageId);

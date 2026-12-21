@@ -41,8 +41,8 @@ interface Props {
   session: BoardSession;
   /** Tool ids shown directly on the toolbar ('shapes' is the shapes group). */
   tools?: readonly string[];
-  /** Called for tools of kind 'panel' (widgets such as the timer). */
-  onOpenPanel?: (toolId: string) => void;
+  /** Called for tools the toolbar doesn't handle itself (widgets, import…). */
+  onCommand?: (toolId: string) => void;
 }
 
 /**
@@ -50,7 +50,7 @@ interface Props {
  * working, at the hand's height, so everything is in reach on a tall panel. It can be dragged by
  * its handle (which pins it until "Toolbar follows my hand" is chosen in More).
  */
-export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onOpenPanel }: Props) {
+export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }: Props) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [tool, setTool] = useState<ToolId>(engine.getTool());
@@ -114,7 +114,7 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onOpenPanel 
     } else if (def.id === 'undo') session.undo();
     else if (def.id === 'redo') session.redo();
     else if (def.id === 'follow-hand') setFollow(true);
-    else if (def.kind === 'panel') onOpenPanel?.(def.id);
+    else onCommand?.(def.id);
   };
 
   const pressTool = (def: ToolDef) => {

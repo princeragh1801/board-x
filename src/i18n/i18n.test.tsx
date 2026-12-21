@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { registerDictionary, setLanguage, t, useT } from '.';
+import { registerDictionary, setLanguage, t, tp, useT } from '.';
 
 afterEach(() => setLanguage('en'));
 
@@ -25,4 +25,9 @@ test('useT re-renders on language change', () => {
   expect(screen.getByText('Add page')).toBeInTheDocument();
   act(() => setLanguage('yy'));
   expect(screen.getByText('YY add')).toBeInTheDocument();
+});
+
+test('tp picks the plural form', () => {
+  expect(tp('import.pages', 1)).toBe('Added 1 page');
+  expect(tp('import.pages', 30)).toBe('Added 30 pages');
 });
