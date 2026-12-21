@@ -35,6 +35,8 @@ import { getPwaState, promptInstall } from '../pwa/pwaState';
 import { useLiveRoom } from '../sync/useLiveRoom';
 import { formatCode } from '../sync/room';
 import { GuestDialog, JoinDialog, LiveBadge, ShareDialog } from './LiveBoard';
+import { useRemoteHost } from '../remote/useRemoteHost';
+import { RemoteDialog } from './RemoteDialog';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -56,6 +58,9 @@ export function App() {
   useUndoShortcuts(session);
   const gestures = useGestures(engine, session);
   const fileImport = useFileImport(engine, session);
+  const remote = useRemoteHost(engine, session, fileImport.importFiles);
+  const [remoteDialog, setRemoteDialog] = useState(false);
+  const closeRemoteDialog = useCallback(() => setRemoteDialog(false), []);
 
   const settings = useSettings();
   const [modeDialog, setModeDialog] = useState(false);
@@ -183,6 +188,10 @@ export function App() {
     else if (id === 'ink-latency') setLatencyPanel((v) => !v);
     else if (id === 'share') openLive();
     else if (id === 'join') setLiveDialog('join');
+    else if (id === 'remote') {
+      remote.pair();
+      setRemoteDialog(true);
+    }
   };
 
   useEffect(() => {
@@ -343,6 +352,18 @@ export function App() {
           sync={sync}
           onLeave={() => stopLive('sync.left')}
           onClose={closeLiveDialog}
+        />
+      )}
+      {remoteDialog && remote.pairing && (
+        <RemoteDialog
+          pairing={remote.pairing}
+          sync={remote.sync}
+          onRenew={remote.renew}
+          onTurnOff={() => {
+            remote.unpair();
+            setRemoteDialog(false);
+          }}
+          onClose={closeRemoteDialog}
         />
       )}
       {liveDialog === 'join' && (

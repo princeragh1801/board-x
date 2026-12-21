@@ -163,3 +163,22 @@ test('axe: live board sharing, the corner badge and joining have no violations',
   await expect(page.getByRole('alert')).toBeVisible();
   await expectNoAxeViolations(page, 'join dialog');
 });
+
+test('axe: the phone remote pairing dialog and the phone screen have no violations', async ({
+  page,
+  browser,
+}) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('remote');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Phone remote' }).click();
+  await expectNoAxeViolations(page, 'remote dialog');
+  const link = (await page.getByTestId('remote-link').textContent())!;
+
+  const phone = await (
+    await browser.newContext({ viewport: { width: 412, height: 915 } })
+  ).newPage();
+  await phone.goto(link);
+  await expect(phone.getByTestId('remote-page')).toBeVisible();
+  await expectNoAxeViolations(phone, 'phone remote');
+});

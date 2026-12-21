@@ -926,3 +926,94 @@ met.
 - Two people changing the same shape at the same moment: the last change wins for that shape.
 - A guest's copy of a room board stays on their device after leaving (it opens offline if they
   re-join). Add a "Remove saved copy" option.
+
+## T20 Phone remote
+
+**Plan.**
+- The remote must not go through the students' live room: notes are private, and students must
+  not be able to control the board. So the remote uses its own small Yjs document and a secret
+  room (`R-<12-character key>`), shared only by the board and the teacher's phone. Students' room
+  codes are 6 characters, so the two can't collide.
+- The board publishes the page list, the page on screen and small previews. The phone asks for a
+  page, writes notes per page, and drops photos into an inbox. The board places each photo on the
+  page on screen and empties the inbox.
+- Pairing: More → "Phone remote" shows a QR code with the secret link. The pairing is remembered
+  on the board. "New code" disconnects old phones; "Turn off" ends it.
+- The phone gets a separate, light screen (`?remote=KEY` renders `RemoteApp`, with no canvas).
+
+**Built.**
+- `src/remote/RemoteChannel.ts`: the private document.
+  - `board` (pages, current), `thumbs` (page → {version, png bytes}), `notes` (page → text),
+    `control.request` ({page, at}), `inbox` (photos as bytes).
+  - A page request is read once, and ignored if older than 30 s (for example sent while the board
+    was off).
+  - Previews of deleted pages are dropped.
+- `src/remote/RemoteHost.ts` (board side):
+  - Publishes on every session change and follows page requests.
+  - Places photos through the normal import path (`useFileImport().importFiles`), so they show
+    "Added 1 picture". Photos sent while the board was off are placed when it connects.
+  - Previews are 360 px PNGs, made only while a phone is connected, 800 ms after the last
+    change, the page on screen first, and only for pages whose version changed. Blank pages get
+    no render.
+- `src/remote/useRemoteHost.ts`:
+  - Pairing state (localStorage `boardx.remote`).
+  - The private document is stored on the board in IndexedDB `boardx-private`, so notes survive
+    re-pairing.
+  - Its `SyncConnection` and the `RemoteHost` follow the current session.
+- `src/remote/pairing.ts`: keys, `remoteRoom`, `remoteLink`/`parseRemoteLink` (`ws:`/`wss:` only),
+  `loadPairing`/`savePairing`.
+- `src/remote/photo.ts`: shrinks photos to at most 1600 px JPEG before sending (phone photos are
+  4–12 MB). It falls back to the original file if the image can't be decoded.
+- `src/remote/RemoteApp.tsx` (phone):
+  - Shows whether the board is connected and "Page n of N" with a preview.
+  - Big Previous/Next buttons (72 px) and page chips with previews.
+  - A private notes box for the page on screen, saved after a 300 ms pause and kept on the phone
+    too (IndexedDB), so it works with no signal.
+  - "Send a photo to the board" opens the camera or gallery. Status: sending / sent / will
+    appear when the board connects.
+- `src/ui/RemoteDialog.tsx`: QR, phone-connected status, a "keep this code private" warning,
+  New code, Turn off. Registry tool `remote` (icon `phone`).
+- `main.tsx` renders `RemoteApp` for `?remote=` links.
+- New strings in all 5 languages.
+
+**Check.** Done when "works on a phone browser": met.
+- `e2e/remote.spec.ts`: the board in desktop Chrome, the phone as a Pixel 7 (touch, mobile
+  viewport).
+  1. Pairing via the link; both sides show connected.
+  2. The phone shows "Page 3 of 3". Previous and the page-1 chip change the board's page, and
+     the page-1 preview image shows.
+  3. Next page on the board moves the phone along.
+  4. A note survives a phone reload, and the next page has an empty note.
+  5. A photo sent from the phone becomes an image on the page shown on the board.
+- `src/remote/remote.test.ts`:
+  - Pairing keys and links round-trip.
+  - The page request is read once; stale requests are ignored.
+  - Notes are per page.
+  - The photo inbox empties once taken.
+  - Previews of deleted pages are dropped.
+  - The host follows the phone and the phone follows the board.
+  - Photos sent before the board connected are placed.
+  - Previews are made only while the phone is connected and only for changed pages.
+- Axe: the pairing dialog and the phone screen have no violations.
+- Remote and live specs passed 3× repeated.
+- Lint, typecheck and Prettier are clean; 262 unit tests and 55 e2e tests pass.
+
+**Manual test.**
+1. Run `npm run server` and `npm run dev -- --host`, and open the board via its LAN address.
+2. More → "Phone remote" → scan the QR with the teacher's phone. The phone shows "Board
+   connected" and the current page.
+3. Tap Next and Previous: the panel turns pages.
+4. Type a note, then lock and unlock the phone: the note is still there. It doesn't appear on
+   the panel or on students' devices.
+5. Tap "Send a photo to the board", take a photo of a textbook page: it appears on the panel's
+   current page within a few seconds.
+6. On the panel tap "New code": the phone loses control.
+
+**Follow-ups.**
+- Load the board app lazily so the phone downloads only the remote screen. It currently loads
+  the whole bundle once, then works from cache.
+- Show the private notes on the panel too, in presenter-only view, behind a toggle.
+- More remote actions: laser pointer from the phone, start the timer, pick a name, black-out the
+  screen.
+- Anyone who gets the remote link controls the board until "New code". Consider a confirm-on-board
+  step the first time a new phone connects.

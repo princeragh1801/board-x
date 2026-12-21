@@ -234,6 +234,14 @@ const builtIn: ToolDef[] = [
     keywords: ['join', 'code', 'qr', 'live', 'connect', 'room', 'collaborate'],
   },
   {
+    id: 'remote',
+    label: 'tool.remote',
+    icon: 'phone',
+    group: 'present',
+    kind: 'panel',
+    keywords: ['remote', 'phone', 'mobile', 'notes', 'photo', 'camera', 'control', 'clicker'],
+  },
+  {
     id: 'install',
     label: 'tool.install',
     icon: 'install',

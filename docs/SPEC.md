@@ -323,7 +323,7 @@ Repeat these steps:
 - [x] **T19 Realtime sync and QR join.** Depends on: T03
   - Build: Node server with y-websocket; rooms; students join by QR code or short code.
   - Done when: two browsers edit the same board live and reconnect after going offline.
-- [ ] **T20 Phone remote.** Depends on: T19
+- [x] **T20 Phone remote.** Depends on: T19
   - Build: teacher’s phone changes pages, shows private notes and pushes photos to the board.
   - Done when: works on a phone browser.
 - [ ] **T21 Quizzes and polls.** Depends on: T19
