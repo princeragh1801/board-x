@@ -1,0 +1,13 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  font-family: system-ui, sans-serif;
+}
+.board-root {
+  position: fixed;
+  inset: 0;
+}
