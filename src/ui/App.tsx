@@ -32,6 +32,9 @@ import { AppStatus } from './AppStatus';
 import { WetInkLayer } from './WetInkLayer';
 import { InkLatencyPanel } from '../tools/latency/InkLatencyPanel';
 import { getPwaState, promptInstall } from '../pwa/pwaState';
+import { useLiveRoom } from '../sync/useLiveRoom';
+import { formatCode } from '../sync/room';
+import { GuestDialog, JoinDialog, LiveBadge, ShareDialog } from './LiveBoard';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -45,7 +48,10 @@ declare global {
 
 export function App() {
   const [engine, setEngine] = useState<CanvasEngine | null>(null);
-  const session = useBoardSession(engine);
+  const { live, share, join, leave } = useLiveRoom();
+  const { session, sync, joining } = useBoardSession(engine, live);
+  const [liveDialog, setLiveDialog] = useState<'share' | 'join' | 'guest' | null>(null);
+  const closeLiveDialog = useCallback(() => setLiveDialog(null), []);
   const handleReady = useCallback((e: CanvasEngine) => setEngine(e), []);
   useUndoShortcuts(session);
   const gestures = useGestures(engine, session);
@@ -114,6 +120,20 @@ export function App() {
 
   const [latencyPanel, setLatencyPanel] = useState(false);
 
+  // Live board: share this board with a QR code / code, or join someone else's.
+  const openLive = () => {
+    if (live?.role === 'guest') setLiveDialog('guest');
+    else {
+      share();
+      setLiveDialog('share');
+    }
+  };
+  const stopLive = (notice: MessageKey) => {
+    leave();
+    setLiveDialog(null);
+    setNotice(notice);
+  };
+
   const [languageDialog, setLanguageDialog] = useState(false);
   const closeLanguageDialog = useCallback(() => setLanguageDialog(false), []);
   const chooseLanguage = (language: string) => {
@@ -161,6 +181,8 @@ export function App() {
     else if (id === 'read-aloud') readAloud();
     else if (id === 'install') void install();
     else if (id === 'ink-latency') setLatencyPanel((v) => !v);
+    else if (id === 'share') openLive();
+    else if (id === 'join') setLiveDialog('join');
   };
 
   useEffect(() => {
@@ -291,7 +313,48 @@ export function App() {
           onClose={closeLanguageDialog}
         />
       )}
-      {session && engine && !settings.onboarded && (
+      {live && (
+        <LiveBadge
+          room={live}
+          sync={sync}
+          onOpen={() => setLiveDialog(live.role === 'host' ? 'share' : 'guest')}
+        />
+      )}
+      {joining && live && (
+        <div className="bx-import bx-panel" role="status" data-testid="joining">
+          <strong>{t('sync.joining', { code: formatCode(live.code) })}</strong>
+          <button className="bx-btn bx-btn--text" onClick={() => stopLive('sync.left')}>
+            {t('sync.leave')}
+          </button>
+        </div>
+      )}
+      {liveDialog === 'share' && live?.role === 'host' && (
+        <ShareDialog
+          room={live}
+          sync={sync}
+          onStop={() => stopLive('sync.stopped')}
+          onClose={closeLiveDialog}
+          onCopied={() => setNotice('sync.linkCopied')}
+        />
+      )}
+      {liveDialog === 'guest' && live?.role === 'guest' && (
+        <GuestDialog
+          room={live}
+          sync={sync}
+          onLeave={() => stopLive('sync.left')}
+          onClose={closeLiveDialog}
+        />
+      )}
+      {liveDialog === 'join' && (
+        <JoinDialog
+          onJoin={(code) => {
+            join(code);
+            setLiveDialog(null);
+          }}
+          onClose={closeLiveDialog}
+        />
+      )}
+      {session && engine && !settings.onboarded && live?.role !== 'guest' && (
         <Onboarding
           engine={engine}
           session={session}

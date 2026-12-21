@@ -6,6 +6,12 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5199' },
   webServer: [
     {
+      // Realtime sync server for the live board tests (the app's default address).
+      command: 'node server/index.ts',
+      url: 'http://localhost:1234/health',
+      reuseExistingServer: true,
+    },
+    {
       command: 'npm run dev -- --port 5199 --strictPort',
       url: 'http://localhost:5199',
       reuseExistingServer: true,

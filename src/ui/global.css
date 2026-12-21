@@ -1210,3 +1210,116 @@ body,
   z-index: 4;
   pointer-events: none;
 }
+
+/* Live board (sharing and joining) ------------------------------------------------ */
+.bx-live-badge {
+  position: fixed;
+  z-index: 40;
+  top: 12px;
+  right: 12px;
+  min-height: var(--bx-target);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  color: var(--bx-text);
+  cursor: pointer;
+}
+.bx-live-badge__code {
+  letter-spacing: 0.06em;
+}
+.bx-live-badge__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bx-live-badge__count svg {
+  width: 20px;
+  height: 20px;
+}
+.bx-live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--bx-muted);
+}
+.is-live .bx-live-dot,
+.bx-live-status.is-live .bx-live-dot {
+  background: var(--bx-success);
+}
+.is-offline .bx-live-dot {
+  background: var(--bx-danger);
+}
+.bx-live-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+}
+.bx-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.bx-qr {
+  width: min(300px, 100%);
+  height: auto;
+  border-radius: 8px;
+  border: 2px solid var(--bx-panel-border);
+}
+.bx-share__info {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bx-share__label {
+  margin: 0;
+  color: var(--bx-muted);
+}
+.bx-share__code {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 64px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.bx-share__help {
+  margin: 0;
+  color: var(--bx-muted);
+}
+.bx-share__link {
+  margin: 0;
+  font-size: 14px;
+  word-break: break-all;
+  user-select: all;
+}
+.bx-share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bx-btn--danger {
+  color: var(--bx-danger);
+}
+.bx-join {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bx-join__input {
+  font-size: 28px !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.bx-join__error {
+  margin: 0;
+  color: var(--bx-danger);
+  font-weight: 700;
+}

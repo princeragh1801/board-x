@@ -815,3 +815,114 @@ Also, release builds need signing: an Android keystore, and a Windows code-signi
 - Native save and share dialogs for exports on Android, and a native file dialog on Windows.
 - Immersive full-screen on Android panels (hide the status and navigation bars).
 - Make offline WebView2 install (`offlineInstaller`) an option for schools without internet.
+
+## T19 Realtime sync and QR join
+
+**Plan.**
+- Server (`server/`): a small y-websocket-compatible Node server, one Yjs document per room. It
+  relays updates and presence ("awareness"), keeps empty rooms for 10 minutes, has a health check,
+  and limits room size and message size. Written on `y-protocols` + `ws` because
+  `@y/websocket-server` needs the Yjs 14 pre-release, while the app uses Yjs 13.
+- Client (`src/sync/`):
+  - Join codes: 6 characters without look-alikes.
+  - Join links (`?join=CODE`) and the QR code.
+  - `SyncConnection` (y-websocket provider) with status `connecting` / `live` / `offline` and a
+    count of other devices.
+  - `useLiveRoom` for share, join and leave, remembered across reloads.
+- Board: a host shares their own board. A guest gets a separate copy stored on the device
+  (`boardx-room-CODE`). The guest waits for the room's board before showing it, so it never adds
+  a stray blank page to everyone's board.
+- Co-editing fix in `BoardSession`: save and undo now write only this user's changes, so ink
+  from others is never lost.
+- UI: "Share board live" and "Join a board" in More; a share dialog with QR, big code, status and
+  stop; a join dialog; a corner badge while live; a guest dialog with Leave.
+
+**Built.**
+- `server/syncServer.ts`:
+  - `createSyncServer({port, emptyRoomTtl, maxClientsPerRoom, maxRooms, maxPayload, pingInterval})`.
+  - Room = path (`/K7P4QX` or `/sync/K7P4QX`, capitalised). Anything else gets 404; a full room
+    gets 503.
+  - Ping/pong closes dead connections. A malformed message closes only that connection.
+  - `GET /health`.
+  - `server/index.ts` starts it with `npm run server` (Node runs the TypeScript directly;
+    `PORT`/`HOST` env).
+- `src/storage/BoardStore.ts` `applySceneChanges(page, from, to)` writes only the difference
+  between two versions of a page. A file is deleted only if no remaining element uses it.
+- `src/board/BoardSession.ts`:
+  - Keeps a `base` (the page as last in step with the store).
+  - `flush` writes `base → pending`. Undo and redo apply only that step's own changes.
+  - Changes from other devices that arrive during an edit are merged into the store at once.
+    They show on the canvas when the stroke ends, so they never disturb a line being drawn.
+- `src/board/useBoardSession.ts`:
+  - `useBoardSession(engine, live)` returns `{session, sync, joining}`.
+  - The canvas is cleared when a session closes, so a new board doesn't adopt the old board's
+    ink as "drawn before loading".
+- `src/sync/room.ts`:
+  - Codes: `generateCode`, `normalizeCode`, `formatCode`.
+  - `defaultSyncServer()`: `VITE_SYNC_URL`, else `ws(s)://<same host>:1234`.
+  - `joinLink` / `parseJoinLink`: only `ws:`/`wss:` server overrides are accepted.
+  - `loadLiveRoom` / `saveLiveRoom` (localStorage `boardx.live`), `roomBoardId`.
+- `src/sync/SyncConnection.ts`:
+  - Disconnects at once on the browser's `offline` event and reconnects on `online`. Otherwise
+    a dead socket looks open for up to 30 s.
+  - Back-off is capped at 4 s.
+- `src/sync/useLiveRoom.ts`: a join link wins and is then removed from the address bar.
+- `src/ui/LiveBoard.tsx`: `QrCode` (SVG from `qrcode-generator`, with a quiet zone),
+  `ShareDialog`, `GuestDialog`, `JoinDialog`, `LiveBadge`.
+- New strings in all 5 languages.
+- Guests skip the first-launch guide.
+- Playwright starts the sync server on :1234 for the e2e tests.
+
+**Check.** Done when "two browsers edit the same board live and reconnect after going offline":
+met.
+- `e2e/live.spec.ts`:
+  1. The teacher shares. The student types the code in lower case and joins: the existing
+     stroke arrives, and the teacher sees "1 other device".
+  2. Strokes go both ways live.
+  3. The student goes offline (badge "Reconnecting…"); both draw; after reconnecting, both have
+     all 5 strokes.
+  4. Leave returns the student to their own empty board.
+  5. A join link joins straight away, adds no stray page, is removed from the URL, and the guide
+     is skipped.
+- `server/sync.test.ts` (Node, real WebSockets):
+  - The join handshake, live edits and the others count.
+  - Offline edits merge on reconnect.
+  - Both devices recover by themselves after a server restart.
+  - Rooms are separate; empty rooms are cleared; health check; room paths.
+- `src/board/coEditing.test.ts` (two linked documents):
+  - Strokes show on both.
+  - A stroke arriving mid-stroke is kept and shown at pen-up.
+  - Undo takes back only your own change.
+  - Erasing removes just that stroke.
+  - Pages sync.
+  - Two of these tests fail on the old `BoardSession`.
+- `BoardStore.test.ts`: `applySceneChanges` keeps others' elements and shared files.
+- `room.test.ts`, `LiveBoard.test.tsx` (code display, QR, status text, stop, join validation,
+  badge states).
+- Axe: share dialog, badge and join dialog with its error have no violations.
+- Live, undo, storage, gestures and pages specs passed 3× repeated.
+- Lint, typecheck and Prettier are clean; 252 unit tests and 53 e2e tests pass.
+
+**Manual test.**
+1. On the panel's network, run `npm run server` and `npm run dev -- --host`.
+2. Open the board on the panel using its LAN address (not localhost, which phones can't reach).
+   More → "Share board live".
+3. Scan the QR with a phone: the board opens with a "Live" badge.
+4. Write on the phone: the ink shows on the panel, and the other way round.
+5. Turn the phone's Wi-Fi off: the badge says "Reconnecting…". Draw on both. Turn Wi-Fi on:
+   both boards get everything.
+6. On a laptop, More → "Join a board" → type the code.
+7. Phone: badge → "Leave board" goes back to the phone's own board.
+
+**Follow-ups.**
+- Hosting: run the sync server behind TLS (`wss://`) at a stable address and build the app with
+  `VITE_SYNC_URL`. In-memory rooms are fine for v1; add LevelDB/Redis persistence if the server
+  should keep boards after everyone leaves.
+- Teacher controls: view-only students, "follow my page" (send the teacher's page through
+  awareness), remove a device, lock the board. T20 (phone remote) and T21 (quizzes) build on
+  this connection.
+- Codes give about 887 million combinations and rooms close when empty. For public hosting add
+  rate limiting on joins and an optional host token for host-only actions.
+- Two people changing the same shape at the same moment: the last change wins for that shape.
+- A guest's copy of a room board stays on their device after leaving (it opens offline if they
+  re-join). Add a "Remove saved copy" option.

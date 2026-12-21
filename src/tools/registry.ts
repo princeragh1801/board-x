@@ -218,6 +218,22 @@ const builtIn: ToolDef[] = [
     keywords: ['png', 'image', 'picture', 'photo', 'export', 'screenshot', 'share'],
   },
   {
+    id: 'share',
+    label: 'tool.share',
+    icon: 'qr',
+    group: 'present',
+    kind: 'panel',
+    keywords: ['share', 'live', 'qr', 'code', 'students', 'join', 'collaborate', 'sync', 'room'],
+  },
+  {
+    id: 'join',
+    label: 'tool.join',
+    icon: 'join',
+    group: 'present',
+    kind: 'panel',
+    keywords: ['join', 'code', 'qr', 'live', 'connect', 'room', 'collaborate'],
+  },
+  {
     id: 'install',
     label: 'tool.install',
     icon: 'install',

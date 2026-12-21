@@ -256,6 +256,44 @@ export class BoardStore {
     }, origin);
   }
 
+  /**
+   * Apply only what changed between two versions of a page (`from` → `to`) on top of what is
+   * stored now. Unlike `setPageScene`, elements that are in the store but in neither scene (for
+   * example strokes another device added meanwhile) are left alone, so live co-editing never loses
+   * someone else's ink.
+   */
+  applySceneChanges(
+    pageId: string,
+    from: BoardScene,
+    to: BoardScene,
+    origin: unknown = LOCAL_ORIGIN,
+  ): void {
+    const page = this.getPage(pageId);
+    if (!page) throw new Error(`Unknown page ${pageId}`);
+    const elements = this.elementsMap(page);
+    const files = this.filesMap(page);
+    const before = new Map(from.elements.map((el) => [el.id, el]));
+    this.doc.transact(() => {
+      const kept = new Set<string>();
+      for (const el of to.elements) {
+        kept.add(el.id);
+        const prev = before.get(el.id);
+        const changed = !prev || prev.version !== el.version || el.version === undefined;
+        if (changed) elements.set(el.id, JSON.parse(JSON.stringify(el)) as SceneElement);
+      }
+      for (const id of before.keys()) if (!kept.has(id)) elements.delete(id);
+
+      for (const [id, file] of Object.entries(to.files)) if (!files.has(id)) files.set(id, file);
+      const dropped = Object.keys(from.files).filter((id) => !(id in to.files));
+      if (dropped.length) {
+        // An image another device placed may share the same file: keep files still in use.
+        const used = new Set<unknown>();
+        for (const el of elements.values()) used.add(el.fileId);
+        for (const id of dropped) if (!used.has(id)) files.delete(id);
+      }
+    }, origin);
+  }
+
   /** A cheap value that changes whenever the page's elements change (for thumbnail caching). */
   pageVersion(pageId: string): string {
     const page = this.getPage(pageId);

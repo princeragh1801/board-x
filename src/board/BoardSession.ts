@@ -35,6 +35,12 @@ export class BoardSession {
   private state: PageState;
   readonly history = new History();
   private collapseNext = false;
+  /** The page as the canvas last had it in step with the store; local edits are diffed against it */
+  private base: BoardScene = { elements: [], files: {} };
+  /** Another device changed the page while a local edit was pending */
+  private remoteWaiting = false;
+  /** A stroke or drag is under way (the last canvas report was not settled) */
+  private drawing = false;
 
   constructor(
     readonly store: BoardStore,
@@ -46,6 +52,7 @@ export class BoardSession {
     store.purgeDeletedBefore(Date.now() - DELETED_PAGE_RETENTION_MS);
     this.state = this.computeState();
     this.unsubEngine = engine.onSceneChange((scene, info) => {
+      this.drawing = !info.settled;
       this.scheduleSave(scene);
       // A finished stroke/drag is one undo step: commit it now rather than after the save delay.
       if (info.settled) this.flush();
@@ -116,10 +123,22 @@ export class BoardSession {
   private openPage(pageId: string): void {
     this.unsubPage();
     this.pageId = pageId;
-    this.engine.loadScene(this.store.getPageScene(pageId));
+    this.remoteWaiting = false;
+    this.loadFromStore();
+    // Changes from elsewhere (another device, or storage loading late) are shown straight away,
+    // unless the user is in the middle of an edit: then they're merged in when it's saved.
     this.unsubPage = this.store.observePage(pageId, () => {
-      if (!this.pending) this.engine.loadScene(this.store.getPageScene(this.pageId));
+      if (this.pending) this.remoteWaiting = true;
+      else this.loadFromStore();
     });
+  }
+
+  /** Show the stored page on the canvas and make it the base for the next local edit. */
+  private loadFromStore(): void {
+    const scene = this.store.getPageScene(this.pageId);
+    this.remoteWaiting = false;
+    this.base = scene;
+    this.engine.loadScene(scene);
   }
 
   /** Switch to another page, saving the current one first. */
@@ -340,9 +359,11 @@ export class BoardSession {
     }
     if (!this.store.getPage(entry.pageId)) return;
     if (this.store.hasPage(entry.pageId)) this.goToPage(entry.pageId);
-    const scene = direction === 'undo' ? entry.before : entry.after;
-    this.store.setPageScene(entry.pageId, scene);
-    if (entry.pageId === this.pageId) this.engine.loadScene(scene);
+    // Reverse only this step's own changes, so edits made since on other devices survive.
+    const [from, to] =
+      direction === 'undo' ? [entry.after, entry.before] : [entry.before, entry.after];
+    this.store.applySceneChanges(entry.pageId, from, to);
+    if (entry.pageId === this.pageId) this.loadFromStore();
   }
 
   /** Write any pending change now (e.g. before switching pages or when the tab is hidden). */
@@ -353,7 +374,7 @@ export class BoardSession {
     const scene = this.pending;
     this.pending = null;
     if (!this.store.getPage(this.pageId)) return;
-    const before = this.store.getPageScene(this.pageId);
+    const before = this.base;
     if (!sameScene(before, scene)) {
       this.history.push(
         { kind: 'scene', pageId: this.pageId, before, after: scene },
@@ -361,7 +382,12 @@ export class BoardSession {
       );
       this.collapseNext = false;
     }
-    this.store.setPageScene(this.pageId, scene);
+    // Write only what this user changed, on top of whatever the store has now.
+    this.store.applySceneChanges(this.pageId, before, scene);
+    this.base = scene;
+    // Bring in changes from other devices that arrived during the edit (not mid-stroke: that
+    // would disturb the line being drawn; they come in when the stroke ends).
+    if (this.remoteWaiting && !this.drawing) this.loadFromStore();
     this.emit();
   }
 

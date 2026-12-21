@@ -37,7 +37,8 @@ One app, three modes. Each mode shows at most 8 default tools; everything else i
 
 - `npm run dev` — dev server · `npm run build` — production build
 - `npm test` — unit tests · `npm run test:e2e` — Playwright · `npm run lint` · `npm run typecheck`
-- `npm run format` — Prettier
+- `npm run format` — Prettier · `npm run server` — realtime sync server (ws://localhost:1234)
+- `npm run android:build` — debug APK (Capacitor) · `npm run windows:build` — Windows installers (Tauri, on Windows)
 
 ## Rules
 

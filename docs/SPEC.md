@@ -320,7 +320,7 @@ Repeat these steps:
 
 ### Task backlog: v1
 
-- [ ] **T19 Realtime sync and QR join.** Depends on: T03
+- [x] **T19 Realtime sync and QR join.** Depends on: T03
   - Build: Node server with y-websocket; rooms; students join by QR code or short code.
   - Done when: two browsers edit the same board live and reconnect after going offline.
 - [ ] **T20 Phone remote.** Depends on: T19

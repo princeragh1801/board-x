@@ -142,3 +142,24 @@ test('read aloud speaks the selected text in the UI language', async ({ page }) 
   );
   expect(spoken).toEqual([{ text: 'Plants make food from sunlight', lang: 'en-IN' }]);
 });
+
+test('axe: live board sharing, the corner badge and joining have no violations', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('share');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Share board live' }).click();
+  await expect(page.getByTestId('live-status')).toHaveText(/Waiting for others/);
+  await expectNoAxeViolations(page, 'share dialog');
+  await page.keyboard.press('Escape');
+  await expectNoAxeViolations(page, 'live badge');
+  await page.getByTestId('live-badge').click();
+  await page.getByRole('button', { name: 'Stop sharing' }).click();
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('join');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Join a board' }).click();
+  await page.getByRole('button', { name: 'Join', exact: true }).click(); // empty: shows the hint
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expectNoAxeViolations(page, 'join dialog');
+});

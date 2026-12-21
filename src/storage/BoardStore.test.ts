@@ -153,3 +153,39 @@ describe('pages', () => {
     expect(content).toHaveBeenLastCalledWith(new Set([a]));
   });
 });
+
+test('applySceneChanges writes only what changed and leaves other edits alone', () => {
+  const store = new BoardStore();
+  const page = store.ensureFirstPage();
+  const img = { id: 'img', version: 1, fileId: 'f1' };
+  store.setPageScene(page, {
+    elements: [{ id: 'a', version: 1 }, img],
+    files: { f1: { id: 'f1' } },
+  });
+  const from = store.getPageScene(page);
+  // Meanwhile another device adds a stroke and a second image using the same file
+  store.setPageScene(
+    page,
+    {
+      elements: [
+        ...from.elements,
+        { id: 'b', version: 1 },
+        { id: 'img2', version: 1, fileId: 'f1' },
+      ],
+      files: from.files,
+    },
+    'remote',
+  );
+  // This device moves `a` and deletes its image
+  store.applySceneChanges(page, from, { elements: [{ id: 'a', version: 2 }], files: {} });
+  const now = store.getPageScene(page);
+  expect(now.elements.map((e) => [e.id, e.version])).toEqual(
+    expect.arrayContaining([
+      ['a', 2],
+      ['b', 1],
+      ['img2', 1],
+    ]),
+  );
+  expect(now.elements.map((e) => e.id)).not.toContain('img');
+  expect(now.files).toHaveProperty('f1'); // still used by the other image
+});
