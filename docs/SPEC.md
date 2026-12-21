@@ -272,7 +272,7 @@ Repeat these steps:
 - [x] **T03 Local-first storage.** Depends on: T02
   - Build: Yjs document with IndexedDB persistence and auto-save.
   - Done when: drawings survive a reload and work with the network off.
-- [ ] **T04 Pages.** Depends on: T03
+- [x] **T04 Pages.** Depends on: T03
   - Build: add, delete, duplicate and reorder pages; page strip with thumbnails.
   - Done when: 50 pages stay smooth to switch between.
 - [ ] **T05 Floating toolbar.** Depends on: T02

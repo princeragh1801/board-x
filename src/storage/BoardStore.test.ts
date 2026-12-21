@@ -69,3 +69,87 @@ test('observePage ignores local writes and reports remote ones', () => {
   store.setPageScene(id, { elements: [el('a'), el('b')], files: {} }, 'remote');
   expect(cb).toHaveBeenCalledTimes(1);
 });
+
+describe('pages', () => {
+  function storeWith(n: number) {
+    const store = new BoardStore();
+    store.ensureFirstPage();
+    for (let i = 1; i < n; i++) store.addPage();
+    return store;
+  }
+
+  test('addPage inserts at an index', () => {
+    const store = storeWith(2);
+    const [a, b] = store.pageIds();
+    const c = store.addPage(1);
+    expect(store.pageIds()).toEqual([a, c, b]);
+  });
+
+  test('duplicatePage copies content right after the original', () => {
+    const store = storeWith(2);
+    const [a, b] = store.pageIds();
+    store.setPageScene(a, { elements: [el('x')], files: { f: { id: 'f' } } });
+    const copy = store.duplicatePage(a);
+    expect(store.pageIds()).toEqual([a, copy, b]);
+    expect(store.getPageScene(copy)).toEqual(store.getPageScene(a));
+  });
+
+  test('movePage reorders without touching content', () => {
+    const store = storeWith(3);
+    const [a, b, c] = store.pageIds();
+    store.setPageScene(a, { elements: [el('x')], files: {} });
+    store.movePage(a, 2);
+    expect(store.pageIds()).toEqual([b, c, a]);
+    store.movePage(a, 0);
+    expect(store.pageIds()).toEqual([a, b, c]);
+    store.movePage(c, 99);
+    expect(store.pageIds()).toEqual([a, b, c]);
+    expect(store.getPageScene(a).elements).toHaveLength(1);
+  });
+
+  test('deletePage keeps the content so it can be restored', () => {
+    const store = storeWith(3);
+    const [a, b, c] = store.pageIds();
+    store.setPageScene(b, { elements: [el('x')], files: {} });
+    store.deletePage(b);
+    expect(store.pageIds()).toEqual([a, c]);
+    expect(store.deletedPageIds()).toEqual([b]);
+    store.restorePage(b, 1);
+    expect(store.pageIds()).toEqual([a, b, c]);
+    expect(store.getPageScene(b).elements).toHaveLength(1);
+    expect(store.deletedPageIds()).toEqual([]);
+  });
+
+  test('deleting the only page leaves a fresh empty page', () => {
+    const store = storeWith(1);
+    const [a] = store.pageIds();
+    store.setPageScene(a, { elements: [el('x')], files: {} });
+    store.deletePage(a);
+    expect(store.pageCount()).toBe(1);
+    expect(store.pageIds()[0]).not.toBe(a);
+    expect(store.getPageScene(store.pageIds()[0]).elements).toHaveLength(0);
+  });
+
+  test('pageVersion changes when content changes', () => {
+    const store = storeWith(1);
+    const [a] = store.pageIds();
+    const v0 = store.pageVersion(a);
+    store.setPageScene(a, { elements: [el('x')], files: {} });
+    const v1 = store.pageVersion(a);
+    store.setPageScene(a, { elements: [el('x', 2)], files: {} });
+    expect(new Set([v0, v1, store.pageVersion(a)]).size).toBe(3);
+  });
+
+  test('observers report page order and content changes', () => {
+    const store = storeWith(2);
+    const order = vi.fn();
+    const content = vi.fn();
+    store.observePageOrder(order);
+    store.observeAllPages(content);
+    store.addPage();
+    expect(order).toHaveBeenCalledTimes(1);
+    const [a] = store.pageIds();
+    store.setPageScene(a, { elements: [el('x')], files: {} });
+    expect(content).toHaveBeenLastCalledWith(new Set([a]));
+  });
+});

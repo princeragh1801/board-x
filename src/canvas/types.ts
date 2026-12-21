@@ -85,6 +85,14 @@ export interface TextInsert {
   color?: string;
 }
 
+export interface ExportPngOptions {
+  /** Pixel ratio (default 2) */
+  scale?: number;
+  /** Fit the image inside this many pixels (for thumbnails); overrides `scale` */
+  maxSize?: number;
+  background?: string;
+}
+
 export interface CanvasEngine {
   readonly kind: string;
   setTool(tool: ToolId): void;
@@ -105,7 +113,7 @@ export interface CanvasEngine {
   /** The visible area in scene coordinates */
   getViewportRect(): Rect;
   /** Render a scene to PNG (defaults to the current page) */
-  exportPng(scene?: BoardScene, opts?: { scale?: number; background?: string }): Promise<Blob>;
+  exportPng(scene?: BoardScene, opts?: ExportPngOptions): Promise<Blob>;
   /** Render a scene to an SVG element (defaults to the current page) */
   exportSvg(scene?: BoardScene): Promise<SVGSVGElement>;
   /** The element that receives pointer input, for gesture handling */

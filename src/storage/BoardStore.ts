@@ -6,13 +6,15 @@ import type { BoardScene, SceneElement } from '../canvas/types';
  * conflicts (T19).
  *
  * Layout of the Y.Doc:
- *   pages: Y.Array<Y.Map>  — one map per page, in display order
- *     id: string
+ *   pageOrder: Y.Array<string>   — page ids in display order
+ *   pageData:  Y.Map<Y.Map>      — page id → page map
  *     elements: Y.Map<elementId, SceneElement JSON>
- *     files: Y.Map<fileId, file JSON>
- *   meta: Y.Map            — board-level settings (title, createdAt)
+ *     files:    Y.Map<fileId, file JSON>
+ *     createdAt, deletedAt?: number
+ *   meta: Y.Map                  — board-level settings (title, createdAt)
  *
- * Elements are keyed by id so concurrent edits to different elements merge cleanly.
+ * Keeping order separate from content makes reordering cheap and lets deleted pages keep their
+ * content so they can be restored. Elements are keyed by id so concurrent edits merge cleanly.
  */
 
 export const LOCAL_ORIGIN = 'local';
@@ -34,44 +36,130 @@ function compareElements(a: SceneElement, b: SceneElement): number {
 
 export class BoardStore {
   readonly doc: Y.Doc;
-  readonly pages: Y.Array<PageMap>;
+  readonly pageOrder: Y.Array<string>;
+  readonly pageData: Y.Map<PageMap>;
   readonly meta: Y.Map<unknown>;
 
   constructor(doc: Y.Doc = new Y.Doc()) {
     this.doc = doc;
-    this.pages = doc.getArray<PageMap>('pages');
+    this.pageOrder = doc.getArray<string>('pageOrder');
+    this.pageData = doc.getMap<PageMap>('pageData');
     this.meta = doc.getMap('meta');
   }
 
   /** Make sure the board has at least one page (call after persistence has loaded). */
   ensureFirstPage(): string {
-    if (this.pages.length === 0) {
+    if (this.pageOrder.length === 0) {
       this.doc.transact(() => {
-        this.pages.push([this.createPageMap()]);
+        this.insertNewPage(0);
         if (!this.meta.has('createdAt')) this.meta.set('createdAt', Date.now());
       }, LOCAL_ORIGIN);
     }
     return this.pageIds()[0];
   }
 
-  createPageMap(id: string = newPageId()): PageMap {
+  private createPageMap(): PageMap {
     const page = new Y.Map<unknown>();
-    page.set('id', id);
     page.set('elements', new Y.Map<SceneElement>());
     page.set('files', new Y.Map<unknown>());
+    page.set('createdAt', Date.now());
     return page;
   }
 
+  private insertNewPage(index: number, id: string = newPageId()): string {
+    this.pageData.set(id, this.createPageMap());
+    this.pageOrder.insert(index, [id]);
+    return id;
+  }
+
   pageIds(): string[] {
-    return this.pages.toArray().map((p) => p.get('id') as string);
+    return this.pageOrder.toArray();
+  }
+
+  pageCount(): number {
+    return this.pageOrder.length;
   }
 
   pageIndex(pageId: string): number {
-    return this.pageIds().indexOf(pageId);
+    return this.pageOrder.toArray().indexOf(pageId);
   }
 
   getPage(pageId: string): PageMap | undefined {
-    return this.pages.toArray().find((p) => p.get('id') === pageId);
+    return this.pageData.get(pageId);
+  }
+
+  hasPage(pageId: string): boolean {
+    return this.pageIndex(pageId) >= 0;
+  }
+
+  /** Insert an empty page at `index` (defaults to the end) and return its id. */
+  addPage(index: number = this.pageOrder.length): string {
+    let id = '';
+    this.doc.transact(() => {
+      id = this.insertNewPage(Math.max(0, Math.min(index, this.pageOrder.length)));
+    }, LOCAL_ORIGIN);
+    return id;
+  }
+
+  /** Copy a page and insert the copy right after it. */
+  duplicatePage(pageId: string): string {
+    const index = this.pageIndex(pageId);
+    if (index < 0) throw new Error(`Unknown page ${pageId}`);
+    const scene = this.getPageScene(pageId);
+    let id = '';
+    this.doc.transact(() => {
+      id = this.insertNewPage(index + 1);
+      this.setPageScene(id, scene);
+    }, LOCAL_ORIGIN);
+    return id;
+  }
+
+  /**
+   * Remove a page from the board. Its content is kept (marked with `deletedAt`) so it can be
+   * restored. The last remaining page can't be deleted; it is cleared instead.
+   */
+  deletePage(pageId: string): void {
+    const index = this.pageIndex(pageId);
+    if (index < 0) return;
+    this.doc.transact(() => {
+      if (this.pageOrder.length === 1) {
+        // Keep a page on the board: replace it with a fresh one and keep the old one restorable.
+        this.insertNewPage(1);
+      }
+      this.pageOrder.delete(index, 1);
+      this.getPage(pageId)?.set('deletedAt', Date.now());
+    }, LOCAL_ORIGIN);
+  }
+
+  /** Pages that were deleted and can be restored, newest first. */
+  deletedPageIds(): string[] {
+    const live = new Set(this.pageIds());
+    return Array.from(this.pageData.entries())
+      .filter(([id, page]) => !live.has(id) && typeof page.get('deletedAt') === 'number')
+      .sort((a, b) => (b[1].get('deletedAt') as number) - (a[1].get('deletedAt') as number))
+      .map(([id]) => id);
+  }
+
+  /** Put a deleted page back on the board at `index` (defaults to the end). */
+  restorePage(pageId: string, index: number = this.pageOrder.length): void {
+    const page = this.getPage(pageId);
+    if (!page || this.hasPage(pageId)) return;
+    this.doc.transact(() => {
+      page.delete('deletedAt');
+      this.pageOrder.insert(Math.max(0, Math.min(index, this.pageOrder.length)), [pageId]);
+    }, LOCAL_ORIGIN);
+  }
+
+  /** Move a page to a new position in the page order. */
+  movePage(pageId: string, toIndex: number): void {
+    const from = this.pageIndex(pageId);
+    if (from < 0) return;
+    const to = Math.max(0, Math.min(toIndex, this.pageOrder.length - 1));
+    if (from === to) return;
+    this.doc.transact(() => {
+      this.pageOrder.delete(from, 1);
+      this.pageOrder.insert(to, [pageId]);
+    }, LOCAL_ORIGIN);
   }
 
   private elementsMap(page: PageMap): Y.Map<SceneElement> {
@@ -116,6 +204,19 @@ export class BoardStore {
     }, origin);
   }
 
+  /** A cheap value that changes whenever the page's elements change (for thumbnail caching). */
+  pageVersion(pageId: string): string {
+    const page = this.getPage(pageId);
+    if (!page) return '';
+    let sum = 0;
+    let count = 0;
+    for (const el of this.elementsMap(page).values()) {
+      sum += el.version ?? 0;
+      count += 1;
+    }
+    return `${count}:${sum}:${this.filesMap(page).size}`;
+  }
+
   /** Fires when a page's content changes from a source other than `ignoreOrigin`. */
   observePage(pageId: string, cb: () => void, ignoreOrigin: unknown = LOCAL_ORIGIN): () => void {
     const page = this.getPage(pageId);
@@ -125,5 +226,27 @@ export class BoardStore {
     };
     page.observeDeep(handler);
     return () => page.unobserveDeep(handler);
+  }
+
+  /** Fires when pages are added, removed or reordered, from any source. */
+  observePageOrder(cb: () => void): () => void {
+    const handler = () => cb();
+    this.pageOrder.observe(handler);
+    return () => this.pageOrder.unobserve(handler);
+  }
+
+  /** Fires on any change to any page's content, from any source. */
+  observeAllPages(cb: (pageIds: Set<string>) => void): () => void {
+    const handler = (events: Y.YEvent<Y.AbstractType<unknown>>[]) => {
+      const ids = new Set<string>();
+      for (const e of events) {
+        const key = e.path[0];
+        if (typeof key === 'string') ids.add(key);
+        else if (e instanceof Y.YMapEvent) e.keysChanged.forEach((k) => ids.add(k));
+      }
+      if (ids.size) cb(ids);
+    };
+    this.pageData.observeDeep(handler);
+    return () => this.pageData.unobserveDeep(handler);
   }
 }

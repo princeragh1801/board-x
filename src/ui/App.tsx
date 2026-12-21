@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BoardCanvas, type CanvasEngine } from '../canvas';
 import { useBoardSession } from '../board/useBoardSession';
 import type { BoardSession } from '../board/BoardSession';
+import { PageStrip } from './PageStrip';
 
 declare global {
   interface Window {
@@ -26,6 +27,7 @@ export function App() {
       data-ready={session ? 'true' : 'false'}
     >
       <BoardCanvas onReady={handleReady} />
+      {session && <PageStrip session={session} />}
     </main>
   );
 }

@@ -12,6 +12,7 @@ import { fromExcalidrawTool, toExcalidrawTool } from './toolMapping';
 import type {
   BoardScene,
   CanvasEngine,
+  ExportPngOptions,
   ImageInsert,
   InkStyle,
   Rect,
@@ -220,18 +221,21 @@ export class ExcalidrawEngine implements CanvasEngine {
     return { x: -s.scrollX, y: -s.scrollY, width: s.width / zoom, height: s.height / zoom };
   }
 
-  async exportPng(
-    scene: BoardScene = this.getScene(),
-    opts: { scale?: number; background?: string } = {},
-  ): Promise<Blob> {
-    const scale = opts.scale ?? 2;
+  async exportPng(scene: BoardScene = this.getScene(), opts: ExportPngOptions = {}): Promise<Blob> {
+    const pickScale = (w: number, h: number) =>
+      opts.maxSize
+        ? Math.min(opts.maxSize / Math.max(w, 1), opts.maxSize / Math.max(h, 1))
+        : (opts.scale ?? 2);
     return exportToBlob({
       elements: restoreElements(scene.elements as ExcalidrawElement[], null),
       files: scene.files as Record<string, BinaryFileData>,
       appState: { exportBackground: true, viewBackgroundColor: opts.background ?? '#ffffff' },
       mimeType: 'image/png',
       exportPadding: 16,
-      getDimensions: (w: number, h: number) => ({ width: w * scale, height: h * scale, scale }),
+      getDimensions: (w: number, h: number) => {
+        const scale = pickScale(w, h);
+        return { width: w * scale, height: h * scale, scale };
+      },
     });
   }
 

@@ -1,6 +1,7 @@
 import type {
   BoardScene,
   CanvasEngine,
+  ExportPngOptions,
   ImageInsert,
   InkStyle,
   Rect,
@@ -73,7 +74,7 @@ export class FakeCanvasEngine implements CanvasEngine {
   getViewportRect(): Rect {
     return { x: 0, y: 0, width: 1000, height: 800 };
   }
-  async exportPng() {
+  async exportPng(_scene?: BoardScene, _opts?: ExportPngOptions) {
     return new Blob(['png'], { type: 'image/png' });
   }
   async exportSvg() {

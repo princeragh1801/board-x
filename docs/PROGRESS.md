@@ -76,3 +76,33 @@ kept. (Opening the app while offline needs the service worker from T16.)
 
 **Follow-ups.** Large images are stored inline as data URLs in the Y.Doc; move to a blob store if
 boards get heavy (T08/T15).
+
+## T04 Pages
+
+**Plan.** Restructure the Y.Doc into `pageOrder` (array of ids) + `pageData` (id → page map) so
+reorder only moves an id and deleted pages keep their content (useful for T07). Add page
+operations to `BoardStore` and navigation to `BoardSession` (with a subscribe/getState snapshot for
+React). Page bar (previous / counter / next / add / show pages) and a thumbnail strip with a
+per-page menu (duplicate, move earlier/later, delete). Thumbnails rendered lazily, one at a time,
+cached by page version. Start a minimal i18n module (`t()`, `useT()`) so new UI text is
+translatable from the start; T13 adds the languages.
+
+**Built.**
+- `BoardStore`: `addPage`, `duplicatePage`, `deletePage` (content kept with `deletedAt`),
+  `restorePage`, `deletedPageIds`, `movePage`, `pageVersion`, `observePageOrder`,
+  `observeAllPages`. Deleting the only page leaves a fresh blank page.
+- `BoardSession`: `goToPage/goToIndex/nextPage/previousPage/addPage/duplicatePage/deletePage/
+  movePage`; flushes before switching; follows the neighbour when the current page is deleted.
+- `src/board/ThumbnailCache.ts`; `CanvasEngine.exportPng` gained `maxSize`.
+- `src/ui/PageStrip.tsx`, `src/ui/icons.tsx`, design tokens and 48 px buttons in `global.css`.
+- `src/i18n/index.ts` + `src/i18n/locales/en.ts`.
+
+**Measured.** 50 pages × 30 elements: page switch median 16.6 ms, p95 17.6 ms (Chromium, one
+frame), from `e2e/pages.spec.ts`.
+
+**Manual test.** Draw, tap **+** (bottom right) — a blank page 2 opens. Use ‹ › to go back and
+forth. Tap the grid icon to open the page strip; tap a thumbnail to open it; tap ⋮ on a thumbnail
+for Duplicate / Move earlier / Move later / Delete. Reload — pages and order are kept.
+
+**Follow-ups.** Drag-to-reorder in the strip (currently via menu). Recovering deleted pages gets
+its UI in T07.
