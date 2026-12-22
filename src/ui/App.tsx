@@ -44,6 +44,7 @@ import { ReportsDialog } from '../tools/quiz/Reports';
 import { canScan } from '../tools/quiz/ActivityCard';
 import { CardScanSession } from '../tools/cards/CardScanSession';
 import { PrintCardsDialog } from '../tools/cards/PrintCardsDialog';
+import { ZoneBoard } from '../tools/zones/ZoneBoard';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -131,6 +132,8 @@ export function App() {
   };
 
   const [latencyPanel, setLatencyPanel] = useState(false);
+  const [zones, setZones] = useState(false);
+  const closeZones = useCallback(() => setZones(false), []);
 
   // Quizzes and polls run in the class room that goes with the live board.
   const classroom = useClassroom(live);
@@ -209,6 +212,7 @@ export function App() {
     else if (id === 'join') setLiveDialog('join');
     else if (id === 'quiz') setQuizDialog('compose');
     else if (id === 'quiz-reports') setQuizDialog('reports');
+    else if (id === 'zones') setZones(true);
     else if (id === 'print-cards') setQuizDialog('print');
     else if (id === 'scan-cards') setQuizDialog(scannable ? 'scan' : 'compose');
     else if (id === 'remote') {
@@ -372,6 +376,7 @@ export function App() {
         <CardScanSession channel={hostChannel} onClose={closeQuizDialog} />
       )}
       {quizDialog === 'print' && <PrintCardsDialog onClose={closeQuizDialog} />}
+      {zones && engine && <ZoneBoard engine={engine} onClose={closeZones} />}
       {quizDialog === 'reports' && quizHistory && (
         <ReportsDialog history={quizHistory} onClose={closeQuizDialog} />
       )}

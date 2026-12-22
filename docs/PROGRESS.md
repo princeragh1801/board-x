@@ -1181,3 +1181,57 @@ on the device, with no network and no paid service.
 - More than 64 cards needs a bigger grid.
 - Undo a wrongly scanned card from the checklist (tap a chip to clear it).
 - Phone-as-camera: scan with the paired phone remote (T20) and send the reads to the board.
+
+## T23 Multi-player zones
+
+**Plan.** A "Team zones" screen over the board: 2, 3 or 4 team areas, each with its own pens,
+eraser, undo, clear and score, so teams can race on the same question at one panel. Excalidraw
+handles one pointer at a time, so zones draw on their own canvases. Each touch, pen or mouse
+pointer is routed to the zone where it went down, so several people write at once. "Finish" puts
+every team's ink on the board page as normal pen strokes, in one undo step.
+
+**Built.**
+- `src/tools/zones/model.ts`: zone layout (side by side on landscape, stacked on portrait,
+  2 × 2 for four), strokes, an eraser that removes touched strokes (one sweep = one undo step),
+  clear, and per-zone undo that restores erased strokes in their original order. `minZoneCount`
+  stops the team count from hiding a zone that has ink. Points are stored in zone units
+  (1000 = the zone's shorter side), so ink scales with its zone when the team count or window
+  changes.
+- `src/tools/zones/ZoneBoard.tsx`: the zones screen.
+  - Team count picker and "Finish: put on the board".
+  - Per zone: team name and colour, a score with − / +, a canvas, and a toolbar at the bottom
+    of the zone (team colour pen, black pen, eraser, undo, clear).
+  - Pointer capture keeps a finger in its own zone even when it slides over the next one.
+    Coalesced events keep fast strokes smooth.
+- Canvas engine: new `ink` scene item (Excalidraw freedraw element) and `clientToScene`.
+- Tool `zones` ("Team zones", Classroom group, in More; the default toolbars are unchanged),
+  zones icon, strings in all 5 languages, CSS.
+
+**Check.** Done when "two people can write in different zones at the same time": met.
+- e2e (`e2e/zones.spec.ts`):
+  1. Two touch points go down together (CDP multi-touch), one per zone, and move together. Each
+     zone gets one stroke.
+  2. A finger that slides past the zone edge stays in its own zone.
+  3. Switching to 4 teams: earlier ink stays visible (pixel check), and scores work.
+  4. Finish adds all 3 strokes to the board; one Ctrl+Z removes them all.
+  5. A second test covers mouse drawing, the eraser and undo.
+- Unit tests: `model.test.ts` (layout, the count lock, undo of erase and clear, sweep grouping,
+  hit testing, simplify, units) and `ZoneBoard.test.tsx` (interleaved touch and pen in two
+  zones, per-zone undo/clear/score, eraser, the count lock, finish as one change with team
+  colours).
+- Axe: the 4-team screen has no violations.
+- Lint, typecheck and Prettier are clean; 299 unit tests and 63 e2e tests pass.
+
+**Manual test.**
+1. On a multi-touch panel: More → "Team zones" → 2 teams.
+2. Two students write at the same time, one in each zone. Strokes don't jump between zones.
+3. Each team tries its eraser, undo and clear; the other team's work is untouched.
+4. Switch to 4 teams. Give points with +.
+5. Finish → the writing appears on the board page. Undo removes it in one step.
+
+**Follow-ups.**
+- Show the question (from the board) at the top of every zone, plus a shared countdown that
+  starts the race.
+- Zone ink is lost if the app is reloaded before Finish: persist it in the board document.
+- Palm rejection inside zones (the board's own gestures don't run there).
+- Per-zone text and shapes; winner animation when the race ends.

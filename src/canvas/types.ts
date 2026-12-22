@@ -102,6 +102,13 @@ export type SceneItem =
       locked?: boolean;
     }
   | {
+      /** A freehand pen stroke; points in scene coordinates */
+      kind: 'ink';
+      points: readonly { x: number; y: number }[];
+      color: string;
+      width: InkStyle['width'];
+    }
+  | {
       kind: 'rect';
       rect: Rect;
       strokeColor?: string;
@@ -165,6 +172,8 @@ export interface CanvasEngine {
   getRenderSurface(): HTMLCanvasElement | null;
   /** Convert a scene point to client (screen) coordinates */
   sceneToClient(x: number, y: number): { x: number; y: number };
+  /** Convert a client (screen) point to scene coordinates */
+  clientToScene(x: number, y: number): { x: number; y: number };
   /** Make sure the fonts used for text are loaded, so text is measured correctly. */
   loadFonts(): Promise<void>;
   addText(text: TextInsert): void;

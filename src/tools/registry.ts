@@ -258,6 +258,14 @@ const builtIn: ToolDef[] = [
     keywords: ['report', 'results', 'marks', 'scores', 'quiz', 'csv', 'spreadsheet'],
   },
   {
+    id: 'zones',
+    label: 'tool.zones',
+    icon: 'zones',
+    group: 'classroom',
+    kind: 'panel',
+    keywords: ['team', 'teams', 'zones', 'split', 'race', 'game', 'competition', 'groups', 'multi'],
+  },
+  {
     id: 'scan-cards',
     label: 'tool.scanCards',
     icon: 'camera',

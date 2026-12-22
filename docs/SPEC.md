@@ -332,7 +332,7 @@ Repeat these steps:
 - [x] **T22 QR answer cards.** Depends on: T21
   - Build: printable cards; camera scan that reads A/B/C/D for the whole class. Spec: “USP features” section 2.
   - Done when: a test photo of 30 cards scans correctly.
-- [ ] **T23 Multi-player zones.** Depends on: T06
+- [x] **T23 Multi-player zones.** Depends on: T06
   - Build: split the board into 2–4 team zones, each with its own tools.
   - Done when: two people can write in different zones at the same time.
 - [ ] **T24 Lesson replay.** Depends on: T19

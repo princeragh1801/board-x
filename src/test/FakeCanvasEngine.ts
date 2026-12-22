@@ -90,6 +90,8 @@ export class FakeCanvasEngine implements CanvasEngine {
         files[id] = { id, dataURL: item.dataUrl };
         return { ...base, type: 'image', fileId: id, ...item.rect, locked: item.locked };
       }
+      if (item.kind === 'ink')
+        return { ...base, type: 'freedraw', points: item.points, strokeColor: item.color };
       if (item.kind === 'rect')
         return {
           ...base,
@@ -131,6 +133,9 @@ export class FakeCanvasEngine implements CanvasEngine {
     return null;
   }
   sceneToClient(x: number, y: number) {
+    return { x, y };
+  }
+  clientToScene(x: number, y: number) {
     return { x, y };
   }
   addText(t: TextInsert) {

@@ -231,3 +231,12 @@ test('axe: the quiz composer, board card, student sheet and reports have no viol
   await page.getByTestId('more-panel').getByRole('button', { name: 'Print answer cards' }).click();
   await expectNoAxeViolations(page, 'print answer cards');
 });
+
+test('axe: team zones have no violations', async ({ page }) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('team');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Team zones' }).click();
+  await page.getByRole('radio', { name: '4 teams' }).click();
+  await expectNoAxeViolations(page, 'team zones');
+});

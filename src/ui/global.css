@@ -1816,3 +1816,108 @@ body,
   color: var(--bx-danger);
   font-weight: 600;
 }
+
+/* Team zones: the board split into 2–4 areas, one per team ------------------------------------ */
+.bx-zones {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  background: var(--bx-bg);
+}
+.bx-zones__top {
+  display: flex;
+  justify-content: center;
+  padding: 6px;
+}
+.bx-zones__bar {
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+  align-items: center;
+}
+.bx-seg {
+  display: flex;
+  gap: 2px;
+}
+.bx-seg .bx-btn {
+  font-weight: 700;
+  font-size: 18px;
+}
+.bx-zones__grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 6px 6px;
+  min-height: 0;
+}
+.bx-zones[data-count='3'] .bx-zones__grid {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+@media (orientation: portrait) {
+  .bx-zones[data-count='2'] .bx-zones__grid,
+  .bx-zones[data-count='3'] .bx-zones__grid {
+    grid-template-columns: 1fr;
+  }
+}
+.bx-zone {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 4px solid var(--bx-zone);
+  border-radius: var(--bx-radius);
+  background: var(--bx-panel);
+  overflow: hidden;
+}
+.bx-zone__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+}
+.bx-zone__team {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--bx-zone);
+  color: #fff;
+  font-size: 20px;
+}
+.bx-zone__score {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 12px;
+  border: 2px solid var(--bx-zone);
+}
+.bx-zone__score output {
+  min-width: 2ch;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.bx-zone__canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.bx-zone__canvas.is-erasing {
+  cursor: cell;
+}
+.bx-zone__tools {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+}

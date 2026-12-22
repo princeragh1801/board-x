@@ -31,6 +31,38 @@ import type {
 type Listener<T> = (value: T) => void;
 
 let idCounter = 0;
+/** A pen stroke as an Excalidraw freedraw element (points are stored relative to x, y). */
+function inkElement(item: Extract<SceneItem, { kind: 'ink' }>): ExcalidrawElement {
+  const xs = item.points.map((p) => p.x);
+  const ys = item.points.map((p) => p.y);
+  const x = item.points[0]?.x ?? 0;
+  const y = item.points[0]?.y ?? 0;
+  const points = item.points.map((p) => [p.x - x, p.y - y]);
+  const [el] = restoreElements(
+    [
+      {
+        type: 'freedraw',
+        id: newFileId(),
+        x,
+        y,
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+        points,
+        pressures: [],
+        simulatePressure: true,
+        lastCommittedPoint: points[points.length - 1] ?? null,
+        strokeColor: item.color,
+        backgroundColor: 'transparent',
+        strokeWidth: item.width,
+        opacity: 100,
+        roughness: 0,
+      } as unknown as ExcalidrawElement,
+    ],
+    null,
+  );
+  return el;
+}
+
 export function newFileId(): string {
   idCounter += 1;
   return `f${Date.now().toString(36)}${idCounter.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -324,6 +356,10 @@ export class ExcalidrawEngine implements CanvasEngine {
     return { x: (x + s.scrollX) * zoom + s.offsetLeft, y: (y + s.scrollY) * zoom + s.offsetTop };
   }
 
+  clientToScene(x: number, y: number): { x: number; y: number } {
+    return viewportCoordsToSceneCoords({ clientX: x, clientY: y }, this.api.getAppState());
+  }
+
   async loadFonts(): Promise<void> {
     if (typeof document === 'undefined' || !document.fonts?.load) return;
     try {
@@ -356,6 +392,8 @@ export class ExcalidrawEngine implements CanvasEngine {
           { type: 'image', fileId: id, ...item.rect, locked: item.locked ?? false },
         ]);
         out.push({ ...el, status: 'saved' } as ExcalidrawElement);
+      } else if (item.kind === 'ink') {
+        out.push(inkElement(item));
       } else if (item.kind === 'rect') {
         out.push(
           ...convertToExcalidrawElements([
