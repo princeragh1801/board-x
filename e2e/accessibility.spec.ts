@@ -364,3 +364,44 @@ test('axe: handwriting to text and the smart shapes notice have no violations', 
   });
   await expectNoAxeViolations(page, 'handwriting');
 });
+
+test('axe: the voice commands bar (listening, heard, asking about online speech) has no violations', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      // No on-device recognition: the bar asks before using the online service
+      lang = '';
+      continuous = false;
+      interimResults = true;
+      maxAlternatives = 1;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror = null;
+      onend = null;
+      onstart = null;
+      start() {
+        (window as unknown as { __rec: FakeRecognition }).__rec = this;
+      }
+      stop() {}
+      abort() {}
+    }
+    (window as unknown as Record<string, unknown>).SpeechRecognition = FakeRecognition;
+  });
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('voice');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Voice commands' }).click();
+  await expect(page.getByTestId('voice-online')).toBeVisible();
+  await expectNoAxeViolations(page, 'voice consent');
+  await page.getByTestId('voice-online').click();
+  await expect(page.getByTestId('voice-status')).toContainText('Listening');
+  await page.evaluate(() => {
+    const rec = (window as unknown as { __rec: { onresult: (e: unknown) => void } }).__rec;
+    rec.onresult({
+      resultIndex: 0,
+      results: [Object.assign([{ transcript: 'hello class' }], { isFinal: true })],
+    });
+  });
+  await expect(page.getByTestId('voice-heard')).toBeVisible();
+  await expectNoAxeViolations(page, 'voice listening');
+});

@@ -85,6 +85,7 @@ const paths: Record<string, string> = {
   streak: 'M12 3c1 4 5 6 5 11a5 5 0 01-10 0c0-3 2-4 2-7 1.5 1 2 2.5 2 4 1-2 1-5 1-8z',
   smartShapes: 'M4 15c2-6 5-2 7-6M14 4h6v6h-6zM14 14l3 6 3-6zM3 21l3-3',
   handwriting: 'M3 17c3-5 4 1 6-3s3 1 5-2M4 21h16M15 4l5 5-8 8H7v-5z',
+  mic: 'M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',
   camera:
     'M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1zM12 10a3.5 3.5 0 110 7 3.5 3.5 0 010-7z',
 };

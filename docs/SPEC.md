@@ -368,7 +368,7 @@ Repeat these steps:
 - [ ] **T33 Ink intelligence.** Depends on: T32, T29
   - Build: step-by-step checking of handwritten maths; rough sketch to clean diagram; handwritten numbers to graph.
   - Done when: 10 sample problems are checked correctly.
-- [ ] **T34 Voice control.** Depends on: T12
+- [x] **T34 Voice control.** Depends on: T12
   - Build: English and Hindi voice commands (next page, timer, show map, etc.).
   - Done when: 10 commands work.
 - [ ] **T35 Searchable lessons.** Depends on: T24, T32

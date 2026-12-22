@@ -3,6 +3,7 @@ import { useT, type MessageKey } from '../../i18n';
 import { Icon } from '../../ui/icons';
 import { elapsed, formatDuration, isRunning, pause, remaining, start, stoppedClock } from './clock';
 import { chime, useNow } from './useNow';
+import { clearTimerRequest, useTimerRequest } from './timerRequests';
 
 const PRESETS = [1, 2, 3, 5, 10];
 const ADJUSTMENTS: { delta: number; text: string; label: MessageKey }[] = [
@@ -23,6 +24,16 @@ export function Timer() {
   const started = isRunning(clock) || clock.banked > 0;
   const done = started && left === 0;
   const running = isRunning(clock) && !done;
+
+  // "Start a 5 minute timer" (voice): set the time and start counting straight away
+  const request = useTimerRequest();
+  useEffect(() => {
+    if (!request) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDuration(Math.min(MAX, Math.max(10_000, request.ms)));
+    setClock(start(stoppedClock, request.at));
+    clearTimerRequest();
+  }, [request]);
 
   const chimed = useRef(false);
   useEffect(() => {

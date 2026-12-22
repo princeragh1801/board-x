@@ -1694,3 +1694,77 @@ Tesseract compiled to WebAssembly, which is also on-device and offline. It sits 
 - Hold-to-snap (pause at the end of a stroke) as a way to get one clean shape without turning
   the mode on.
 - Maths handwriting (needs T33) and search over handwriting (T35 builds on `readHandwriting`).
+
+## T34 Voice control
+
+**Plan.** Hands-free commands while writing, in English and Hindi. The parts are kept apart:
+- turning what was said into a command: pure text matching, fully tested;
+- listening: the browser's speech recognition, on the device whenever possible;
+- the visible listening bar, with feedback.
+
+**Built.**
+- `src/tools/voice/commands.ts`: 16 commands.
+  - The commands: next, previous and new page; timer (with a spoken time: "5 minute timer",
+    "30 second timer", "पांच मिनट का टाइमर", "टाइमर १० मिनट"); stopwatch; undo; redo; pen;
+    highlighter; eraser; pick a name; spinner; dice; spotlight; graph paper; stop listening.
+  - Hindi phrases, and English words written in Devanagari by a Hindi recogniser ("नेक्स्ट
+    पेज", "इरेज़र"). Text is normalised first (nukta, chandrabindu, Devanagari digits,
+    punctuation), and number words are understood in both languages.
+  - Ordinary speech is ignored.
+- `recognizer.ts`: the Web Speech API, listening continuously and restarting after silence.
+  - **On-device recognition first**: `SpeechRecognition.available({ processLocally: true })`.
+    If the browser can download it, that happens once.
+  - **The online speech service only with the teacher's consent**: the bar explains that what
+    is said is sent to the browser's speech service while the microphone is on. The answer is
+    remembered on the device.
+  - Clear messages when the microphone is blocked, there is no internet for online speech, or
+    the browser can't listen.
+- `VoiceControl.tsx`: the listening bar above the page bar. A pulsing microphone shows
+  "Listening · on this device" (or "online speech") with example phrases. It shows what was heard,
+  green when it was a command ("Heard “next page”") and plain when it wasn't. A close button stops
+  it. Of several alternatives heard, the first one that is a command wins.
+- "Voice commands" tool in More ("present" group). It recognises Hindi when the UI is in Hindi
+  or Marathi, and Indian English otherwise.
+- Timer: a voice command sets the time and starts the countdown at once (`timerRequests.ts`).
+  The request is used once, so reopening the timer later doesn't restart it.
+
+**Check.** Done when "10 commands work": met. 14 commands drive the real app end to end, and all
+16 are understood in unit tests.
+- e2e (`voice.spec.ts`, with the browser's recogniser replaced by a fake that "hears" phrases):
+  - English: new page, previous page, next page, a 2-minute timer (counting), stopwatch, pick
+    a name, dice, spinner, eraser, pen, undo, redo, spotlight, stop listening. Ordinary speech
+    does nothing and the bar says it wasn't a command.
+  - Hindi (UI in Hindi, recogniser `hi-IN`): नया पेज, पिछला पेज, नेक्स्ट पेज, तीन मिनट का
+    टाइमर, नाम चुनो, सुनना बंद करो.
+- Unit (`voice.test.tsx`): 35 phrases (English, Hindi, Devanagari English) and spoken
+  durations; ordinary speech ignored; on-device listening settings; the best alternative wins;
+  consent before online speech (and remembered); the blocked-microphone message; the timer
+  starting from a request.
+- Screenshot checked (listening bar). Axe: the consent and listening states have no violations.
+- Lint, typecheck and Prettier are clean; 400 unit tests and 84 e2e tests pass.
+
+**Limits (honest).**
+- Automated tests fake the recogniser. Real recognition quality depends on the browser and was
+  checked by hand only as far as this machine allows.
+- On-device recognition exists only in recent desktop Chrome. On most Android panels today,
+  voice needs the online service (with consent) until an on-device model ships with the app.
+- "Show the map of India" (the spec's example) isn't built: BoardX has no map content yet.
+
+**Question for the product owner** (with `docs/AI.md` D3): is opt-in online speech acceptable
+for classrooms? Or should voice stay off on devices without on-device recognition until we ship
+our own on-device model (for example Vosk, about 40–50 MB per language)?
+
+**Manual test.**
+1. On desktop Chrome, More → Voice commands. Allow the microphone. The bar says "Listening".
+2. Say "new page", "previous page", "start a 2 minute timer", "pick a name", "undo".
+3. Switch the language to Hindi, turn voice on again, and say "अगला पेज" and "पांच मिनट का
+   टाइमर".
+4. Say "stop listening": the bar closes. Block the microphone in site settings and turn voice
+   on: the bar says the microphone is blocked.
+
+**Follow-ups.**
+- A push-to-talk button on the floating toolbar for noisy classrooms (no always-on
+  microphone).
+- More commands: "show the answer", "next question", "clear the page" (with confirmation),
+  "zoom in". Maps once there is map content.
+- An on-device model for panels (see the question above).

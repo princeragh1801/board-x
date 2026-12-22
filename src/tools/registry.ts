@@ -444,6 +444,23 @@ const builtIn: ToolDef[] = [
     keywords: ['hindi', 'marathi', 'tamil', 'bengali', 'english', 'translate', 'bhasha', 'भाषा'],
   },
   {
+    id: 'voice',
+    label: 'tool.voice',
+    icon: 'mic',
+    group: 'present',
+    kind: 'action',
+    keywords: [
+      'voice',
+      'speech',
+      'speak',
+      'commands',
+      'hands free',
+      'microphone',
+      'hindi',
+      'awaaz',
+    ],
+  },
+  {
     id: 'read-aloud',
     label: 'tool.readAloud',
     icon: 'speaker',

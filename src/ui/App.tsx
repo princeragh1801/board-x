@@ -58,6 +58,9 @@ import {
 import { templateItems, type TemplateId } from '../tools/business/templates';
 import { freeArea } from './freeArea';
 import { HandwritingDialog, ShapeToast } from '../tools/recognize/RecognizeUi';
+import { VoiceBar } from '../tools/voice/VoiceControl';
+import type { VoiceCommand } from '../tools/voice/commands';
+import { requestTimer } from '../tools/classroom/timerRequests';
 import {
   readSmartShapes,
   useShapeRecognition,
@@ -329,6 +332,27 @@ export function App() {
     setWidgets((prev) => (prev.includes(id) ? prev : [...prev, id]));
     raiseWidget(id);
   };
+  const [voiceOn, setVoiceOn] = useState(false);
+  const closeVoice = useCallback(() => setVoiceOn(false), []);
+  /** Run a voice command ("next page", "5 minute timer"…) */
+  const runVoice = (c: VoiceCommand) => {
+    if (c.id === 'stop-listening') return setVoiceOn(false);
+    if (!editable || !engine) return;
+    if (c.id === 'next-page') editable.nextPage();
+    else if (c.id === 'previous-page') editable.previousPage();
+    else if (c.id === 'new-page') editable.addPage();
+    else if (c.id === 'undo') editable.undo();
+    else if (c.id === 'redo') editable.redo();
+    else if (c.id === 'pen' || c.id === 'eraser' || c.id === 'highlighter') engine.setTool(c.id);
+    else if (c.id === 'timer') {
+      openWidget('timer');
+      requestTimer(c.ms ?? 5 * 60_000);
+    } else if (c.id === 'pick-name') openWidget('name-picker');
+    else if (c.id === 'spotlight') toggleOverlay('spotlight');
+    else if (c.id === 'graph-paper') toggleGraphPaper();
+    else openWidget(c.id);
+  };
+
   const closeWidget = (id: string) => {
     setWidgets((prev) => prev.filter((w) => w !== id));
     setStack((prev) => prev.filter((w) => w !== id));
@@ -355,6 +379,7 @@ export function App() {
     else if (id === 'ruler' || id === 'protractor' || id === 'compass') toggleInstrument(id);
     else if (id === 'graph-paper') toggleGraphPaper();
     else if (id === 'smart-shapes') toggleSmartShapes();
+    else if (id === 'voice') setVoiceOn((v) => !v);
     else if (id === 'ink-to-text') setHandwriting(true);
     else if (id === 'grapher' || id === 'equation') setStemDialog(id);
     else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
@@ -531,6 +556,9 @@ export function App() {
           return <Tool key={id} engine={engine} onClose={() => toggleInstrument(id)} />;
         })}
       {handwriting && engine && <HandwritingDialog engine={engine} onClose={closeHandwriting} />}
+      {voiceOn && (
+        <VoiceBar uiLanguage={settings.language} onCommand={runVoice} onClose={closeVoice} />
+      )}
       {shapeNotice && !replaying && (
         <ShapeToast key={shapeNotice.key} notice={shapeNotice} onUndo={() => session?.undo()} />
       )}
