@@ -2,7 +2,7 @@ import type { Messages } from './en';
 
 /** Sindhi (سنڌي). Machine-drafted; needs review by a native-speaking teacher (see PROGRESS T38). */
 const messages: Messages = {
-  'app.name': 'BoardX',
+  'app.name': '{app}',
   'pages.previous': 'پويون صفحو',
   'pages.next': 'ايندڙ صفحو',
   'pages.add': 'صفحو وڌايو',
@@ -169,11 +169,11 @@ const messages: Messages = {
   'export.emptyPage': 'هي صفحو خالي آهي',
   'export.failed': 'محفوظ نه ٿي سگهيو. مهرباني ڪري ٻيهر ڪوشش ڪريو.',
   'pwa.offlineReady': 'هاڻي انٽرنيٽ کان سواءِ به ڪم ڪندو',
-  'pwa.updateReady': 'BoardX جو نئون ورزن تيار آهي',
+  'pwa.updateReady': '{app} جو نئون ورزن تيار آهي',
   'pwa.reload': 'هاڻي اپڊيٽ ڪريو',
   'pwa.later': 'پوءِ',
   'tool.install': 'ايپ انسٽال ڪريو',
-  'pwa.installed': 'BoardX انسٽال ٿيل آهي',
+  'pwa.installed': '{app} انسٽال ٿيل آهي',
   'pwa.installHint':
     'پنهنجي برائوزر جي مينيو مان “ايپ انسٽال ڪريو” يا “هوم اسڪرين تي شامل ڪريو” چونڊيو',
   'tool.inkLatency': 'مس جي رفتار جو ٽيسٽ',
@@ -302,7 +302,7 @@ const messages: Messages = {
   'quiz.csv.correct': 'صحيح',
   'quiz.csv.yes': 'ها',
   'quiz.csv.no': 'نه',
-  'quiz.csv.file': 'BoardX ڪوئز رپورٽ',
+  'quiz.csv.file': '{app} ڪوئز رپورٽ',
   'quiz.reports.empty': 'اڃا ڪو پورو ٿيل سوال ناهي. ڪلاس کان پڇيل سوال هتي نظر ايندا.',
   'quiz.reports.answers': '{n} جواب',
   'quiz.reports.correct': '{pct}% صحيح',
@@ -324,7 +324,7 @@ const messages: Messages = {
   'cards.invalid': 'ڪارڊ {cards}: اهو اکر هن سوال جي چونڊ ناهي.',
   'cards.scanPhoto': 'فوٽو اسڪين ڪريو',
   'cards.cardN': 'ڪارڊ {n}',
-  'cards.fileName': 'BoardX جواب ڪارڊ',
+  'cards.fileName': '{app} جواب ڪارڊ',
   'cards.printTitle': 'جواب ڪارڊ ڇاپيو',
   'cards.printHelp':
     'هر شاگرد کي نمبر وارو هڪ ڪارڊ ملي ٿو. هو ان کي اهڙيءَ طرح ڦيرائين جو جواب وارو اکر (A، B، C يا D) مٿي هجي. فون جي ضرورت ناهي.',
@@ -362,7 +362,7 @@ const messages: Messages = {
   'replay.lessons': 'سبق جون رڪارڊنگون',
   'replay.start': 'رڪارڊنگ شروع ڪريو',
   'replay.openFile': 'سبق جي فائل کوليو',
-  'replay.badFile': 'اها فائل BoardX سبق ناهي.',
+  'replay.badFile': 'اها فائل {app} سبق ناهي.',
   'replay.empty':
     'اڃا ڪا رڪارڊنگ ناهي. سبق جي شروعات ۾ “رڪارڊنگ شروع ڪريو” دٻايو: توهان جي لکت ۽ آواز محفوظ ٿيندا ته جيئن شاگرد ٻيهر ڏسي سگهن.',
   'replay.playLesson': '{title} هلايو',
@@ -569,7 +569,7 @@ const messages: Messages = {
   'language.secondHint': 'ٻن ٻولين وارن ڪلاسن لاءِ اوزارن جا نالا هن ٻوليءَ ۾ به ڏيکاريا ويندا.',
   'language.none': 'ڪوبه نه',
   'tool.connectSchool': 'اسڪول سان ڳنڍيو',
-  'admin.title': 'BoardX ايڊمن ڪنسول',
+  'admin.title': '{app} ايڊمن ڪنسول',
   'admin.backToBoard': 'بورڊ ڏانهن واپس',
   'admin.logout': 'سائن آئوٽ ڪريو',
   'admin.loading': 'لوڊ ٿي رهيو آهي…',
@@ -650,7 +650,7 @@ const messages: Messages = {
   'admin.lastReport': 'آخري رپورٽ: {time}',
   'admin.notReported': 'اڃا رپورٽ نه موڪلي وئي آهي. آن لائين ٿيڻ تي رپورٽ موڪلي ٿو.',
   'admin.disconnect': 'اسڪول کان ڌار ڪريو',
-  'admin.error.offline': 'BoardX سرور تائين پهچي نٿا سگهون. انٽرنيٽ ڪنيڪشن چيڪ ڪريو.',
+  'admin.error.offline': '{app} سرور تائين پهچي نٿا سگهون. انٽرنيٽ ڪنيڪشن چيڪ ڪريو.',
   'admin.error.badCode': 'هي ڪوڊ صحيح ناهي يا ان جي مدت ختم ٿي وئي آهي.',
   'admin.error.badLogin': 'اي ميل يا پاس ورڊ غلط آهي.',
   'admin.error.slowDown': 'تمام گهڻيون ڪوششون. هڪ منٽ ترسو، پوءِ ٻيهر ڪوشش ڪريو.',

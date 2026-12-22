@@ -4,6 +4,7 @@ import { hi } from './locales/hi';
 import { mr } from './locales/mr';
 import { ta } from './locales/ta';
 import { bn } from './locales/bn';
+import { brand } from '../brand';
 
 export type { MessageKey, Messages };
 
@@ -27,8 +28,9 @@ let second: string | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
-function format(template: string, vars?: Record<string, string | number>): string {
-  if (!vars) return template;
+function format(template: string, given?: Record<string, string | number>): string {
+  // {app} is the brand's name (OEM white-label): the same in every language
+  const vars: Record<string, string | number> = { app: brand.name, ...given };
   return template.replace(/\{(\w+)\}/g, (m, name: string) =>
     name in vars ? String(vars[name]) : m,
   );

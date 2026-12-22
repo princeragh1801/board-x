@@ -1,0 +1,13 @@
+{
+  "name": "BoardX",
+  "shortName": "BoardX",
+  "description": "The smart board app that works on every screen.",
+  "appId": "app.boardx.board",
+  "colors": {
+    "primary": "#1f3a5f",
+    "accent": "#1f6feb",
+    "accentSoft": "#dbe8ff",
+    "onAccent": "#ffffff",
+    "background": "#ffffff"
+  }
+}

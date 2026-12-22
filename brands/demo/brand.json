@@ -1,0 +1,13 @@
+{
+  "name": "Demo Board",
+  "shortName": "Demo Board",
+  "description": "An example brand: shows how a partner's name, colours and logo replace BoardX's.",
+  "appId": "com.example.demoboard",
+  "colors": {
+    "primary": "#0b4f3c",
+    "accent": "#0b7a5c",
+    "accentSoft": "#d3f2e7",
+    "onAccent": "#ffffff",
+    "background": "#f4fbf8"
+  }
+}

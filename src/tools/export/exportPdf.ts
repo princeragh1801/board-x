@@ -1,4 +1,5 @@
 import type { BoardScene } from '../../canvas/types';
+import { brand } from '../../brand';
 
 /** A4 landscape in PDF points. Every board page becomes one PDF page, picture centred. */
 export const PDF_PAGE = { width: 841.89, height: 595.28 };
@@ -24,7 +25,7 @@ export async function exportPdf(
   const { PDFDocument } = await import('pdf-lib');
   const pdf = await PDFDocument.create();
   if (opts.title) pdf.setTitle(opts.title);
-  pdf.setCreator('BoardX');
+  pdf.setCreator(brand.name);
   for (let i = 0; i < pages.length; i++) {
     const page = pdf.addPage([PDF_PAGE.width, PDF_PAGE.height]);
     const png = await render(pages[i]);

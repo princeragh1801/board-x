@@ -2177,3 +2177,72 @@ assignment and grade services)? That needs a product decision on accounts.
 - Deep linking, so teachers pick a lesson from inside Moodle instead of typing its ID.
 - LTI Advantage (roles, grades) after the decision above.
 - Keep logins and used nonces in a shared store if the server runs on more than one machine.
+
+## T41 OEM white-label
+
+**Plan.** A brand is a folder `brands/<id>/` holding `brand.json` (name, short name,
+description, app ID, five colours) and its icons (`icon.svg` as the logo, plus the manifest
+PNGs). `BRAND=<id>` at build time picks one; the default is `boardx`. A Vite plugin puts the
+brand into the page, the manifest, the code (`__BRAND__`) and the output files, so the same code
+builds every brand. No runtime switch: an OEM ships its own build, and it works offline like any
+other.
+
+**Built.**
+- `scripts/brand.ts`:
+  - `loadBrand` reads and checks a brand and stops the build listing every problem: missing
+    fields, an app ID that isn't reverse-domain, colours not in `#rrggbb`, missing icons, and
+    colours that are hard to read. Accent text needs 4.5:1 against white and against its
+    on-accent colour (principle 8, readable from the back of the room).
+  - Helpers: `brandHtml` (title, description, theme colour, and a `<style>` with the colours),
+    `brandManifest` and `brandPlugin`. The plugin's dev server serves the brand's icons, and the
+    build emits them, where the service worker caches them for offline use.
+  - The colours are written as `html:root{…}`, which beats the defaults but loses to high contrast
+    (`:root[data-theme='contrast']`), so the accessibility theme still works for every brand.
+- The current icons moved from `public/` to `brands/boardx/`. Added the example brand
+  `brands/demo/` ("Demo Board", green), with its own logo. `scripts/make-icons.mjs [brand]` renders
+  a brand's PNGs.
+- In the app:
+  - `src/brand.ts` provides `brand` and `brandLogo`.
+  - `t()` fills `{app}` with the brand name. Every "BoardX" in the 23 locale files became `{app}`
+    (8 strings each, plus `app.name`), so the name is right in every language.
+  - The logo shows on the welcome screen and in the admin console header. PDFs exported from the
+    board record the brand as their creator.
+- Packages: `capacitor.config.ts` takes the Android app ID and name from the brand.
+  `npm run windows:build` first writes `src-tauri/tauri.brand.json` (`scripts/brand-tauri.ts`)
+  and passes it to `tauri build --config`. That file keeps every window setting, because a merge
+  replaces arrays whole.
+- `npm run build:brands [ids…]` builds each brand into `dist-brands/<id>`. It checks each build's
+  title, theme colour, colours, manifest name and colour, icons (byte for byte against the brand
+  folder), the logo in the offline cache, and the name in the code. It also checks that no build
+  is still named after another brand.
+
+**Check (Done when).** `npm run build:brands` produced `boardx` and `demo` from the same code,
+and both passed every check. In a browser, the Demo Board build shows "Demo Board" in the title
+and on the welcome screen, with its green logo and accent, and turning on high contrast still
+gives the high-contrast colours. `BRAND=demo npm run dev` also serves the brand.
+- Tests:
+  - `scripts/brand.test.ts` (10): contrast maths, the brand checks, both shipped brands, and the
+    page, CSS and manifest.
+  - `{app}` in every language (i18n test), and the welcome screen's name and logo.
+  - The offline e2e test fetches the logo with no network.
+- The PWA install check (`offline.spec`) passes with the icons now coming from the brand folder.
+- Lint, typecheck and Prettier are clean. 517 unit and server tests and 94 e2e tests pass, and the
+  build succeeds (precache about 19.96 MB, unchanged).
+
+**Manual test.**
+1. `npm run build:brands`; it ends with "2 brand builds from the same code: boardx, demo".
+2. `npx vite preview --outDir dist-brands/demo`, then open it in a new browser profile. The tab
+   says Demo Board, the welcome card shows the green logo and "Welcome to Demo Board", and the pen
+   button is green.
+3. More → Accessibility → High contrast: the yellow-on-black theme, not green.
+4. New brand: copy `brands/demo` to `brands/acme`, edit `brand.json` and `icon.svg`, run
+   `node scripts/make-icons.mjs acme`, then `BRAND=acme npm run build`. Try a pale accent such as
+   `#ffd43b`: the build stops and says why.
+
+**Follow-ups.**
+- Android launcher and Windows installer icons are still BoardX's. They are made by
+  `cap`/`tauri icon` from a PNG; add them to the brand folder when the first OEM signs.
+- The sync server's own text (the admin setup message, LTI error pages) still says BoardX; read
+  a `BRAND` there too if OEMs host their own server.
+- Per-brand defaults (starting mode, which tools are shown, sync server URL) could live in
+  `brand.json` once OEM pilots ask for them.

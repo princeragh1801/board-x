@@ -19,9 +19,10 @@
     "postinstall": "node scripts/copy-excalidraw-assets.mjs && node scripts/copy-ocr-assets.mjs",
     "android:build": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
     "android:run": "npm run build && cap run android",
-    "windows:build": "tauri build --bundles nsis,msi",
+    "windows:build": "node scripts/brand-tauri.ts && tauri build --bundles nsis,msi --config src-tauri/tauri.brand.json",
     "windows:dev": "tauri dev",
-    "server": "node server/index.ts"
+    "server": "node server/index.ts",
+    "build:brands": "node scripts/build-brands.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

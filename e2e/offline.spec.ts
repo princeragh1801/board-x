@@ -53,6 +53,8 @@ test('with no network the app opens, writes, imports a PDF and keeps the board',
   await page.reload();
   await expect(page.getByTestId('board-root')).toHaveAttribute('data-ready', 'true');
   await expect(page.getByTestId('toolbar')).toBeVisible();
+  // The brand's logo (served from brands/<id>/) is cached for offline use too
+  expect(await page.evaluate(async () => (await fetch('icon.svg')).ok)).toBe(true);
 
   // Write: the stroke goes into the undo history.
   const undo = page.getByTestId('toolbar').locator('[data-tool="undo"]');

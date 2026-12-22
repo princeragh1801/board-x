@@ -6,6 +6,7 @@ import type { ModeId } from '../storage/settings';
 import { Icon } from './icons';
 import { ModePicker } from './ModePicker';
 import { LanguagePicker } from './LanguagePicker';
+import { brandLogo } from '../brand';
 
 export const ONBOARDING_STEPS = ['mode', 'language', 'write', 'erase', 'page', 'done'] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -133,6 +134,7 @@ export function Onboarding({
 
       {step === 'mode' && (
         <>
+          <img className="bx-brand-logo" src={brandLogo} alt="" data-testid="brand-logo" />
           <h2>{t('onboarding.welcome', { app: t('app.name') })}</h2>
           <p>{t('onboarding.modeQuestion')}</p>
           <ModePicker

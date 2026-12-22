@@ -8,3 +8,5 @@ coverage
 .DS_Store
 public/excalidraw
 public/ocr
+src-tauri/tauri.brand.json
+dist-brands

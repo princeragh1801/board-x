@@ -2,7 +2,7 @@ import type { Messages } from './en';
 
 /** Malayalam (മലയാളം). Machine-drafted; needs review by a native-speaking teacher (see PROGRESS T38). */
 const messages: Messages = {
-  'app.name': 'BoardX',
+  'app.name': '{app}',
   'pages.previous': 'മുമ്പത്തെ പേജ്',
   'pages.next': 'അടുത്ത പേജ്',
   'pages.add': 'പേജ് ചേർക്കുക',
@@ -168,11 +168,11 @@ const messages: Messages = {
   'export.emptyPage': 'ഈ പേജ് ശൂന്യമാണ്',
   'export.failed': 'സേവ് ചെയ്യാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.',
   'pwa.offlineReady': 'ഇന്റർനെറ്റ് ഇല്ലാതെയും പ്രവർത്തിക്കാൻ തയ്യാർ',
-  'pwa.updateReady': 'BoardX ന്റെ പുതിയ പതിപ്പ് തയ്യാറാണ്',
+  'pwa.updateReady': '{app} ന്റെ പുതിയ പതിപ്പ് തയ്യാറാണ്',
   'pwa.reload': 'ഇപ്പോൾ അപ്ഡേറ്റ് ചെയ്യുക',
   'pwa.later': 'പിന്നീട്',
   'tool.install': 'ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക',
-  'pwa.installed': 'BoardX ഇൻസ്റ്റാൾ ചെയ്തു',
+  'pwa.installed': '{app} ഇൻസ്റ്റാൾ ചെയ്തു',
   'pwa.installHint':
     'നിങ്ങളുടെ ബ്രൗസർ മെനു ഉപയോഗിക്കുക: “ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക” അല്ലെങ്കിൽ “ഹോം സ്ക്രീനിൽ ചേർക്കുക”',
   'tool.inkLatency': 'മഷി വേഗ പരിശോധന',
@@ -299,7 +299,7 @@ const messages: Messages = {
   'quiz.csv.correct': 'ശരി',
   'quiz.csv.yes': 'അതെ',
   'quiz.csv.no': 'ഇല്ല',
-  'quiz.csv.file': 'BoardX ക്വിസ് റിപ്പോർട്ട്',
+  'quiz.csv.file': '{app} ക്വിസ് റിപ്പോർട്ട്',
   'quiz.reports.empty': 'ഇതുവരെ പൂർത്തിയായ ചോദ്യങ്ങളില്ല. ക്ലാസിനോട് ചോദിക്കുന്ന ചോദ്യങ്ങൾ ഇവിടെ കാണും.',
   'quiz.reports.answers': '{n} ഉത്തരങ്ങൾ',
   'quiz.reports.correct': '{pct}% ശരി',
@@ -321,7 +321,7 @@ const messages: Messages = {
   'cards.invalid': 'കാർഡ് {cards}: ആ അക്ഷരം ഈ ചോദ്യത്തിലെ സാധ്യതയല്ല.',
   'cards.scanPhoto': 'ഫോട്ടോ സ്കാൻ ചെയ്യുക',
   'cards.cardN': 'കാർഡ് {n}',
-  'cards.fileName': 'BoardX ഉത്തര കാർഡുകൾ',
+  'cards.fileName': '{app} ഉത്തര കാർഡുകൾ',
   'cards.printTitle': 'ഉത്തര കാർഡുകൾ പ്രിന്റ് ചെയ്യുക',
   'cards.printHelp':
     'ഓരോ വിദ്യാർത്ഥിക്കും നമ്പറുള്ള ഒരു കാർഡ്. ഉത്തരത്തിന്റെ അക്ഷരം (A, B, C അല്ലെങ്കിൽ D) മുകളിൽ വരുന്ന രീതിയിൽ അവർ അത് തിരിക്കും. ഫോൺ വേണ്ട.',
@@ -359,7 +359,7 @@ const messages: Messages = {
   'replay.lessons': 'പാഠ റെക്കോർഡിങ്ങുകൾ',
   'replay.start': 'റെക്കോർഡിങ് തുടങ്ങുക',
   'replay.openFile': 'ഒരു പാഠ ഫയൽ തുറക്കുക',
-  'replay.badFile': 'ആ ഫയൽ ഒരു BoardX പാഠമല്ല.',
+  'replay.badFile': 'ആ ഫയൽ ഒരു {app} പാഠമല്ല.',
   'replay.empty':
     'ഇതുവരെ റെക്കോർഡിങ്ങുകളില്ല. പാഠത്തിന്റെ തുടക്കത്തിൽ “റെക്കോർഡിങ് തുടങ്ങുക” തൊടുക: വിദ്യാർത്ഥികൾക്ക് വീണ്ടും കാണാൻ നിങ്ങളുടെ എഴുത്തും ശബ്ദവും സൂക്ഷിക്കും.',
   'replay.playLesson': '{title} പ്ലേ ചെയ്യുക',
@@ -567,7 +567,7 @@ const messages: Messages = {
   'language.secondHint': 'ദ്വിഭാഷാ ക്ലാസുകൾക്കായി, ടൂളുകളുടെ പേരുകൾ ഈ ഭാഷയിലും കാണിക്കും.',
   'language.none': 'ഒന്നുമില്ല',
   'tool.connectSchool': 'സ്കൂളുമായി ബന്ധിപ്പിക്കുക',
-  'admin.title': 'BoardX അഡ്മിൻ പേജ്',
+  'admin.title': '{app} അഡ്മിൻ പേജ്',
   'admin.backToBoard': 'ബോർഡിലേക്ക് മടങ്ങുക',
   'admin.logout': 'സൈൻ ഔട്ട്',
   'admin.loading': 'ലോഡ് ചെയ്യുന്നു…',
@@ -648,7 +648,7 @@ const messages: Messages = {
   'admin.lastReport': 'അവസാന റിപ്പോർട്ട്: {time}',
   'admin.notReported': 'ഇതുവരെ റിപ്പോർട്ട് അയച്ചിട്ടില്ല. ഇന്റർനെറ്റ് ഉള്ളപ്പോൾ അയയ്ക്കും.',
   'admin.disconnect': 'സ്കൂളിൽ നിന്ന് ബന്ധം വേർപെടുത്തുക',
-  'admin.error.offline': 'BoardX സെർവറിൽ എത്താൻ കഴിയുന്നില്ല. ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക.',
+  'admin.error.offline': '{app} സെർവറിൽ എത്താൻ കഴിയുന്നില്ല. ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക.',
   'admin.error.badCode': 'ആ കോഡ് ശരിയല്ല, അല്ലെങ്കിൽ കാലാവധി കഴിഞ്ഞു.',
   'admin.error.badLogin': 'ഇമെയിലോ പാസ്‌വേഡോ തെറ്റാണ്.',
   'admin.error.slowDown': 'വളരെയധികം ശ്രമങ്ങൾ. ഒരു മിനിറ്റ് കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.',

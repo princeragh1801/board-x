@@ -996,6 +996,18 @@ body,
   gap: 10px;
   text-align: center;
 }
+/* The brand's logo (OEM white-label): decorative, the name is next to it */
+.bx-brand-logo {
+  width: 64px;
+  height: 64px;
+  align-self: center;
+  border-radius: 14px;
+}
+.bx-brand-logo--small {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
 .bx-onboarding h2 {
   margin: 4px 0 0;
   font-size: 26px;

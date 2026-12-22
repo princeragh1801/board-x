@@ -1,5 +1,6 @@
 dist
 dev-dist
+dist-brands
 node_modules
 docs
 *.md

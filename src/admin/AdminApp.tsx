@@ -12,6 +12,7 @@ import {
   type SeatKind,
 } from './api';
 import { errorText } from './SchoolConnectDialog';
+import { brandLogo } from '../brand';
 
 const TOKEN_KEY = 'boardx.admin.token';
 const ORG_KINDS: OrgKind[] = ['school', 'institute', 'business'];
@@ -127,6 +128,7 @@ export function AdminApp() {
   return (
     <div className="bx-admin" data-testid="admin">
       <header className="bx-admin__head">
+        <img className="bx-brand-logo bx-brand-logo--small" src={brandLogo} alt="" />
         <h1>{t('admin.title')}</h1>
         {me && (
           <span className="bx-admin__me" data-testid="admin-me">

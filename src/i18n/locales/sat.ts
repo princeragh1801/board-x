@@ -2,7 +2,7 @@ import type { Messages } from './en';
 
 /** Santali (ᱥᱟᱱᱛᱟᱲᱤ). Machine-drafted; needs review by a native-speaking teacher (see PROGRESS T38). */
 const messages: Messages = {
-  'app.name': 'BoardX',
+  'app.name': '{app}',
   'pages.previous': 'ᱞᱟᱦᱟ ᱥᱟᱦᱴᱟ',
   'pages.next': 'ᱛᱟᱭᱚᱢ ᱥᱟᱦᱴᱟ',
   'pages.add': 'ᱥᱟᱦᱴᱟ ᱥᱮᱞᱮᱫ ᱢᱮ',
@@ -168,11 +168,11 @@ const messages: Messages = {
   'export.emptyPage': 'ᱱᱚᱣᱟ ᱥᱟᱦᱴᱟ ᱫᱚ ᱠᱷᱟᱹᱞᱤ ᱜᱮᱭᱟ',
   'export.failed': 'ᱵᱟᱝ ᱥᱟᱺᱪᱟᱣ ᱜᱟᱱ ᱞᱮᱱᱟ᱾ ᱫᱚᱦᱲᱟ ᱠᱩᱨᱩᱢᱩᱴᱩᱭ ᱢᱮ᱾',
   'pwa.offlineReady': 'ᱤᱱᱴᱟᱨᱱᱮᱴ ᱵᱤᱱᱟᱹ ᱦᱚᱸ ᱠᱟᱹᱢᱤ ᱞᱟᱹᱜᱤᱫ ᱛᱮᱭᱟᱨ',
-  'pwa.updateReady': 'BoardX ᱨᱮᱭᱟᱜ ᱱᱟᱣᱟ ᱵᱷᱚᱨᱥᱚᱱ ᱛᱮᱭᱟᱨ ᱜᱮᱭᱟ',
+  'pwa.updateReady': '{app} ᱨᱮᱭᱟᱜ ᱱᱟᱣᱟ ᱵᱷᱚᱨᱥᱚᱱ ᱛᱮᱭᱟᱨ ᱜᱮᱭᱟ',
   'pwa.reload': 'ᱱᱤᱛᱚᱜ ᱜᱮ ᱟᱯᱰᱮᱴ ᱢᱮ',
   'pwa.later': 'ᱛᱟᱭᱚᱢ ᱛᱮ',
   'tool.install': 'ᱮᱯ ᱤᱱᱥᱴᱚᱞ ᱢᱮ',
-  'pwa.installed': 'BoardX ᱤᱱᱥᱴᱚᱞ ᱢᱮᱱᱟᱜᱼᱟ',
+  'pwa.installed': '{app} ᱤᱱᱥᱴᱚᱞ ᱢᱮᱱᱟᱜᱼᱟ',
   'pwa.installHint': 'ᱟᱢᱟᱜ ᱵᱨᱟᱣᱡᱟᱨ ᱢᱮᱱᱩ ᱨᱮ “ᱮᱯ ᱤᱱᱥᱴᱚᱞ ᱢᱮ” ᱥᱮ “ᱦᱚᱢ ᱥᱠᱨᱤᱱ ᱨᱮ ᱥᱮᱞᱮᱫ ᱢᱮ” ᱵᱟᱪᱷᱟᱣ ᱢᱮ',
   'tool.inkLatency': 'ᱠᱟᱞᱤ ᱜᱚᱛᱤ ᱯᱚᱨᱤᱠᱷᱟ',
   'latency.title': 'ᱠᱟᱞᱤ ᱜᱚᱛᱤ ᱯᱚᱨᱤᱠᱷᱟ',
@@ -299,7 +299,7 @@ const messages: Messages = {
   'quiz.csv.correct': 'ᱴᱷᱤᱠ',
   'quiz.csv.yes': 'ᱦᱚᱭ',
   'quiz.csv.no': 'ᱵᱟᱝ',
-  'quiz.csv.file': 'BoardX ᱠᱩᱭᱤᱡᱽ ᱨᱤᱯᱚᱨᱴ',
+  'quiz.csv.file': '{app} ᱠᱩᱭᱤᱡᱽ ᱨᱤᱯᱚᱨᱴ',
   'quiz.reports.empty':
     'ᱱᱤᱛᱚᱜ ᱦᱟᱹᱵᱤᱡ ᱡᱟᱦᱟᱱ ᱪᱟᱵᱟ ᱠᱩᱠᱞᱤ ᱵᱟᱹᱱᱩᱜᱼᱟ᱾ ᱠᱞᱟᱥ ᱠᱚ ᱠᱩᱞᱤ ᱠᱩᱠᱞᱤ ᱠᱚ ᱱᱚᱸᱰᱮ ᱧᱮᱞᱚᱜᱼᱟ᱾',
   'quiz.reports.answers': '{n} ᱛᱮᱞᱟ',
@@ -323,7 +323,7 @@ const messages: Messages = {
   'cards.invalid': 'ᱠᱟᱨᱰ {cards}: ᱚᱱᱟ ᱟᱠᱷᱚᱨ ᱫᱚ ᱱᱚᱣᱟ ᱠᱩᱠᱞᱤ ᱨᱮ ᱵᱟᱪᱷᱟᱣ ᱵᱟᱝ ᱠᱟᱱᱟ᱾',
   'cards.scanPhoto': 'ᱯᱷᱳᱴᱳ ᱥᱠᱮᱱ ᱢᱮ',
   'cards.cardN': 'ᱠᱟᱨᱰ {n}',
-  'cards.fileName': 'BoardX ᱛᱮᱞᱟ ᱠᱟᱨᱰ',
+  'cards.fileName': '{app} ᱛᱮᱞᱟ ᱠᱟᱨᱰ',
   'cards.printTitle': 'ᱛᱮᱞᱟ ᱠᱟᱨᱰ ᱪᱷᱟᱯᱟ ᱢᱮ',
   'cards.printHelp':
     'ᱡᱚᱛᱚ ᱪᱮᱫᱚᱜ ᱜᱤᱫᱽᱨᱟᱹ ᱮᱞ ᱢᱮᱱᱟᱜ ᱢᱤᱫ ᱠᱟᱨᱰ ᱠᱚ ᱧᱟᱢᱟ᱾ ᱛᱮᱞᱟ ᱟᱠᱷᱚᱨ (A, B, C ᱥᱮ D) ᱪᱮᱛᱟᱱ ᱨᱮ ᱫᱚᱦᱚ ᱞᱟᱹᱜᱤᱫ ᱠᱚ ᱜᱷᱩᱨᱟᱹᱣᱟ᱾ ᱯᱷᱚᱱ ᱵᱟᱝ ᱞᱟᱹᱠᱛᱤᱭᱟ᱾',
@@ -361,7 +361,7 @@ const messages: Messages = {
   'replay.lessons': 'ᱯᱟᱹᱴ ᱨᱮᱠᱚᱨᱰᱤᱝ',
   'replay.start': 'ᱨᱮᱠᱚᱨᱰᱤᱝ ᱮᱦᱚᱵ ᱢᱮ',
   'replay.openFile': 'ᱯᱟᱹᱴ ᱯᱷᱟᱭᱤᱞ ᱡᱷᱤᱡᱽ ᱢᱮ',
-  'replay.badFile': 'ᱚᱱᱟ ᱯᱷᱟᱭᱤᱞ ᱫᱚ BoardX ᱯᱟᱹᱴ ᱵᱟᱝ ᱠᱟᱱᱟ᱾',
+  'replay.badFile': 'ᱚᱱᱟ ᱯᱷᱟᱭᱤᱞ ᱫᱚ {app} ᱯᱟᱹᱴ ᱵᱟᱝ ᱠᱟᱱᱟ᱾',
   'replay.empty':
     'ᱱᱤᱛᱚᱜ ᱦᱟᱹᱵᱤᱡ ᱡᱟᱦᱟᱱ ᱨᱮᱠᱚᱨᱰᱤᱝ ᱵᱟᱹᱱᱩᱜᱼᱟ᱾ ᱯᱟᱹᱴ ᱮᱦᱚᱵ ᱨᱮ “ᱨᱮᱠᱚᱨᱰᱤᱝ ᱮᱦᱚᱵ ᱢᱮ” ᱴᱤᱯ ᱢᱮ: ᱟᱢᱟᱜ ᱚᱞ ᱟᱨ ᱟᱲᱟᱝ ᱥᱟᱺᱪᱟᱣᱚᱜᱼᱟ, ᱪᱮᱫᱚᱜ ᱜᱤᱫᱽᱨᱟᱹ ᱠᱚ ᱫᱚᱦᱲᱟ ᱧᱮᱞ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ ᱠᱚ᱾',
   'replay.playLesson': '{title} ᱪᱟᱹᱞᱩ ᱢᱮ',
@@ -575,7 +575,7 @@ const messages: Messages = {
   'language.secondHint': 'ᱵᱟᱨᱭᱟ ᱯᱟᱹᱨᱥᱤ ᱠᱞᱟᱥ ᱞᱟᱹᱜᱤᱫ, ᱦᱟᱹᱛᱤᱭᱟᱹᱨ ᱧᱩᱛᱩᱢ ᱠᱚ ᱱᱚᱣᱟ ᱯᱟᱹᱨᱥᱤ ᱨᱮ ᱦᱚᱸ ᱧᱮᱞᱚᱜᱼᱟ᱾',
   'language.none': 'ᱡᱟᱦᱟᱱ ᱵᱟᱝ',
   'tool.connectSchool': 'ᱤᱥᱠᱩᱞ ᱥᱟᱶ ᱡᱩᱲᱟᱹᱣ ᱢᱮ',
-  'admin.title': 'BoardX ᱮᱰᱢᱤᱱ ᱠᱚᱱᱥᱚᱞ',
+  'admin.title': '{app} ᱮᱰᱢᱤᱱ ᱠᱚᱱᱥᱚᱞ',
   'admin.backToBoard': 'ᱵᱳᱨᱰ ᱛᱮ ᱨᱩᱣᱟᱹᱲ ᱢᱮ',
   'admin.logout': 'ᱥᱟᱭᱤᱱ ᱟᱣᱴ ᱢᱮ',
   'admin.loading': 'ᱞᱳᱰᱚᱜ ᱠᱟᱱᱟ…',
@@ -658,7 +658,7 @@ const messages: Messages = {
   'admin.lastReport': 'ᱢᱩᱪᱟᱹᱫ ᱨᱤᱯᱚᱨᱴ: {time}',
   'admin.notReported': 'ᱱᱤᱛᱚᱜ ᱦᱟᱹᱵᱤᱡ ᱨᱤᱯᱚᱨᱴ ᱵᱟᱝ ᱠᱩᱞ ᱟᱠᱟᱱᱟ᱾ ᱤᱱᱴᱟᱨᱱᱮᱴ ᱦᱤᱡᱩᱜ ᱞᱮᱠᱷᱟᱱ ᱠᱩᱞᱚᱜᱼᱟ᱾',
   'admin.disconnect': 'ᱤᱥᱠᱩᱞ ᱠᱷᱚᱱ ᱡᱩᱲᱟᱹᱣ ᱛᱚᱲᱟᱣ ᱢᱮ',
-  'admin.error.offline': 'BoardX ᱥᱟᱨᱵᱷᱟᱨ ᱫᱷᱟᱹᱵᱤᱡ ᱵᱟᱝ ᱥᱮᱴᱮᱨ ᱫᱟᱲᱮᱭᱟᱜ ᱠᱟᱱᱟ᱾ ᱤᱱᱴᱟᱨᱱᱮᱴ ᱡᱩᱲᱟᱹᱣ ᱧᱮᱞ ᱢᱮ᱾',
+  'admin.error.offline': '{app} ᱥᱟᱨᱵᱷᱟᱨ ᱫᱷᱟᱹᱵᱤᱡ ᱵᱟᱝ ᱥᱮᱴᱮᱨ ᱫᱟᱲᱮᱭᱟᱜ ᱠᱟᱱᱟ᱾ ᱤᱱᱴᱟᱨᱱᱮᱴ ᱡᱩᱲᱟᱹᱣ ᱧᱮᱞ ᱢᱮ᱾',
   'admin.error.badCode': 'ᱱᱚᱣᱟ ᱠᱳᱰ ᱵᱷᱩᱞ ᱜᱮᱭᱟ ᱥᱮ ᱚᱱᱟᱜ ᱚᱠᱛᱚ ᱪᱟᱵᱟ ᱮᱱᱟ᱾',
   'admin.error.badLogin': 'ᱤᱢᱮᱞ ᱥᱮ ᱯᱟᱥᱣᱟᱨᱰ ᱵᱷᱩᱞ ᱜᱮᱭᱟ᱾',
   'admin.error.slowDown':

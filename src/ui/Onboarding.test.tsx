@@ -27,6 +27,14 @@ function setup() {
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+test('welcomes with the brand name and logo (OEM white-label)', () => {
+  setup();
+  expect(screen.getByRole('heading', { name: 'Welcome to BoardX' })).toBeInTheDocument();
+  const logo = screen.getByTestId('brand-logo');
+  expect(logo).toHaveAttribute('src', '/icon.svg');
+  expect(logo).toHaveAttribute('alt', ''); // decorative: the name is right below it
+});
+
 test('walks through mode, language and three real gestures', () => {
   const { engine, session, calls, step } = setup();
   expect(step()).toBe('mode');

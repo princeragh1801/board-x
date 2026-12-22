@@ -389,6 +389,6 @@ Repeat these steps:
 - [!] **T40 LMS integration.** Depends on: T39
   - Build: Moodle and Canvas (LTI) integration.
   - Done when: a lesson launches from a test Moodle course.
-- [ ] **T41 OEM white-label.** Depends on: T12
+- [x] **T41 OEM white-label.** Depends on: T12
   - Build: brand theme (logo, colours, name) loaded from config.
   - Done when: two different brand builds produce from the same code.
