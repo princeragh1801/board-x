@@ -2,7 +2,15 @@
 import { createSyncServer } from './syncServer.ts';
 
 const port = Number(process.env.PORT ?? 1234);
-const sync = createSyncServer({ port, host: process.env.HOST, lessonDir: process.env.LESSON_DIR });
+const sync = createSyncServer({
+  port,
+  host: process.env.HOST,
+  lessonDir: process.env.LESSON_DIR,
+  adminDir: process.env.ADMIN_DIR,
+  setupCode: process.env.ADMIN_SETUP_CODE,
+  onSetupCode: (code) =>
+    console.log(`No admin account yet. Open the app with ?admin and use setup code ${code}`),
+});
 const actual = await sync.ready;
 console.log(`BoardX sync server listening on ws://${process.env.HOST ?? 'localhost'}:${actual}`);
 

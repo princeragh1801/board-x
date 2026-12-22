@@ -383,7 +383,7 @@ Repeat these steps:
 - [x] **T38 All 22 Indian languages.** Depends on: T13
   - Build: remaining languages, transliteration keyboards, bilingual side-by-side mode.
   - Done when: every language has a complete string file.
-- [ ] **T39 Admin console.** Depends on: T19
+- [x] **T39 Admin console.** Depends on: T19
   - Build: users, licences, SSO, panel fleet, usage analytics.
   - Done when: an admin can add a school and assign licences.
 - [ ] **T40 LMS integration.** Depends on: T39

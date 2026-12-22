@@ -17,6 +17,7 @@ import * as decoding from 'lib0/decoding';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLessonShare } from './lessonShare.ts';
+import { createAdminApi } from './admin.ts';
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -38,6 +39,12 @@ export interface SyncServerOptions {
   pingInterval?: number;
   /** Folder for shared lesson recordings */
   lessonDir?: string;
+  /** Folder for the admin console's data (schools, licences, panels) */
+  adminDir?: string;
+  /** Told the one-time code for making the first admin account */
+  onSetupCode?: (code: string) => void;
+  /** A fixed setup code (otherwise a random one) */
+  setupCode?: string;
 }
 
 interface Room {
@@ -166,8 +173,14 @@ export function createSyncServer(opts: SyncServerOptions = {}): SyncServer {
   const lessons = createLessonShare({
     dir: opts.lessonDir ?? join(tmpdir(), 'boardx-lessons'),
   });
+  const admin = createAdminApi({
+    dir: opts.adminDir ?? join(tmpdir(), 'boardx-admin'),
+    onSetupCode: opts.onSetupCode,
+    setupCode: opts.setupCode,
+  });
   const server = http.createServer((req, res) => {
     if (lessons(req, res)) return;
+    if (admin(req, res)) return;
     if (req.url === '/health' || req.url === '/sync/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, rooms: rooms.size }));

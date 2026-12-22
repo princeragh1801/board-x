@@ -323,6 +323,14 @@ const builtIn: ToolDef[] = [
     keywords: ['handwriting', 'ocr', 'recognise', 'convert', 'type', 'text', 'hindi', 'read'],
   },
   {
+    id: 'connect-school',
+    label: 'tool.connectSchool',
+    icon: 'school',
+    group: 'settings',
+    kind: 'panel',
+    keywords: ['school', 'admin', 'licence', 'license', 'enrol', 'panel', 'fleet', 'organisation'],
+  },
+  {
     id: 'type-in-language',
     label: 'tool.typeInLanguage',
     icon: 'language',

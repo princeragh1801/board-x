@@ -1983,3 +1983,111 @@ Kashmiri and Sindhi) right for our first customers?
 - An on-screen keyboard for each script on touch panels without an Indic keyboard.
 - Bilingual dialogs and notices, and side-by-side board text, once AI translation exists.
 - More languages for handwriting reading and voice commands.
+
+## T39 Admin console
+
+**Plan.** A console where the BoardX owner (or a reseller) adds schools and gives them licences,
+and a school admin assigns the seats to teachers and panels, enrols panels and sees how much
+BoardX is used. It runs on the existing sync server. No new service is needed.
+
+**Built.**
+- `server/admin.ts`, mounted on the sync server under `/admin/*` and `/panels/*`:
+  - **Data:** schools (school, college/coaching or business), licences, people, panels, and
+    usage counts by day. They are kept in one JSON file (`ADMIN_DIR`), written atomically, with
+    one change at a time.
+  - **Licences:** a plan (school, pro, business), seats for panels or for teachers, and an
+    end date (a licence counts until the end of that day). Assigning a seat checks the kind,
+    the end date and the number of free seats. A newly enrolled panel takes a free panel seat
+    by itself.
+  - **Sign-in:** email and password, hashed with scrypt; sessions last 12 hours.
+    - The first owner account needs a one-time setup code printed on the server console
+      (`ADMIN_SETUP_CODE` fixes it, for tests and scripted installs).
+    - Five wrong passwords in a minute slow down further tries.
+    - No password, hash or panel token is ever sent back.
+  - **Roles:** an owner sees every school and adds schools and licences. A school admin, added
+    as a person with the "School admin" role, sees only their own school: they manage its
+    people, seats and panels, and cannot add licences.
+  - **Panels:** a 6-letter enrolment code, valid for 24 hours, from the console. The panel
+    gets its own secret token, stored on the server only as a hash. It reports usage counts
+    only (minutes in use, lessons recorded, boards opened, each capped per report) and its app
+    version.
+  - **Usage:** the last 30 days per school: panels used this week, hours, lessons recorded and
+    boards opened.
+- **Console** (`src/admin/AdminApp.tsx`, open the app with `?admin`):
+  - setup or sign-in;
+  - the list of schools, and "Add school";
+  - a page for each school: usage tiles; licences, with "Add licence" for owners; teachers and
+    staff, each with a seat picker; panels, with seat pickers and "New panel code".
+  - Error messages are clear ("All seats of this licence are taken…").
+  - All text is in the 23 languages: 92 new strings, drafted like T38.
+- **The board as a panel** (More → "Connect to school", `SchoolConnectDialog`, `panelLink.ts`):
+  - type the code and a room name; the dialog then shows the school, whether this panel has a
+    seat, and the last report;
+  - it says exactly what is shared, and "Disconnect from school" ends the link.
+  - Use is counted only while connected (minutes on screen, lessons saved, boards opened).
+  - Counts are reported at start, every 15 minutes and when back online. They stay on the
+    device until the server has them, so offline days are reported later. A panel removed in
+    the console forgets its school.
+- `__APP_VERSION__` (from package.json) is set at build time for the panel reports.
+
+**Check.** Done when "an admin can add a school and assign licences": met.
+- e2e (`admin.spec.ts`), against the real server:
+  - The owner signs in, making the account with the setup code on a fresh server.
+  - They add "Sunrise Public School", Pune, and a 1-seat teacher licence.
+  - Asha gets the seat ("1 of 1 seats used"). Ravi is refused ("All seats of this licence are
+    taken") and stays without a seat.
+  - The owner adds a 5-seat panel licence and makes a panel code.
+  - On a board, More → Connect to school, with the code and "Room 7A", connects it as
+    licensed and reports at once.
+  - The console then shows the panel, "1 of 5 seats used" and "1 / 1" panels used. Sign-out
+    works.
+  - A wrong password is refused.
+- Server tests (7): setup code once and only with the right code; no access without a
+  session; seat limits, re-assigning, wrong seat kind, start dates in the past; school admin
+  limits; panel enrolment, automatic seats, usage counts (capped, with junk ignored), and
+  tokens never shown; the data surviving a restart with no plain passwords; login slow-down;
+  bad input.
+- Client tests (4): API errors and offline; enrolment, counting only while connected, and
+  reporting once; counts kept while offline and a removed panel forgetting its school; the
+  dialog.
+- Axe: console sign-in and "Connect to school".
+- The server runs with Node's type stripping, so constructor parameter properties were
+  rewritten as plain fields (the e2e server failed to start before this).
+- Lint, typecheck and Prettier are clean. 494 unit tests and 94 e2e tests pass, and the build
+  succeeds.
+
+**Not built.**
+- **SSO** (Google Workspace and Microsoft Entra sign-in): needs OAuth client IDs, like T28. The
+  sign-in page says it is coming. **Question:** which identity providers first, and which
+  BoardX account owns the client IDs?
+- **Licences don't switch features on or off yet.** Which features are for paid seats only
+  (pricing table: Pro, School, Business) is a product decision. **Question:** what does a panel
+  or teacher without a seat lose, if anything? The free plan must stay fully usable.
+- No billing or payments. Licences are entered by the owner after a sale.
+
+**Limits (honest).**
+- One JSON file is fine for hundreds of schools. Beyond that, move to Postgres, which the
+  `AdminStore` interface allows.
+- The console needs the server to be online; it isn't an offline feature (allowed by
+  CLAUDE.md for online features).
+- No email: school admins get their password from whoever adds them. Password reset is by the
+  owner (remove the person and add them again).
+- Data residency, required for India, depends on where the server is hosted (see AI.md D6).
+
+**Manual test.**
+1. `npm run server`, and note the setup code it prints. `npm run dev`, then open
+   `http://localhost:5173/?admin`.
+2. Create the owner account with the code. Add a school, then a 2-seat teacher licence and a
+   1-seat panel licence.
+3. Add two teachers and give both a seat; add a third and try: "All seats … taken".
+4. "New panel code". In another tab, open the board → More → Connect to school, type the code
+   and "Room 7A": it shows Connected and licensed.
+5. Back in the console, reopen the school: the panel is listed and uses the seat. Add a person
+   with the School admin role and a password, sign out, then sign in as them: only that school
+   is shown, with no "Add licence".
+
+**Follow-ups.**
+- SSO once there are client IDs; then teachers sign in on panels with their school account.
+- Seat-based features (after the product decision), and a "licence expires soon" notice.
+- Postgres storage, an audit log of admin actions, and CSV import of teachers.
+- Panel fleet extras: send a message to all panels, and remote app updates.

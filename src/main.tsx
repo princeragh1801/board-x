@@ -31,15 +31,20 @@ import { applyDisplaySettings, getSettings } from './storage/settings';
 import { registerServiceWorker } from './pwa/registerServiceWorker';
 import { parseRemoteLink } from './remote/pairing';
 import { RemoteApp } from './remote/RemoteApp';
+import { AdminApp } from './admin/AdminApp';
 
 setLanguage(getSettings().language);
 void setSecondLanguage(getSettings().secondLanguage);
 applyDisplaySettings();
 registerServiceWorker();
 
-// A phone opened from the "Phone remote" QR code gets the remote screen instead of the board.
+// A phone opened from the "Phone remote" QR code gets the remote screen instead of the board;
+// ?admin opens the admin console (T39).
 const remote = parseRemoteLink(location.search);
+const admin = new URLSearchParams(location.search).has('admin');
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>{remote ? <RemoteApp pairing={remote} /> : <App />}</StrictMode>,
+  <StrictMode>
+    {remote ? <RemoteApp pairing={remote} /> : admin ? <AdminApp /> : <App />}
+  </StrictMode>,
 );

@@ -2826,3 +2826,135 @@ body,
   ) {
   transform: scaleX(-1);
 }
+
+/* Admin console (T39) ---------------------------------------------------------------------- */
+.bx-admin {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  touch-action: auto;
+  background: var(--bx-bg);
+  color: var(--bx-text);
+}
+.bx-admin__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  background: var(--bx-panel);
+  border-bottom: 1px solid var(--bx-panel-border);
+}
+.bx-admin__head h1 {
+  margin: 0;
+  font-size: 22px;
+  flex: 1;
+}
+.bx-admin__me {
+  color: var(--bx-muted);
+}
+.bx-admin__main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.bx-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.bx-admin-card {
+  background: var(--bx-panel);
+  border: 1px solid var(--bx-panel-border);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.bx-admin-card h2,
+.bx-admin-card h3 {
+  margin: 0 0 12px;
+}
+.bx-admin-card form.bx-admin-form,
+form.bx-admin-card {
+  max-width: 480px;
+}
+.bx-admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bx-admin-form--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+.bx-admin-form--row .bx-field {
+  flex: 1 1 160px;
+}
+.bx-admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bx-admin-school__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.bx-admin-school__head h2 {
+  margin: 0;
+}
+.bx-admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.bx-admin-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--bx-panel-border);
+}
+.bx-admin-tile strong {
+  font-size: 28px;
+}
+.bx-admin-tile span {
+  color: var(--bx-muted);
+}
+.bx-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.bx-admin-table td {
+  padding: 8px 6px;
+  border-top: 1px solid var(--bx-panel-border);
+  vertical-align: middle;
+}
+.bx-admin-table select {
+  min-height: var(--bx-target);
+  font: inherit;
+  border-radius: 10px;
+  border: 2px solid var(--bx-panel-border);
+  padding: 4px 8px;
+  background: var(--bx-panel);
+  color: var(--bx-text);
+}
+.bx-admin-code {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bx-admin-code strong {
+  font-size: 36px;
+  letter-spacing: 0.15em;
+  font-family: ui-monospace, monospace;
+}

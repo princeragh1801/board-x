@@ -1,4 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export default defineConfig({
   testDir: './e2e',
@@ -10,6 +12,8 @@ export default defineConfig({
       command: 'node server/index.ts',
       url: 'http://localhost:1234/health',
       reuseExistingServer: true,
+      // The admin console tests make the first admin account with this known setup code
+      env: { ADMIN_DIR: join(tmpdir(), 'boardx-admin-e2e'), ADMIN_SETUP_CODE: 'E2ETESTS' },
     },
     {
       command: 'npm run dev -- --port 5199 --strictPort',

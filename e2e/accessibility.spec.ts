@@ -445,3 +445,17 @@ test('axe: the language dialog (both pickers) and typing in your language have n
   await expect(page.getByTestId('typing-output')).toHaveText('नमस्ते');
   await expectNoAxeViolations(page, 'type in your language');
 });
+
+test('axe: the admin console sign-in and "Connect to school" have no violations', async ({
+  page,
+}) => {
+  await page.goto('/?admin');
+  await expect(page.getByTestId('admin-signin')).toBeVisible();
+  await expectNoAxeViolations(page, 'admin sign-in');
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('school');
+  await page.getByTestId('more-panel').locator('[data-more-tool="connect-school"]').click();
+  await expect(page.getByTestId('school-connect')).toBeVisible();
+  await expectNoAxeViolations(page, 'connect to school');
+});

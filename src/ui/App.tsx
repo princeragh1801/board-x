@@ -77,6 +77,9 @@ import { ShareLessonDialog } from '../replay/ShareLessonDialog';
 import { RecordingBadge } from '../replay/RecordingBadge';
 import { SearchDialog } from '../tools/search/SearchDialog';
 import { TypeInLanguage } from '../tools/typing/TypeInLanguage';
+import { SchoolConnectDialog } from '../admin/SchoolConnectDialog';
+import { usePanelLink } from '../admin/usePanelLink';
+import { countUsage } from '../admin/panelLink';
 import { deviceInkReader, indexLesson, type BoardPage } from '../tools/search/indexer';
 import { LessonTranscriber } from '../tools/search/transcriber';
 
@@ -270,6 +273,7 @@ export function App() {
       transcript,
     });
     setNotice('replay.saved');
+    countUsage('lessons');
     // Read the writing now, on this device, so the lesson is ready to search
     void indexLesson(lessonStore, id, inkReader).catch(() => undefined);
   }, [recorder, lessonStore, settings.language, setNotice, inkReader]);
@@ -279,6 +283,10 @@ export function App() {
     stopRef.current = stopRecording;
   }, [stopRecording]);
   useEffect(() => () => void stopRef.current(), [session]);
+  // This board as a school's panel (T39)
+  const panelLink = usePanelLink();
+  const [schoolDialog, setSchoolDialog] = useState(false);
+  const closeSchoolDialog = useCallback(() => setSchoolDialog(false), []);
   const [typing, setTyping] = useState(false);
   const closeTyping = useCallback(() => setTyping(false), []);
   const [searchDialog, setSearchDialog] = useState(false);
@@ -420,6 +428,7 @@ export function App() {
     else if (id === 'voice') setVoiceOn((v) => !v);
     else if (id === 'ink-to-text') setHandwriting(true);
     else if (id === 'type-in-language') setTyping(true);
+    else if (id === 'connect-school') setSchoolDialog(true);
     else if (id === 'grapher' || id === 'equation') setStemDialog(id);
     else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
     else if (id === 'record') void (recorder ? stopRecording() : startRecording());
@@ -654,6 +663,7 @@ export function App() {
           onClose={closeLessonsDialog}
         />
       )}
+      {schoolDialog && <SchoolConnectDialog link={panelLink} onClose={closeSchoolDialog} />}
       {typing && engine && (
         <TypeInLanguage engine={engine} uiLanguage={settings.language} onClose={closeTyping} />
       )}
