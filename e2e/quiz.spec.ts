@@ -22,7 +22,11 @@ test('a quiz: the teacher asks, 40 students answer at once, results and reports'
   await teacher.getByRole('radio', { name: 'B is the right answer' }).click();
   await teacher.getByTestId('quiz-start').click();
 
-  // Not live yet, so the board starts sharing and shows the join code
+  // The question works offline; "Let phones answer" shares the board and shows the join code
+  await teacher
+    .getByTestId('activity-card')
+    .getByRole('button', { name: 'Let phones answer' })
+    .click();
   const code = (await teacher.getByTestId('join-code').textContent())!.replace(' ', '');
   await teacher.keyboard.press('Escape');
   const card = teacher.getByTestId('activity-card');
@@ -98,6 +102,7 @@ test('poll and fill-in questions show grouped live results', async ({ browser })
   await teacher.getByTestId('quiz-question').fill('Plants make food by ___');
   await teacher.getByRole('textbox', { name: /Accepted answers/ }).fill('photosynthesis');
   await teacher.getByTestId('quiz-start').click();
+  await teacher.getByRole('button', { name: 'Let phones answer' }).click();
   const code = (await teacher.getByTestId('join-code').textContent())!.replace(' ', '');
   await teacher.keyboard.press('Escape');
 

@@ -329,7 +329,7 @@ Repeat these steps:
 - [x] **T21 Quizzes and polls.** Depends on: T19
   - Build: MCQ, true/false and fill-in questions; polls; live results; exit tickets; reports.
   - Done when: 40 simulated students can answer at once.
-- [ ] **T22 QR answer cards.** Depends on: T21
+- [x] **T22 QR answer cards.** Depends on: T21
   - Build: printable cards; camera scan that reads A/B/C/D for the whole class. Spec: “USP features” section 2.
   - Done when: a test photo of 30 cards scans correctly.
 - [ ] **T23 Multi-player zones.** Depends on: T06

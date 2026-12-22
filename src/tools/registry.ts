@@ -258,6 +258,22 @@ const builtIn: ToolDef[] = [
     keywords: ['report', 'results', 'marks', 'scores', 'quiz', 'csv', 'spreadsheet'],
   },
   {
+    id: 'scan-cards',
+    label: 'tool.scanCards',
+    icon: 'camera',
+    group: 'classroom',
+    kind: 'panel',
+    keywords: ['cards', 'answer cards', 'scan', 'camera', 'qr', 'no phones', 'mcq'],
+  },
+  {
+    id: 'print-cards',
+    label: 'tool.printCards',
+    icon: 'filePdf',
+    group: 'classroom',
+    kind: 'action',
+    keywords: ['cards', 'answer cards', 'print', 'pdf', 'qr', 'class set'],
+  },
+  {
     id: 'install',
     label: 'tool.install',
     icon: 'install',

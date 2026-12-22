@@ -1103,3 +1103,81 @@ met.
   Classroom (T28).
 - Identity is a name typed on the device. Class lists (T11) could give a pick-your-name list
   instead.
+
+## T22 QR answer cards
+
+**Plan.** Printable cards that need no phones: each student holds up a numbered square marker,
+turned so their answer letter (A–D) is at the top. The board's (or a laptop's) camera reads the
+whole class at once and counts every card as an answer to the running question. All of it runs
+on the device, with no network and no paid service.
+- Marker: a 7×7 grid with a black border and a 5×5 code. The codes come from a codebook searched
+  so any two codes, in any rotation, differ in at least 8 cells. 64 cards per class; up to 2
+  misread cells are corrected and 3 are refused.
+- Detector written from scratch (no OpenCV): adaptive threshold → connected components → four
+  corners → homography → sample cells → decode. The answer is the card edge that points up in
+  the image.
+- Quizzes must work without a live board (cards are for classes without phones), so the teacher
+  always has a class channel, synced only while sharing.
+
+**Built.**
+- `scripts/gen-card-codes.mjs` → `src/tools/cards/codes.ts` (64 codes, minimum distance 8;
+  distance 9 gives only 34).
+- `src/tools/cards/marker.ts` (cells, rotation, decode with error correction),
+  `homography.ts`, `detect.ts` (threshold, components, corners, reading, answer from
+  orientation).
+- `src/tools/cards/printCards.ts`: A4 PDF (pdf-lib), one card per page, a 15 cm marker, letters
+  A–D printed upright by each edge, a small corner label "Card n · name". Names are drawn on a
+  canvas so every script prints. The printed roster is remembered so scans show names.
+- `scan.worker.ts` + `frameScanner.ts`: camera frames are decoded in a worker (main-thread
+  fallback).
+- `CardScanner.tsx`: camera view with green boxes and numbers on each card read, a checklist of
+  card numbers that turn green, "n of N cards read", a warning when a card shows a letter that
+  isn't a choice, and "Scan a photo" when there is no camera.
+- `CardScanSession.tsx`: connects the scanner to the running question. Card answers are stored
+  as `card-<n>`; scanning a card again changes its answer, never double-counts.
+- `PrintCardsDialog.tsx`: choose a class list (names) or "Numbers only" plus a count.
+- Tools `scan-cards` and `print-cards` (Classroom group, in More; the default toolbars are
+  unchanged). The question card offers "Scan answer cards" (questions with ≤ 4 choices) and
+  "Let phones answer" (when not live).
+- Change to T21: Start no longer shares the board by itself. The question opens on the board at
+  once, offline; "Let phones answer" shares it. `useQuizHost` lost its queue.
+- Test helpers: `src/test/answerCardPhoto.ts` draws a synthetic classroom photo (people,
+  uneven light, perspective, tilt up to 30°, thumbs over the margins, blur, noise);
+  `src/test/png.ts` encodes it as PNG.
+- Strings in all 5 languages; camera icon; scanner CSS.
+
+**Check.** Done when "a test photo of 30 cards scans correctly": met.
+- Unit (`cards.test.ts`): a 1080p photo of 30 cards → all 30 ids and answers exact. A harder one
+  with 40 cards at 40–60 px, ±30° tilt and noise → all 40 exact (about 50 ms). An empty photo →
+  nothing found. Codebook distance, decoding in all rotations with 2 errors (3 refused),
+  homography round trip.
+- Unit (`cardsUi.test.tsx`): PDF page count and A4 size, count limits, roster saved, card ids
+  read from answer keys, re-scan replaces, letters outside the choices and closed questions are
+  refused, and the scanner checklist updates live with the camera fallback message.
+- e2e (`e2e/cards.spec.ts`):
+  1. Print 30 cards → "BoardX answer cards.pdf" downloads.
+  2. Start a 4-choice MCQ offline → Scan answer cards → upload the 30-card photo → "30 of 30
+     cards read", 30 green chips, the card shows "30 answered", and the result bars match the
+     photo's answers exactly.
+  3. Chrome's fake camera plays the photo: the live camera path (worker) reads all 30.
+- Quiz e2e and axe updated for "Let phones answer". Axe also covers the scanner and the print
+  dialog.
+- Lint, typecheck and Prettier are clean; 285 unit tests and 60 e2e tests pass.
+
+**Manual test.**
+1. More → "Print answer cards" → pick the class list (or "Numbers only", 30) → Download. Print
+   on A4; give each student their card.
+2. More → "Quiz and poll" → a multiple-choice question with up to 4 choices → Start.
+3. On the card, tap "Scan answer cards". Allow the camera. Students hold up their cards with
+   their answer at the top; sweep the camera slowly across the room. Each card gets a green box
+   and its number turns green in the checklist.
+4. Close the scanner → Show results.
+5. No camera? Take a photo of the class on any phone, send it to the board, and use "Scan a
+   photo".
+
+**Follow-ups.**
+- Real-camera trials in a classroom: distance limits, glare on laminated cards, low light.
+  Cards are 15 cm; smaller cards (two per page) could be an option once tested.
+- More than 64 cards needs a bigger grid.
+- Undo a wrongly scanned card from the checklist (tap a chip to clear it).
+- Phone-as-camera: scan with the paired phone remote (T20) and send the reads to the board.

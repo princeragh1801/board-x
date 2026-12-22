@@ -3,7 +3,20 @@ import { Icon } from '../../ui/icons';
 import { Widget } from '../classroom/Widget';
 import type { SyncConnection } from '../../sync/SyncConnection';
 import { useSyncState } from '../../ui/LiveBoard';
-import { hasChoices, isGraded, tally, type Activity, type Answer, type AnswerKey } from './model';
+import {
+  hasChoices,
+  isGraded,
+  optionCount,
+  tally,
+  type Activity,
+  type Answer,
+  type AnswerKey,
+} from './model';
+
+/** Answer cards have four edges, so they work for questions with up to four choices. */
+export function canScan(a: Pick<Activity, 'kind' | 'options'>): boolean {
+  return hasChoices(a.kind) && optionCount(a) <= 4;
+}
 import { KIND_LABELS, optionLabels } from './labels';
 import { ResultBars } from './ResultBars';
 
@@ -12,6 +25,10 @@ export interface ActivityControls {
   reveal: () => void;
   close: () => void;
   finish: () => void;
+  /** Share the board so students can answer on phones (offered while it isn't live) */
+  letPhonesAnswer?: () => void;
+  /** Read students' answer cards with the camera (offered for questions with up to 4 choices) */
+  scanCards?: () => void;
 }
 
 /** Results of a question, shaped for its kind (shared by the board card and students' screens). */
@@ -132,6 +149,18 @@ export function ActivityCard({
             <button className="bx-btn bx-btn--text" onClick={controls.reveal}>
               <Icon name="check" />
               {t('quiz.reveal')}
+            </button>
+          )}
+          {open && controls.scanCards && canScan(activity) && (
+            <button className="bx-btn bx-btn--text" onClick={controls.scanCards}>
+              <Icon name="qr" />
+              {t('cards.scan')}
+            </button>
+          )}
+          {open && controls.letPhonesAnswer && (
+            <button className="bx-btn bx-btn--text" onClick={controls.letPhonesAnswer}>
+              <Icon name="phone" />
+              {t('quiz.letPhones')}
             </button>
           )}
           {open ? (

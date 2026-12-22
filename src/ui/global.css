@@ -1746,3 +1746,73 @@ body,
 .bx-student .bx-bars__track {
   grid-area: track;
 }
+
+/* Answer-card scanner: camera view with green boxes, checklist of card numbers beside it */
+.bx-dialog:has(.bx-scan) {
+  width: min(1100px, 100%);
+}
+.bx-scan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.bx-scan__view {
+  position: relative;
+  flex: 2 1 380px;
+  aspect-ratio: 16 / 9;
+  background: #111;
+  border-radius: var(--bx-radius);
+  overflow: hidden;
+}
+.bx-scan__video,
+.bx-scan__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bx-scan__message {
+  position: absolute;
+  inset: auto 12px 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+}
+.bx-scan__side {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bx-scan__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+}
+.bx-scan__grid li {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 8px;
+  border: 2px solid var(--bx-panel-border);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--bx-muted);
+}
+.bx-scan__grid li.is-done {
+  background: var(--bx-success);
+  border-color: var(--bx-success);
+  color: var(--bx-on-accent);
+}
+.bx-scan__invalid {
+  margin: 0;
+  color: var(--bx-danger);
+  font-weight: 600;
+}

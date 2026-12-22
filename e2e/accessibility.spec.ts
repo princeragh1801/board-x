@@ -197,6 +197,11 @@ test('axe: the quiz composer, board card, student sheet and reports have no viol
   await page.getByTestId('quiz-question').fill('The Sun is a star');
   await page.getByRole('radio', { name: 'True', exact: true }).click();
   await page.getByTestId('quiz-start').click();
+  await page.getByRole('button', { name: 'Scan answer cards' }).click();
+  await expect(page.getByTestId('card-scanner')).toBeVisible();
+  await expectNoAxeViolations(page, 'answer card scanner');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Let phones answer' }).click();
   const code = (await page.getByTestId('join-code').textContent())!.replace(' ', '');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Show results' }).click();
@@ -220,4 +225,9 @@ test('axe: the quiz composer, board card, student sheet and reports have no viol
   await page.getByTestId('more-panel').getByRole('button', { name: 'Quiz reports' }).click();
   await page.getByTestId('report').locator('summary').click();
   await expectNoAxeViolations(page, 'quiz reports');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('print');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Print answer cards' }).click();
+  await expectNoAxeViolations(page, 'print answer cards');
 });

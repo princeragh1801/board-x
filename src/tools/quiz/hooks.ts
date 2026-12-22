@@ -20,25 +20,45 @@ export function useChanges(source: { onChange(cb: () => void): () => void } | nu
   return useSyncExternalStore(subscribe, () => version.current);
 }
 
-/** The class activity room that goes with the live board (teacher and students). */
+/**
+ * The class activity. The teacher's device always has one, so questions also work with answer
+ * cards and no network; while the board is live it is connected to the class room so phones can
+ * answer too. A student gets the room's activity while they're in a live board.
+ */
 export function useClassroom(live: LiveRoom | null) {
-  const [link, setLink] = useState<{ channel: ClassChannel; sync: SyncConnection } | null>(null);
+  const [own] = useState(() => new ClassChannel());
+  const [ownSync, setOwnSync] = useState<SyncConnection | null>(null);
+  const [guest, setGuest] = useState<{ channel: ClassChannel; sync: SyncConnection } | null>(null);
   const code = live?.code;
   const role = live?.role;
   const server = live?.server;
+
   useEffect(() => {
-    if (!code || !role || !server) return;
-    const channel = new ClassChannel();
-    const sync = new SyncConnection(channel.doc, { code: classRoom(code), role, server });
+    if (role !== 'host' || !code || !server) return;
+    const sync = new SyncConnection(own.doc, { code: classRoom(code), role, server });
     // The connection lives as long as the live board; React state just exposes it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLink({ channel, sync });
+    setOwnSync(sync);
     return () => {
       sync.destroy();
-      setLink(null);
+      setOwnSync(null);
     };
-  }, [code, role, server]);
-  return link;
+  }, [own, role, code, server]);
+
+  useEffect(() => {
+    if (role !== 'guest' || !code || !server) return;
+    const channel = new ClassChannel();
+    const sync = new SyncConnection(channel.doc, { code: classRoom(code), role, server });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setGuest({ channel, sync });
+    return () => {
+      sync.destroy();
+      setGuest(null);
+    };
+  }, [role, code, server]);
+
+  if (role === 'guest') return guest ? { ...guest, role } : null;
+  return { channel: own, sync: ownSync, role: 'host' as const };
 }
 
 export const QUIZ_HISTORY_ID = 'boardx-quiz';
@@ -60,39 +80,12 @@ export function useQuizHistory(): QuizHistory | null {
   return history;
 }
 
-/**
- * The teacher's controls. Starting a question when the board isn't live yet starts sharing first
- * (`goLive`); the question goes out as soon as the class room is connected.
- */
-export function useQuizHost(
-  channel: ClassChannel | null,
-  history: QuizHistory | null,
-  goLive: () => void,
-) {
-  const [queued, setQueued] = useState<ActivityDraft | null>(null);
-
-  const startNow = useCallback(
-    (ch: ClassChannel, draft: ActivityDraft) => {
-      const activity = ch.start(draft);
-      history?.setKey(activity.id, draft.correct);
-    },
-    [history],
-  );
-
-  useEffect(() => {
-    if (!queued || !channel) return;
-    startNow(channel, queued);
-    // The queued question has been sent; clear it.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setQueued(null);
-  }, [queued, channel, startNow]);
-
+/** The teacher's controls for the running question. */
+export function useQuizHost(channel: ClassChannel | null, history: QuizHistory | null) {
   const start = (draft: ActivityDraft) => {
-    if (channel) startNow(channel, draft);
-    else {
-      setQueued(draft);
-      goLive();
-    }
+    if (!channel) return;
+    const activity = channel.start(draft);
+    history?.setKey(activity.id, draft.correct);
   };
 
   const key = (): AnswerKey | undefined => {
@@ -125,7 +118,6 @@ export function useQuizHost(
 
   return {
     start,
-    waiting: !!queued,
     key,
     close,
     finish,

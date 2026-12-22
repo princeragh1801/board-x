@@ -41,6 +41,9 @@ import { useClassroom, useQuizHistory, useQuizHost } from '../tools/quiz/hooks';
 import { ClassActivity } from '../tools/quiz/ClassActivity';
 import { QuizComposer } from '../tools/quiz/QuizComposer';
 import { ReportsDialog } from '../tools/quiz/Reports';
+import { canScan } from '../tools/quiz/ActivityCard';
+import { CardScanSession } from '../tools/cards/CardScanSession';
+import { PrintCardsDialog } from '../tools/cards/PrintCardsDialog';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -132,7 +135,9 @@ export function App() {
   // Quizzes and polls run in the class room that goes with the live board.
   const classroom = useClassroom(live);
   const quizHistory = useQuizHistory();
-  const [quizDialog, setQuizDialog] = useState<'compose' | 'reports' | null>(null);
+  const [quizDialog, setQuizDialog] = useState<'compose' | 'reports' | 'scan' | 'print' | null>(
+    null,
+  );
   const closeQuizDialog = useCallback(() => setQuizDialog(null), []);
 
   // Live board: share this board with a QR code / code, or join someone else's.
@@ -143,11 +148,10 @@ export function App() {
       setLiveDialog('share');
     }
   };
-  const quiz = useQuizHost(
-    live?.role === 'host' ? (classroom?.channel ?? null) : null,
-    quizHistory,
-    openLive,
-  );
+  const hostChannel = classroom?.role === 'host' ? classroom.channel : null;
+  const quiz = useQuizHost(hostChannel, quizHistory);
+  const running = hostChannel?.activity();
+  const scannable = !!running && running.state === 'open' && canScan(running);
   const stopLive = (notice: MessageKey) => {
     leave();
     setLiveDialog(null);
@@ -205,6 +209,8 @@ export function App() {
     else if (id === 'join') setLiveDialog('join');
     else if (id === 'quiz') setQuizDialog('compose');
     else if (id === 'quiz-reports') setQuizDialog('reports');
+    else if (id === 'print-cards') setQuizDialog('print');
+    else if (id === 'scan-cards') setQuizDialog(scannable ? 'scan' : 'compose');
     else if (id === 'remote') {
       remote.pair();
       setRemoteDialog(true);
@@ -339,12 +345,16 @@ export function App() {
           onClose={closeLanguageDialog}
         />
       )}
-      {live && classroom && (
+      {classroom && (
         <ClassActivity
-          role={live.role}
+          role={classroom.role}
           channel={classroom.channel}
           sync={classroom.sync}
-          controls={quiz}
+          controls={{
+            ...quiz,
+            letPhonesAnswer: live ? undefined : openLive,
+            scanCards: () => setQuizDialog('scan'),
+          }}
           answerKey={quiz.key}
         />
       )}
@@ -358,6 +368,10 @@ export function App() {
           onClose={closeQuizDialog}
         />
       )}
+      {quizDialog === 'scan' && hostChannel && (
+        <CardScanSession channel={hostChannel} onClose={closeQuizDialog} />
+      )}
+      {quizDialog === 'print' && <PrintCardsDialog onClose={closeQuizDialog} />}
       {quizDialog === 'reports' && quizHistory && (
         <ReportsDialog history={quizHistory} onClose={closeQuizDialog} />
       )}
