@@ -196,6 +196,8 @@ export interface CanvasEngine {
    */
   beginBatch(): void;
   endBatch(): void;
+  /** Pan and zoom so everything on the page is in view (used when replaying a lesson) */
+  scrollToContent(): void;
   /** The visible area in scene coordinates */
   getViewportRect(): Rect;
   /** Render a scene to PNG (defaults to the current page) */

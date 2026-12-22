@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { openBoard } from './helpers';
+import { drawStroke, openBoard } from './helpers';
 
 /** Run axe (WCAG 2.1 A/AA rules) and fail with a readable list of problems. */
 async function expectNoAxeViolations(page: Page, label: string) {
@@ -239,4 +239,28 @@ test('axe: team zones have no violations', async ({ page }) => {
   await page.getByTestId('more-panel').getByRole('button', { name: 'Team zones' }).click();
   await page.getByRole('radio', { name: '4 teams' }).click();
   await expectNoAxeViolations(page, 'team zones');
+});
+
+test('axe: lesson recordings, the replay player and lesson sharing have no violations', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('record');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Record lesson' }).click();
+  await expect(page.getByTestId('recording')).toBeVisible();
+  await expectNoAxeViolations(page, 'recording badge');
+  await drawStroke(page);
+  await page.getByTestId('recording-stop').click();
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('recordings');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Lesson recordings' }).click();
+  await expect(page.getByTestId('lesson-item')).toHaveCount(1);
+  await expectNoAxeViolations(page, 'lesson recordings');
+  await page.getByRole('button', { name: /^Play / }).click();
+  await expect(page.getByTestId('replay')).toBeVisible();
+  await expectNoAxeViolations(page, 'replay player');
+  await page.getByRole('button', { name: 'Share this lesson' }).click();
+  await expect(page.getByTestId('lesson-link')).toBeVisible();
+  await expectNoAxeViolations(page, 'share lesson');
 });

@@ -1235,3 +1235,91 @@ every team's ink on the board page as normal pen strokes, in one undo step.
 - Zone ink is lost if the app is reloaded before Finish: persist it in the board document.
 - Palm rejection inside zones (the board's own gestures don't run there).
 - Per-zone text and shapes; winner animation when the race ends.
+
+## T24 Lesson replay
+
+**Plan.** "Record lesson" saves the board stroke by stroke with the teacher's voice. The lesson
+plays back on the board at any speed and from any point, and can be shared by link, QR code or
+WhatsApp. A recording is a timeline of board changes, not a video, so it stays small, sharp at
+any screen size, and searchable later (T35). Recording and playback work offline. Only
+sharing needs the network (the sync server).
+
+**Built.**
+- `src/replay/timeline.ts`:
+  - `TimelineRecorder` stores each page switch with that page's elements, then only the
+    elements added, changed or removed.
+  - Copies of a stroke saved while it was being drawn become references to the finished
+    stroke (its first n points), so a 10-minute lesson is well under 2 MB.
+  - `TimelinePlayer` rebuilds the board at any time: forward is incremental, backward replays
+    from the start (fast).
+- `src/replay/LessonRecorder.ts`:
+  - Captures finished strokes at once, and strokes being drawn every 100 ms.
+  - Page switches are captured through the session; changes that don't come from this canvas
+    (another device, page loads) through a 1 s check.
+  - The voice is recorded with MediaRecorder. Board times are measured from the moment the
+    audio starts.
+- `src/replay/lesson.ts`: one `.boardx-lesson` file (a zip of `lesson.json` and the audio,
+  stored uncompressed).
+- `src/replay/LessonStore.ts`: lessons on the device (IndexedDB).
+- `server/lessonShare.ts`: the sync server stores uploaded lessons under random 12-character
+  ids. It also has CORS, a size limit and a zip check. Lessons are never listed.
+  `src/replay/share.ts`: upload, download, and `?lesson=` links.
+- UI:
+  - `RecordingBadge`: red dot, time, Stop. It says when there is no microphone.
+  - `LessonsDialog`: start recording, open a lesson file, and per lesson play, share, download
+    or delete (two taps).
+  - `ShareLessonDialog`: QR code, link, copy, WhatsApp. When offline it offers to download the
+    file instead.
+  - `ReplayPlayer`:
+    - Play/pause, ±10 s, a seek bar, 1× / 1.5× / 2× speed, page number, share and close;
+      the Space and Escape keys work.
+    - With audio, the audio element is the clock, so ink matches the voice after seeking,
+      speed changes or a stall.
+    - Each page's ink is fitted to the viewer's screen.
+- While replaying, the board can't be edited: a shield over the board, the toolbar and page bar
+  are hidden, and undo and tool keys are off. Closing reloads the real page.
+- Opening a `?lesson=` link fetches the lesson and plays it.
+- Engine: `scrollToContent`. Session: `reload()`.
+- Tools `record` and `lessons` (Present group, in More). Strings in all 5 languages.
+
+**Check.** Done when "a 10-minute lesson replays in sync": met.
+- Unit (`timeline.test.ts`): a simulated 10-minute lesson (strokes drawn point by point,
+  erasing, new pages, going back to earlier pages) replays exactly at every captured moment.
+  300 random seeks also match. The file stays small.
+- e2e (`e2e/replay.spec.ts`):
+  1. A 10-minute lesson with 10 minutes of real audio is opened from a file. At 1:35, 4:59,
+     5:01 and 9:35 it plays for 1.5 s. The audio clock and the board agree (the right number
+     of strokes and the right page).
+  2. The board can't be edited during the replay, and closing gives it back unchanged.
+  3. A real recording with Chrome's fake microphone: 3 strokes, a new page, 1 stroke → saved
+     with voice. Playback shows 1, then 3 strokes, then page 2.
+  4. Share → link → a phone-sized second browser opens the link and sees the same lesson.
+- Server (`server/lessons.test.ts`): upload and download round-trip with audio; files that
+  aren't lessons, unknown ids, path tricks and oversize uploads are refused.
+- Unit (`replayUi.test.tsx`): recorder timing (settled, drawing bursts, page switch, changes
+  from elsewhere, nothing after stop), lesson file round-trip, player seek/play/speed/Escape,
+  lessons list order, two-tap delete, and a bad file.
+- Axe: recording badge, lessons list, player and share dialog have no violations.
+- Bug found and fixed: in development React mounts components twice (StrictMode), and the audio
+  URL was revoked after the first mount. It is now made and revoked in one effect.
+- Lint, typecheck and Prettier are clean; 315 unit tests and 66 e2e tests pass.
+
+**Manual test.**
+1. More → "Record lesson" → allow the microphone. Teach for a few minutes: write, add pages,
+   erase, talk.
+2. Stop → "Lesson saved". More → "Lesson recordings" → play: ink appears stroke by stroke in
+   time with your voice. Try seeking, 2× speed and ±10 s.
+3. Share → scan the QR code with a phone (same network as the sync server) → the lesson plays
+   on the phone.
+4. Offline: Share says so and offers "Download the lesson file". Open that file on another
+   device from "Lesson recordings" → "Open a lesson file".
+
+**Follow-ups.**
+- The spec says every session saves automatically. Recording is a button for now, because
+  always-on recording (especially the microphone) is a privacy and storage decision for the
+  product owner.
+- Pause and resume a recording; trim the start and end; rename lessons.
+- Record the teacher's zoom and pan, so the replay follows their view instead of fitting each
+  page.
+- Shared lessons never expire on the server: add expiry, quotas and accounts (T39).
+- Transcripts for search (T35).

@@ -258,6 +258,22 @@ const builtIn: ToolDef[] = [
     keywords: ['report', 'results', 'marks', 'scores', 'quiz', 'csv', 'spreadsheet'],
   },
   {
+    id: 'record',
+    label: 'tool.record',
+    icon: 'record',
+    group: 'present',
+    kind: 'action',
+    keywords: ['record', 'recording', 'replay', 'lecture', 'voice', 'audio', 'video', 'lesson'],
+  },
+  {
+    id: 'lessons',
+    label: 'tool.lessons',
+    icon: 'play',
+    group: 'present',
+    kind: 'panel',
+    keywords: ['recordings', 'replay', 'lessons', 'watch', 'playback', 'share', 'lecture'],
+  },
+  {
     id: 'zones',
     label: 'tool.zones',
     icon: 'zones',

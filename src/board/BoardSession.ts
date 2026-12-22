@@ -141,6 +141,12 @@ export class BoardSession {
     this.engine.loadScene(scene);
   }
 
+  /** Show the stored current page again (e.g. after a lesson replay used the canvas). */
+  reload(): void {
+    this.flush();
+    this.loadFromStore();
+  }
+
   /** Switch to another page, saving the current one first. */
   goToPage(pageId: string): void {
     if (pageId === this.pageId || !this.store.hasPage(pageId)) return;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BoardCanvas, type CanvasEngine } from '../canvas';
 import { useBoardSession } from '../board/useBoardSession';
 import type { BoardSession } from '../board/BoardSession';
@@ -45,6 +45,14 @@ import { canScan } from '../tools/quiz/ActivityCard';
 import { CardScanSession } from '../tools/cards/CardScanSession';
 import { PrintCardsDialog } from '../tools/cards/PrintCardsDialog';
 import { ZoneBoard } from '../tools/zones/ZoneBoard';
+import { LessonRecorder } from '../replay/LessonRecorder';
+import { sharedLessonStore } from '../replay/LessonStore';
+import { newLessonId, unpackLesson, type Lesson } from '../replay/lesson';
+import { downloadLesson, parseLessonLink } from '../replay/share';
+import { ReplayPlayer } from '../replay/ReplayPlayer';
+import { LessonsDialog } from '../replay/LessonsDialog';
+import { ShareLessonDialog } from '../replay/ShareLessonDialog';
+import { RecordingBadge } from '../replay/RecordingBadge';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
@@ -63,8 +71,11 @@ export function App() {
   const [liveDialog, setLiveDialog] = useState<'share' | 'join' | 'guest' | null>(null);
   const closeLiveDialog = useCallback(() => setLiveDialog(null), []);
   const handleReady = useCallback((e: CanvasEngine) => setEngine(e), []);
-  useUndoShortcuts(session);
-  const gestures = useGestures(engine, session);
+  // A lesson replay borrows the canvas: the board can't be edited (keys, gestures) meanwhile.
+  const [replaying, setReplaying] = useState<Lesson | null>(null);
+  const editable = replaying ? null : session;
+  useUndoShortcuts(editable);
+  const gestures = useGestures(engine, editable);
   const fileImport = useFileImport(engine, session);
   const remote = useRemoteHost(engine, session, fileImport.importFiles);
   const [remoteDialog, setRemoteDialog] = useState(false);
@@ -76,7 +87,7 @@ export function App() {
   const [a11yDialog, setA11yDialog] = useState(false);
   const closeA11yDialog = useCallback(() => setA11yDialog(false), []);
   useEffect(() => applyDisplaySettings(settings), [settings]);
-  useToolShortcuts(engine, session);
+  useToolShortcuts(engine, editable);
 
   // Short message at the top of the screen (e.g. "Select some text first").
   const [notice, setNoticeState] = useState<{
@@ -133,6 +144,62 @@ export function App() {
 
   const [latencyPanel, setLatencyPanel] = useState(false);
   const [zones, setZones] = useState(false);
+
+  // Lesson replay: record the board (and voice), play it back, share it by link and QR code.
+  const lessonStore = sharedLessonStore();
+  const [recorder, setRecorder] = useState<LessonRecorder | null>(null);
+  const [lessonsDialog, setLessonsDialog] = useState(false);
+  const closeLessonsDialog = useCallback(() => setLessonsDialog(false), []);
+  const [sharingLesson, setSharingLesson] = useState<Lesson | null>(null);
+  const closeShareLesson = useCallback(() => setSharingLesson(null), []);
+  const startRecording = async () => {
+    if (!engine || !session || recorder) return;
+    setLessonsDialog(false);
+    const stream = await navigator.mediaDevices
+      ?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      .catch(() => null);
+    if (!stream) setNotice('replay.noMic');
+    setRecorder(new LessonRecorder(engine, session, { stream }));
+  };
+  const stopRecording = useCallback(async () => {
+    if (!recorder) return;
+    setRecorder(null);
+    const { timeline, audio } = await recorder.stop();
+    const date = new Date(recorder.startedAt).toLocaleString(settings.language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    await lessonStore.save({
+      id: newLessonId(),
+      title: t('replay.title', { date }),
+      createdAt: recorder.startedAt,
+      duration: timeline.duration,
+      timeline,
+      audio,
+    });
+    setNotice('replay.saved');
+  }, [recorder, lessonStore, settings.language, setNotice]);
+  // A recording belongs to one board session: stop and save it if the board changes.
+  const stopRef = useRef(stopRecording);
+  useEffect(() => {
+    stopRef.current = stopRecording;
+  }, [stopRecording]);
+  useEffect(() => () => void stopRef.current(), [session]);
+  const closeReplay = useCallback(() => {
+    setReplaying(null);
+    session?.reload();
+  }, [session]);
+  // Opened from a shared lesson link: fetch it and play it over the board.
+  const lessonLinkDone = useRef(false);
+  useEffect(() => {
+    if (!engine || !session || lessonLinkDone.current) return;
+    lessonLinkDone.current = true;
+    const link = parseLessonLink(location.search);
+    if (!link) return;
+    downloadLesson(link.id, link.server)
+      .then((data) => setReplaying(unpackLesson(data)))
+      .catch(() => setNotice('replay.openFailed'));
+  }, [engine, session, setNotice]);
   const closeZones = useCallback(() => setZones(false), []);
 
   // Quizzes and polls run in the class room that goes with the live board.
@@ -213,6 +280,8 @@ export function App() {
     else if (id === 'quiz') setQuizDialog('compose');
     else if (id === 'quiz-reports') setQuizDialog('reports');
     else if (id === 'zones') setZones(true);
+    else if (id === 'record') void (recorder ? stopRecording() : startRecording());
+    else if (id === 'lessons') setLessonsDialog(true);
     else if (id === 'print-cards') setQuizDialog('print');
     else if (id === 'scan-cards') setQuizDialog(scannable ? 'scan' : 'compose');
     else if (id === 'remote') {
@@ -274,7 +343,7 @@ export function App() {
 
   return (
     <main
-      className="board-root"
+      className={`board-root${replaying ? ' is-replaying' : ''}`}
       data-testid="board-root"
       data-engine={engine?.kind ?? 'loading'}
       data-ready={session ? 'true' : 'false'}
@@ -377,6 +446,36 @@ export function App() {
       )}
       {quizDialog === 'print' && <PrintCardsDialog onClose={closeQuizDialog} />}
       {zones && engine && <ZoneBoard engine={engine} onClose={closeZones} />}
+      {recorder && <RecordingBadge recorder={recorder} onStop={() => void stopRecording()} />}
+      {lessonsDialog && (
+        <LessonsDialog
+          store={lessonStore}
+          recording={!!recorder}
+          onRecord={() => void startRecording()}
+          onPlay={(l) => {
+            setLessonsDialog(false);
+            setReplaying(l);
+          }}
+          onShare={setSharingLesson}
+          onClose={closeLessonsDialog}
+        />
+      )}
+      {replaying && engine && (
+        <ReplayPlayer
+          key={replaying.id}
+          lesson={replaying}
+          engine={engine}
+          onClose={closeReplay}
+          onShare={() => setSharingLesson(replaying)}
+        />
+      )}
+      {sharingLesson && (
+        <ShareLessonDialog
+          lesson={sharingLesson}
+          onClose={closeShareLesson}
+          onCopied={() => setNotice('sync.linkCopied')}
+        />
+      )}
       {quizDialog === 'reports' && quizHistory && (
         <ReportsDialog history={quizHistory} onClose={closeQuizDialog} />
       )}

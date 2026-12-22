@@ -522,6 +522,16 @@ export class ExcalidrawEngine implements CanvasEngine {
     }
   }
 
+  scrollToContent(): void {
+    const elements = this.api.getSceneElements();
+    if (!elements.length) return;
+    this.api.scrollToContent(elements, {
+      fitToViewport: true,
+      viewportZoomFactor: 0.85,
+      animate: false,
+    });
+  }
+
   getViewportRect(): Rect {
     const s = this.api.getAppState();
     const zoom = s.zoom.value || 1;

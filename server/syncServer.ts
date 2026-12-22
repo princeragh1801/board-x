@@ -14,6 +14,9 @@ import * as syncProtocol from 'y-protocols/sync';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createLessonShare } from './lessonShare.ts';
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -33,6 +36,8 @@ export interface SyncServerOptions {
   maxPayload?: number;
   /** How often dead connections are detected and closed (ms) */
   pingInterval?: number;
+  /** Folder for shared lesson recordings */
+  lessonDir?: string;
 }
 
 interface Room {
@@ -158,7 +163,11 @@ export function createSyncServer(opts: SyncServerOptions = {}): SyncServer {
     if (room.conns.size === 0) dropRoomLater(room);
   }
 
+  const lessons = createLessonShare({
+    dir: opts.lessonDir ?? join(tmpdir(), 'boardx-lessons'),
+  });
   const server = http.createServer((req, res) => {
+    if (lessons(req, res)) return;
     if (req.url === '/health' || req.url === '/sync/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, rooms: rooms.size }));

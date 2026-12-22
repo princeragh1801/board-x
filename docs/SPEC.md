@@ -335,7 +335,7 @@ Repeat these steps:
 - [x] **T23 Multi-player zones.** Depends on: T06
   - Build: split the board into 2–4 team zones, each with its own tools.
   - Done when: two people can write in different zones at the same time.
-- [ ] **T24 Lesson replay.** Depends on: T19
+- [x] **T24 Lesson replay.** Depends on: T19
   - Build: record strokes and audio; stroke-by-stroke playback; share by link and QR.
   - Done when: a 10-minute lesson replays in sync.
 - [ ] **T25 STEM tools.** Depends on: T05

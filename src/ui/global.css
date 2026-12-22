@@ -1921,3 +1921,121 @@ body,
   gap: 2px;
   padding: 4px;
 }
+
+/* Lesson replay ---------------------------------------------------------------------------- */
+.bx-replay-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 54;
+}
+.bx-replay {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 56;
+  width: min(820px, calc(100% - 16px));
+  box-sizing: border-box;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bx-replay__title,
+.bx-replay__meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--bx-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bx-replay__title {
+  font-weight: 700;
+  color: var(--bx-text);
+}
+.bx-replay__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.bx-replay__seek {
+  flex: 1 1 160px;
+  min-height: var(--bx-target);
+  accent-color: var(--bx-accent);
+}
+.bx-replay__time {
+  font-variant-numeric: tabular-nums;
+  min-width: 10ch;
+  text-align: center;
+}
+.bx-rec {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 14px;
+  font-weight: 600;
+}
+.bx-rec__time {
+  font-variant-numeric: tabular-nums;
+}
+.bx-rec-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bx-danger);
+  flex: none;
+  animation: bx-rec-blink 1.2s ease-in-out infinite;
+}
+@keyframes bx-rec-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bx-rec-dot {
+    animation: none;
+  }
+}
+.bx-lessons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bx-lessons__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--bx-panel-border);
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.bx-lessons__info {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bx-lessons__info span {
+  color: var(--bx-muted);
+  font-size: 14px;
+}
+.bx-lessons__actions {
+  display: flex;
+  gap: 2px;
+}
+/* During a replay only the player's controls are shown */
+.is-replaying .bx-toolbar,
+.is-replaying .bx-pages {
+  display: none;
+}

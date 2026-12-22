@@ -135,6 +135,10 @@ export class FakeCanvasEngine implements CanvasEngine {
   sceneToClient(x: number, y: number) {
     return { x, y };
   }
+  scrollCount = 0;
+  scrollToContent() {
+    this.scrollCount += 1;
+  }
   clientToScene(x: number, y: number) {
     return { x, y };
   }
