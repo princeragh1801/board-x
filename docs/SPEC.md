@@ -371,7 +371,7 @@ Repeat these steps:
 - [x] **T34 Voice control.** Depends on: T12
   - Build: English and Hindi voice commands (next page, timer, show map, etc.).
   - Done when: 10 commands work.
-- [ ] **T35 Searchable lessons.** Depends on: T24, T32
+- [x] **T35 Searchable lessons.** Depends on: T24, T32
   - Build: search across boards and recordings using handwriting OCR and transcripts.
   - Done when: search finds a phrase spoken or written in a past lesson.
 - [ ] **T36 Meeting to action items.** Depends on: T26, T29

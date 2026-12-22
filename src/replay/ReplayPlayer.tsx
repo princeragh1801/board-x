@@ -17,8 +17,11 @@ export function ReplayPlayer({
   engine,
   onClose,
   onShare,
+  startAt = 0,
 }: {
   lesson: Lesson;
+  /** ms: where to start (e.g. a moment found by search) */
+  startAt?: number;
   engine: CanvasEngine;
   onClose: () => void;
   onShare?: () => void;
@@ -40,9 +43,10 @@ export function ReplayPlayer({
   }, [lesson]);
   const audio = useRef<HTMLAudioElement>(null);
   // Clock for lessons without a voice
-  const clock = useRef({ base: 0, startedAt: 0, running: false, speed: 1 });
+  const start = Math.max(0, Math.min(lesson.duration, startAt));
+  const clock = useRef({ base: start, startedAt: 0, running: false, speed: 1 });
   const [playing, setPlaying] = useState(false);
-  const [time, setTime] = useState(0);
+  const [time, setTime] = useState(start);
   const [speed, setSpeed] = useState<number>(1);
   const [pageIndex, setPageIndex] = useState(0);
 
@@ -149,7 +153,16 @@ export function ReplayPlayer({
         data-page={pageIndex + 1}
       >
         {audioUrl && (
-          <audio ref={audio} src={audioUrl} preload="auto" onEnded={() => setPlaying(false)} />
+          <audio
+            ref={audio}
+            src={audioUrl}
+            preload="auto"
+            onEnded={() => setPlaying(false)}
+            onLoadedMetadata={(e) => {
+              // Start where asked, once (later loads keep the viewer's place)
+              if (start && !e.currentTarget.currentTime) e.currentTarget.currentTime = start / 1000;
+            }}
+          />
         )}
         <p className="bx-replay__title">{lesson.title}</p>
         <div className="bx-replay__row">

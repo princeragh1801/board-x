@@ -1,5 +1,6 @@
 import { test, expect, chromium, type Page } from '@playwright/test';
 import { drawStroke, elementCount, openBoard } from './helpers';
+import { fakeSpeech } from './speech';
 import { packLesson, type Lesson } from '../src/replay/lesson';
 import { TimelineRecorder } from '../src/replay/timeline';
 import type { SceneElement } from '../src/canvas/types';
@@ -157,6 +158,9 @@ test('lesson replay: record with the microphone, replay stroke by stroke, share 
     const context = await browser.newContext({ baseURL });
     await context.grantPermissions(['microphone']);
     const page = await context.newPage();
+    // Playwright's headless Chromium crashes when asked about on-device speech (real Chrome
+    // doesn't): the lesson transcript listens through a stand-in
+    await fakeSpeech(page);
     await openBoard(page);
 
     await openTool(page, 'record', 'Record lesson');

@@ -4,29 +4,14 @@ import { Icon } from '../../ui/icons';
 import { matchCommand, type VoiceCommand } from './commands';
 import {
   VoiceListener,
+  allowOnline,
   installLocalVoice,
+  onlineAllowed,
   speechLang,
   voiceAvailability,
   type ListenerError,
 } from './recognizer';
-
-const ONLINE_KEY = 'boardx.voice.online';
-
-function onlineAllowed(): boolean {
-  try {
-    return localStorage.getItem(ONLINE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function allowOnline(): void {
-  try {
-    localStorage.setItem(ONLINE_KEY, '1');
-  } catch {
-    // Asked again next time
-  }
-}
+import { setVoiceCommandsListening, shareHeard } from './speechTap';
 
 type Phase = 'checking' | 'downloading' | 'consent' | 'listening' | 'unavailable' | ListenerError;
 
@@ -98,15 +83,23 @@ export function VoiceBar({
         const hit = alternatives
           .map((text) => ({ text, command: matchCommand(text) }))
           .find((x) => x.command);
+        shareHeard(alternatives[0]);
         if (hit?.command) run.current(hit.command);
         setHeard({ text: hit?.text ?? alternatives[0], ok: !!hit, key: ++n });
       },
-      (e) => setPhase(e),
+      (e) => {
+        setPhase(e);
+        setVoiceCommandsListening(false);
+      },
     );
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPhase('listening');
     listener.start();
-    return () => listener.stop();
+    setVoiceCommandsListening(true);
+    return () => {
+      listener.stop();
+      setVoiceCommandsListening(false);
+    };
   }, [mode, lang]);
 
   return (

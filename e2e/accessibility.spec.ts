@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { drawStroke, openBoard } from './helpers';
+import { fakeSpeech } from './speech';
 
 /** Run axe (WCAG 2.1 A/AA rules) and fail with a readable list of problems. */
 async function expectNoAxeViolations(page: Page, label: string) {
@@ -244,6 +245,8 @@ test('axe: team zones have no violations', async ({ page }) => {
 test('axe: lesson recordings, the replay player and lesson sharing have no violations', async ({
   page,
 }) => {
+  // Headless Chromium crashes on on-device speech checks (real Chrome doesn't)
+  await fakeSpeech(page);
   await openBoard(page);
   await page.getByRole('button', { name: 'More tools' }).click();
   await page.getByTestId('tool-search').fill('record');
@@ -263,6 +266,25 @@ test('axe: lesson recordings, the replay player and lesson sharing have no viola
   await page.getByRole('button', { name: 'Share this lesson' }).click();
   await expect(page.getByTestId('lesson-link')).toBeVisible();
   await expectNoAxeViolations(page, 'share lesson');
+});
+
+test('axe: lesson search and its results have no violations', async ({ page }) => {
+  await openBoard(page);
+  await page.evaluate(() =>
+    window.__boardx!.engine!.addItems([
+      { kind: 'text', text: 'Fractions', x: 300, y: 200, fontSize: 32 },
+    ]),
+  );
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('search');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Search lessons' }).click();
+  await expect(page.getByTestId('search-status')).toHaveAttribute('data-status', 'ready', {
+    timeout: 60_000,
+  });
+  await expectNoAxeViolations(page, 'lesson search');
+  await page.getByTestId('search-input').fill('fraction');
+  await expect(page.getByTestId('search-result')).toHaveCount(1);
+  await expectNoAxeViolations(page, 'lesson search results');
 });
 
 test('axe: equation, grapher and the instruments have no violations', async ({ page }) => {

@@ -371,6 +371,14 @@ const builtIn: ToolDef[] = [
     keywords: ['recordings', 'replay', 'lessons', 'watch', 'playback', 'share', 'lecture'],
   },
   {
+    id: 'search-lessons',
+    label: 'tool.search',
+    icon: 'search',
+    group: 'present',
+    kind: 'panel',
+    keywords: ['search', 'find', 'lessons', 'transcript', 'said', 'written', 'recordings', 'खोज'],
+  },
+  {
     id: 'class-progress',
     label: 'tool.classPoints',
     icon: 'trophy',

@@ -83,6 +83,25 @@ export async function installLocalVoice(lang: string): Promise<boolean> {
   }
 }
 
+const ONLINE_KEY = 'boardx.voice.online';
+
+/** The teacher agreed to the browser's online speech service (asked once, for voice commands). */
+export function onlineAllowed(): boolean {
+  try {
+    return localStorage.getItem(ONLINE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function allowOnline(): void {
+  try {
+    localStorage.setItem(ONLINE_KEY, '1');
+  } catch {
+    // Asked again next time
+  }
+}
+
 export type ListenerError = 'denied' | 'network' | 'unsupported' | 'failed';
 
 /**

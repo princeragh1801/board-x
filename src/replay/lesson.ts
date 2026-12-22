@@ -11,6 +11,24 @@ export interface Lesson {
   duration: number;
   timeline: Timeline;
   audio?: Blob;
+  /** What was said, phrase by phrase, turned into text on this device while recording */
+  transcript?: SpokenLine[];
+  /** What was written on each page, read after the lesson; missing until it has been read */
+  written?: WrittenText[];
+}
+
+export interface SpokenLine {
+  /** ms from the start of the lesson */
+  t: number;
+  text: string;
+}
+
+export interface WrittenText {
+  /** ms: the moment the page was finished */
+  t: number;
+  /** 1-based, in the order the pages were shown */
+  page: number;
+  text: string;
 }
 
 export const LESSON_FORMAT = 'boardx-lesson';
@@ -25,6 +43,8 @@ interface LessonManifest {
   duration: number;
   audio?: { file: string; type: string };
   timeline: Timeline;
+  transcript?: SpokenLine[];
+  written?: WrittenText[];
 }
 
 let counter = 0;
@@ -50,6 +70,8 @@ export async function packLesson(lesson: Lesson): Promise<Uint8Array> {
     createdAt: lesson.createdAt,
     duration: lesson.duration,
     timeline: lesson.timeline,
+    transcript: lesson.transcript,
+    written: lesson.written,
   };
   const files: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {};
   if (lesson.audio) {
@@ -85,6 +107,8 @@ export function unpackLesson(data: Uint8Array): Lesson {
     duration: m.duration ?? m.timeline.duration,
     timeline: m.timeline,
     audio: audioBytes ? new Blob([audioBytes as BlobPart], { type: m.audio!.type }) : undefined,
+    transcript: Array.isArray(m.transcript) ? m.transcript : undefined,
+    written: Array.isArray(m.written) ? m.written : undefined,
   };
 }
 

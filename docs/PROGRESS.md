@@ -1768,3 +1768,105 @@ our own on-device model (for example Vosk, about 40–50 MB per language)?
 - More commands: "show the answer", "next question", "clear the page" (with confirmation),
   "zoom in". Maps once there is map content.
 - An on-device model for panels (see the question above).
+
+## T35 Searchable lessons
+
+**Plan.** One search box for "where did I say or write that?". It searches the board's pages and
+every recorded lesson. Everything stays on the device and works offline:
+- **written**: typed text as it is, and handwriting read with the on-device reader from T32
+  (Tesseract);
+- **spoken**: while a lesson is recorded, what the teacher says is turned into text with the
+  browser's on-device speech recognition (from T34). Online speech is used only where the
+  teacher already agreed to it for voice commands. There is no cloud speech-to-text (that
+  waits for `docs/AI.md` D3).
+
+A result opens the board page, or plays the lesson from that moment.
+
+**Built.**
+- `src/canvas/sceneContent.ts`: the pen strokes and typed text of a saved page, read without a
+  canvas. It covers other pages and lessons, not just the one on screen. Deleted elements are
+  left out.
+- `src/tools/search/match.ts`: phrase search over normalised words (lower case, NFC, Indian
+  vowel signs kept, punctuation dropped).
+  - The last word may be half-typed.
+  - Recognition mistakes are forgiven: a word of 4–7 letters may be 1 letter off, 8 or more
+    letters may be 2 off ("photosynthesls" finds "photosynthesis"). Exact matches rank first.
+  - Results show a snippet with the match highlighted.
+- `indexer.ts`:
+  - `lessonPages` rebuilds each lesson page as it was at the end, with the moment it was
+    finished.
+  - `readLessonWriting` and `indexLesson` read a lesson's writing once and keep it with the
+    lesson (`Lesson.written`). This runs in the background right after a recording is saved,
+    and when the search opens for older lessons. A lesson deleted while being read is not
+    brought back.
+  - `readBoardPages` reads the board's pages and keeps the text on the device, keyed by each
+    page's version, so only changed pages are read again.
+  - `deviceInkReader` reads English, and Hindi as well when the UI is in Hindi or Marathi.
+- `transcriber.ts`: `LessonTranscriber` records phrases with their times (`Lesson.transcript`).
+  - Each phrase is timed about 3 s before it was reported, so the replay starts near the
+    beginning of the phrase.
+  - Recognition language follows the UI: en-IN, hi-IN, mr-IN, ta-IN or bn-IN.
+  - Browsers allow one recogniser at a time. When voice commands are on, they pass everything
+    they hear on to the transcript (`voice/speechTap.ts`), and the transcriber steps aside;
+    it takes over again when they stop.
+  - If listening fails, the recording carries on without a transcript.
+- The lesson file (`.boardx-lesson`) now carries the transcript and the writing.
+- `SearchDialog.tsx`: the "Search lessons" tool in More (also a button in Lesson recordings).
+  - One input, and a status line: "Reading the writing on 2 pages…", then "Everything is ready
+    to search". Results show up while reading continues.
+  - Each result says where it is: "This board · page 1", "Said at 0:04 · <lesson>" or
+    "Written on page 1 · <lesson>". Tapping it goes to the page, or opens the replay at that
+    moment (`ReplayPlayer` takes a new `startAt`).
+  - Results are 48 px or taller. All text is in the five languages.
+
+**Check.** Done when "search finds a phrase spoken or written in a past lesson": met.
+- e2e `search.spec.ts`, with speech faked and handwriting read by the real Tesseract:
+  - Record a lesson, say "Today we learn how plants use photosynthesis…" and hand-write HELLO.
+  - "photosynthesis" finds the spoken line, and so does the misspelt "photosynthesys". Opening
+    it starts the replay part-way in.
+  - "hello" finds the writing both on the board and in the lesson; opening the lesson result
+    shows the ink.
+  - "volcano" finds nothing.
+- Axe: the search dialog, empty and with results, has no violations.
+- Unit `search.test.tsx` (18 tests): matching (exact, prefix, near misses, Devanagari, short
+  words exact only), snippets, page content, rebuilding lesson pages (refs, deletions, revisits),
+  reading lessons once, deletion during reading, the board cache, the lesson file round trip,
+  result ranking, the transcriber (timing, sharing with voice commands, online only with
+  consent, failure) and the dialog.
+- Two older recording tests (`replay.spec`, the lesson axe test) now fake speech too.
+  Playwright's headless Chromium shell crashes the page on `SpeechRecognition.available()` and
+  on `processLocally`. Checked: headed Chromium and real Chrome (headless too) answer normally
+  ("downloadable"). The tests check as much as before.
+- Lint, typecheck and Prettier are clean. 418 unit tests and 86 e2e tests pass, and the build
+  succeeds.
+
+**Limits (honest).**
+- Handwriting search is only as good as Tesseract on handwriting. It was tested on traced
+  letters, not real classroom writing (see T32). The fuzzy match helps with small mistakes
+  only.
+- Spoken search needs on-device speech (recent desktop Chrome) or the teacher's earlier consent
+  to online speech. Elsewhere a lesson is searchable by its writing only. The search doesn't
+  say so yet.
+- Transcripts cover what is said while recording, not the audio of older lessons. Turning
+  saved audio into text needs a speech-to-text model or service (`docs/AI.md` D3).
+- The search covers this device: the open board (a guest sees the room's board) and the lessons
+  saved here.
+
+**Manual test.**
+1. In desktop Chrome, Record lesson and allow the microphone. Say a sentence ("today we learn
+   about fractions"), write a word by hand, add a page and write another, then stop.
+2. More → Search lessons: the status line reads the pages, then says it is ready.
+3. Type a word you said: the result "Said at m:ss · Lesson …" opens the replay just before you
+   said it.
+4. Type a word you wrote: results for this board's page and for the lesson's page. Each one
+   opens the page or the replay.
+5. Turn on Voice commands, record again, and speak: the spoken words can still be found
+   afterwards.
+6. Turn off Wi-Fi and search again: everything still works.
+
+**Follow-ups.**
+- Say in the recording badge whether speech is being turned into text.
+- Transcribe saved audio after the lesson, once there is an on-device model or approved cloud
+  speech-to-text (AI.md D3). That also covers lessons recorded without a transcript.
+- Search the boards of other rooms and the lessons kept on the sync server (needs accounts,
+  T39).

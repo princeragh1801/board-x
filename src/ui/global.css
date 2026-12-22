@@ -2725,3 +2725,41 @@ body,
   color: var(--bx-success);
   font-weight: 700;
 }
+
+/* Lesson search ---------------------------------------------------------------------------- */
+.bx-search-hit {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--bx-target);
+  padding: 10px 12px;
+  border: 1px solid var(--bx-panel-border);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.bx-search-hit:hover,
+.bx-search-hit:focus-visible {
+  border-color: var(--bx-accent);
+}
+.bx-search-hit__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.bx-search-hit__text > span {
+  color: var(--bx-muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.bx-search-hit mark {
+  background: #ffe066;
+  color: #1a1a1a;
+  border-radius: 3px;
+  padding: 0 2px;
+}

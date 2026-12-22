@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoardCanvas, type CanvasEngine } from '../canvas';
 import { useBoardSession } from '../board/useBoardSession';
 import type { BoardSession } from '../board/BoardSession';
@@ -75,6 +75,9 @@ import { ReplayPlayer } from '../replay/ReplayPlayer';
 import { LessonsDialog } from '../replay/LessonsDialog';
 import { ShareLessonDialog } from '../replay/ShareLessonDialog';
 import { RecordingBadge } from '../replay/RecordingBadge';
+import { SearchDialog } from '../tools/search/SearchDialog';
+import { deviceInkReader, indexLesson, type BoardPage } from '../tools/search/indexer';
+import { LessonTranscriber } from '../tools/search/transcriber';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
 const GRAPH_PAPER_KEY = 'boardx.graphPaper';
@@ -103,6 +106,8 @@ export function App() {
   const handleReady = useCallback((e: CanvasEngine) => setEngine(e), []);
   // A lesson replay borrows the canvas: the board can't be edited (keys, gestures) meanwhile.
   const [replaying, setReplaying] = useState<Lesson | null>(null);
+  // Where to start a replay (ms), e.g. the moment a search found
+  const [replayAt, setReplayAt] = useState(0);
   const editable = replaying ? null : session;
   useUndoShortcuts(editable);
   const gestures = useGestures(engine, editable);
@@ -226,39 +231,69 @@ export function App() {
   const closeLessonsDialog = useCallback(() => setLessonsDialog(false), []);
   const [sharingLesson, setSharingLesson] = useState<Lesson | null>(null);
   const closeShareLesson = useCallback(() => setSharingLesson(null), []);
+  // What is said during a recording becomes text, so lessons can be searched later (T35)
+  const transcriber = useRef<LessonTranscriber | null>(null);
+  const inkReader = useMemo(() => deviceInkReader(settings.language), [settings.language]);
   const startRecording = async () => {
     if (!engine || !session || recorder) return;
     setLessonsDialog(false);
-    const stream = await navigator.mediaDevices
-      ?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
-      .catch(() => null);
+    const [stream, words] = await Promise.all([
+      navigator.mediaDevices
+        ?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+        .catch(() => null),
+      LessonTranscriber.start(settings.language).catch(() => null),
+    ]);
     if (!stream) setNotice('replay.noMic');
+    transcriber.current?.stop();
+    transcriber.current = words;
     setRecorder(new LessonRecorder(engine, session, { stream }));
   };
   const stopRecording = useCallback(async () => {
     if (!recorder) return;
     setRecorder(null);
+    const transcript = transcriber.current?.stop();
+    transcriber.current = null;
     const { timeline, audio } = await recorder.stop();
     const date = new Date(recorder.startedAt).toLocaleString(settings.language, {
       dateStyle: 'medium',
       timeStyle: 'short',
     });
+    const id = newLessonId();
     await lessonStore.save({
-      id: newLessonId(),
+      id,
       title: t('replay.title', { date }),
       createdAt: recorder.startedAt,
       duration: timeline.duration,
       timeline,
       audio,
+      transcript,
     });
     setNotice('replay.saved');
-  }, [recorder, lessonStore, settings.language, setNotice]);
+    // Read the writing now, on this device, so the lesson is ready to search
+    void indexLesson(lessonStore, id, inkReader).catch(() => undefined);
+  }, [recorder, lessonStore, settings.language, setNotice, inkReader]);
   // A recording belongs to one board session: stop and save it if the board changes.
   const stopRef = useRef(stopRecording);
   useEffect(() => {
     stopRef.current = stopRecording;
   }, [stopRecording]);
   useEffect(() => () => void stopRef.current(), [session]);
+  const [searchDialog, setSearchDialog] = useState(false);
+  const closeSearchDialog = useCallback(() => setSearchDialog(false), []);
+  const boardPages = useCallback((): BoardPage[] | null => {
+    if (!session) return null;
+    session.flush();
+    const store = session.store;
+    return store.pageIds().map((id) => ({
+      id,
+      version: store.pageVersion(id),
+      scene: store.getPageScene(id),
+    }));
+  }, [session]);
+  const playLesson = useCallback((lesson: Lesson, at = 0) => {
+    setReplayAt(at);
+    setReplaying(lesson);
+  }, []);
   const closeReplay = useCallback(() => {
     setReplaying(null);
     session?.reload();
@@ -271,9 +306,9 @@ export function App() {
     const link = parseLessonLink(location.search);
     if (!link) return;
     downloadLesson(link.id, link.server)
-      .then((data) => setReplaying(unpackLesson(data)))
+      .then((data) => playLesson(unpackLesson(data)))
       .catch(() => setNotice('replay.openFailed'));
-  }, [engine, session, setNotice]);
+  }, [engine, session, setNotice, playLesson]);
   const closeZones = useCallback(() => setZones(false), []);
 
   // Quizzes and polls run in the class room that goes with the live board.
@@ -385,6 +420,7 @@ export function App() {
     else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
     else if (id === 'record') void (recorder ? stopRecording() : startRecording());
     else if (id === 'lessons') setLessonsDialog(true);
+    else if (id === 'search-lessons') setSearchDialog(true);
     else if (id === 'print-cards') setQuizDialog('print');
     else if (id === 'scan-cards') setQuizDialog(scannable ? 'scan' : 'compose');
     else if (id === 'remote') {
@@ -599,16 +635,37 @@ export function App() {
           onRecord={() => void startRecording()}
           onPlay={(l) => {
             setLessonsDialog(false);
-            setReplaying(l);
+            playLesson(l);
           }}
           onShare={setSharingLesson}
+          onSearch={() => {
+            setLessonsDialog(false);
+            setSearchDialog(true);
+          }}
           onClose={closeLessonsDialog}
+        />
+      )}
+      {searchDialog && (
+        <SearchDialog
+          lessonStore={lessonStore}
+          boardPages={boardPages}
+          reader={inkReader}
+          onOpenPage={(page) => {
+            setSearchDialog(false);
+            session?.goToIndex(page - 1);
+          }}
+          onPlay={(l, at) => {
+            setSearchDialog(false);
+            playLesson(l, at);
+          }}
+          onClose={closeSearchDialog}
         />
       )}
       {replaying && engine && (
         <ReplayPlayer
           key={replaying.id}
           lesson={replaying}
+          startAt={replayAt}
           engine={engine}
           onClose={closeReplay}
           onShare={() => setSharingLesson(replaying)}

@@ -37,6 +37,7 @@ export function LessonsDialog({
   onRecord,
   onPlay,
   onShare,
+  onSearch,
   onClose,
 }: {
   store: LessonStore;
@@ -44,6 +45,7 @@ export function LessonsDialog({
   onRecord: () => void;
   onPlay: (lesson: Lesson) => void;
   onShare: (lesson: Lesson) => void;
+  onSearch?: () => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -77,6 +79,12 @@ export function LessonsDialog({
           <Icon name="folder" />
           {t('replay.openFile')}
         </button>
+        {onSearch && (
+          <button className="bx-btn bx-btn--text" onClick={onSearch} data-testid="lesson-search">
+            <Icon name="search" />
+            {t('tool.search')}
+          </button>
+        )}
         <input
           ref={fileRef}
           type="file"
