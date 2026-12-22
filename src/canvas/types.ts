@@ -86,7 +86,12 @@ export interface TextInsert {
 }
 
 /** Engine-neutral description of an object to put on a page. */
-export type SceneItem =
+export type SceneItem = SceneItemShape & {
+  /** Items with the same group move and select together (e.g. a graph) */
+  group?: string;
+};
+
+type SceneItemShape =
   | ({ kind: 'image'; rect: Rect } & ImageInsert)
   | {
       kind: 'text';
@@ -196,6 +201,9 @@ export interface CanvasEngine {
    */
   beginBatch(): void;
   endBatch(): void;
+  /** Show squared graph paper behind the page (shapes snap to it) */
+  setGraphPaper(on: boolean): void;
+  isGraphPaper(): boolean;
   /** Pan and zoom so everything on the page is in view (used when replaying a lesson) */
   scrollToContent(): void;
   /** The visible area in scene coordinates */

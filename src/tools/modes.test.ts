@@ -14,6 +14,7 @@ test('modes differ: switching mode changes the default tools', () => {
   expect(modeTools('school')).toContain('timer');
   expect(modeTools('school')).toContain('name-picker');
   expect(modeTools('college')).toContain('import');
+  expect(modeTools('college')).toContain('equation');
   expect(modeTools('college')).not.toContain('name-picker');
   expect(modeTools('business')).not.toEqual(modeTools('college'));
 });

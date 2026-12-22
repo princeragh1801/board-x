@@ -33,6 +33,7 @@
     "fflate": "^0.8.4",
     "fractional-indexing": "^3.2.0",
     "lib0": "^0.2.121",
+    "mathjax-full": "^3.2.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "qrcode-generator": "^2.0.4",

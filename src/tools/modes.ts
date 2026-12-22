@@ -31,7 +31,7 @@ export const MODES: Record<ModeId, ModeDef> = {
     label: 'mode.college',
     description: 'mode.college.description',
     icon: 'college',
-    tools: ['pen', 'highlighter', 'eraser', 'shapes', 'text', 'select', 'import', 'laser'],
+    tools: ['pen', 'highlighter', 'eraser', 'shapes', 'text', 'select', 'equation', 'import'],
   },
   business: {
     id: 'business',

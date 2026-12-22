@@ -45,6 +45,9 @@ import { canScan } from '../tools/quiz/ActivityCard';
 import { CardScanSession } from '../tools/cards/CardScanSession';
 import { PrintCardsDialog } from '../tools/cards/PrintCardsDialog';
 import { ZoneBoard } from '../tools/zones/ZoneBoard';
+import { INSTRUMENTS, type InstrumentId } from '../tools/stem/Instruments';
+import { GrapherDialog } from '../tools/stem/GrapherDialog';
+import { EquationDialog } from '../tools/stem/EquationDialog';
 import { LessonRecorder } from '../replay/LessonRecorder';
 import { sharedLessonStore } from '../replay/LessonStore';
 import { newLessonId, unpackLesson, type Lesson } from '../replay/lesson';
@@ -55,6 +58,14 @@ import { ShareLessonDialog } from '../replay/ShareLessonDialog';
 import { RecordingBadge } from '../replay/RecordingBadge';
 
 type Overlay = 'shade' | 'spotlight' | 'magnifier';
+const GRAPH_PAPER_KEY = 'boardx.graphPaper';
+const initialGraphPaper = (() => {
+  try {
+    return localStorage.getItem(GRAPH_PAPER_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
 const OVERLAYS: readonly string[] = ['shade', 'spotlight', 'magnifier'];
 const FILE_COMMANDS: readonly string[] = ['save-board', 'export-pdf', 'export-png'];
 
@@ -144,6 +155,23 @@ export function App() {
 
   const [latencyPanel, setLatencyPanel] = useState(false);
   const [zones, setZones] = useState(false);
+
+  // Maths and science: on-screen instruments, graph paper, the grapher and equations.
+  const [instruments, setInstruments] = useState<InstrumentId[]>([]);
+  const toggleInstrument = (id: InstrumentId) =>
+    setInstruments((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const [stemDialog, setStemDialog] = useState<'grapher' | 'equation' | null>(null);
+  const closeStemDialog = useCallback(() => setStemDialog(null), []);
+  const toggleGraphPaper = () => {
+    if (!engine) return;
+    const on = !engine.isGraphPaper();
+    engine.setGraphPaper(on);
+    try {
+      localStorage.setItem(GRAPH_PAPER_KEY, on ? '1' : '0');
+    } catch {
+      // Remembering the background is optional.
+    }
+  };
 
   // Lesson replay: record the board (and voice), play it back, share it by link and QR code.
   const lessonStore = sharedLessonStore();
@@ -280,6 +308,9 @@ export function App() {
     else if (id === 'quiz') setQuizDialog('compose');
     else if (id === 'quiz-reports') setQuizDialog('reports');
     else if (id === 'zones') setZones(true);
+    else if (id === 'ruler' || id === 'protractor' || id === 'compass') toggleInstrument(id);
+    else if (id === 'graph-paper') toggleGraphPaper();
+    else if (id === 'grapher' || id === 'equation') setStemDialog(id);
     else if (id === 'record') void (recorder ? stopRecording() : startRecording());
     else if (id === 'lessons') setLessonsDialog(true);
     else if (id === 'print-cards') setQuizDialog('print');
@@ -348,7 +379,7 @@ export function App() {
       data-engine={engine?.kind ?? 'loading'}
       data-ready={session ? 'true' : 'false'}
     >
-      <BoardCanvas onReady={handleReady} />
+      <BoardCanvas onReady={handleReady} graphPaper={initialGraphPaper} />
       {engine && <WetInkLayer engine={engine} />}
       {overlays.has('shade') && <ScreenShade onClose={() => closeOverlay('shade')} />}
       {overlays.has('spotlight') && <Spotlight onClose={() => closeOverlay('spotlight')} />}
@@ -446,6 +477,18 @@ export function App() {
       )}
       {quizDialog === 'print' && <PrintCardsDialog onClose={closeQuizDialog} />}
       {zones && engine && <ZoneBoard engine={engine} onClose={closeZones} />}
+      {engine &&
+        !replaying &&
+        instruments.map((id) => {
+          const Tool = INSTRUMENTS[id];
+          return <Tool key={id} engine={engine} onClose={() => toggleInstrument(id)} />;
+        })}
+      {stemDialog === 'grapher' && engine && (
+        <GrapherDialog engine={engine} onClose={closeStemDialog} />
+      )}
+      {stemDialog === 'equation' && engine && (
+        <EquationDialog engine={engine} onClose={closeStemDialog} />
+      )}
       {recorder && <RecordingBadge recorder={recorder} onStop={() => void stopRecording()} />}
       {lessonsDialog && (
         <LessonsDialog

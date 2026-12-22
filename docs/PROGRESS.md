@@ -1323,3 +1323,82 @@ sharing needs the network (the sync server).
   page.
 - Shared lessons never expire on the server: add expiry, quotas and accounts (T39).
 - Transcripts for search (T35).
+
+## T25 STEM tools
+
+**Plan.** Ruler, protractor, compass, graph paper, function grapher and LaTeX equations, all
+offline. Whatever they draw becomes normal board content (ink, text, images): it can be moved,
+erased, undone, saved, exported and replayed.
+
+**Built.**
+- `src/tools/stem/Instruments.tsx` + `geometry.ts`: on-screen instruments that are
+  see-through, can be dragged and turned, and have big handles. The rotate knob snaps to 15°
+  when dragged near a step, and turns 15° when tapped or pressed with the keyboard.
+  - **Ruler** (20 cm, mm/cm scale): a pen drawn along its top edge becomes a straight line,
+    clamped to the ruler and showing its length in cm while drawing.
+  - **Protractor** (0–180°, outer and inner scales): drag the red arm, or use the arrow keys
+    (it is a slider). "Draw 45°" puts both rays and the angle mark on the board.
+  - **Compass**: drag the point to move it and the square to set the radius (shown in cm).
+    Swing the pencil to draw an arc (up to a full turn), or tap "Draw circle".
+- **Graph paper**: an engine `setGraphPaper` toggle (Excalidraw grid; shapes snap to it). It
+  is remembered on the device and passed to the canvas's initial state. (Applying it after load
+  failed: Excalidraw's initial data reset it, and a test caught this.)
+- **Function grapher** (`expression.ts`, `graph.ts`, `GrapherDialog.tsx`):
+  - A safe parser (no eval) that reads expressions as teachers write them: `y =`, 2x, 3(x+1),
+    x², ×/÷/−, π, e, sin x, sin 2x, sin(x)², x sin x, sqrt, abs, ln, log, exp…
+  - Up to 3 functions with a live preview and an editable x/y range.
+  - Curves break at gaps and asymptotes, and are clipped exactly where they leave the range.
+  - "Put on the board" adds grid, axes, numbers, curves and labels as ink and text in one
+    group, so the graph moves as one object.
+- **Equations** (`latex.ts`, `EquationDialog.tsx`): MathJax 3 (Apache-2.0), loaded on first
+  use. It renders LaTeX to SVG paths (no fonts needed) in the current pen colour.
+  - Symbol buttons insert at the cursor; there is a live preview.
+  - Mistakes are reported, never drawn: the `noerrors`/`noundefined` packages are off.
+  - The equation goes on the board as a sharp SVG image, sized to be readable from the back.
+- Engine: an `ink` item already existed (T23); new: `group` on scene items, `setGraphPaper`
+  and `isGraphPaper`.
+- Tools in the "Maths and science" group, with icons. **College mode's toolbar now has
+  Equation in place of the laser pointer**, which is in More. This is a product choice for
+  coaching faculty who write equations all day. The onboarding e2e expectation was updated to
+  match, and the new STEM e2e checks that the laser is still in More.
+- Strings in all 5 languages; CSS.
+
+**Check.** Done when "each tool is in College/Coaching mode's defaults or More": met.
+- e2e (`e2e/stem.spec.ts`):
+  1. In College mode, Equation is on the toolbar. Ruler, Protractor, Compass, Graph paper,
+     Graph a function, Equation and Laser pointer are all found in More.
+  2. Equation: wrong LaTeX shows an error and disables "Put on the board"; a symbol button
+     inserts; the equation goes on the board as an image.
+  3. Grapher: a wrong function disables placing; two curves preview; the graph goes on the
+     board as one group with its label.
+  4. Ruler: a wobbly drag along the edge gives one straight horizontal line; tapping the knob
+     turns it 15°.
+  5. Protractor: set 45° with the keyboard and draw it (rays plus mark).
+  6. Compass: a half-circle swing gives one arc; "Draw circle" gives one more; the radius
+     reads 4 cm.
+  7. Graph paper survives a reload.
+- Offline e2e: the equation tool renders with the network off (production build, service
+  worker).
+- Unit (`stem.test.ts`): order of operations, how teachers write expressions, refusing
+  non-maths, curve breaks and clipping, tick steps, graph items in one group, and LaTeX to a
+  standalone path SVG in the chosen colour, with mistakes rejected.
+- Axe: equation dialog, grapher, and all three instruments open at once have no violations.
+  This caught the symbol buttons' accessible names not matching their visible symbols.
+- Lint, typecheck and Prettier are clean; 324 unit tests and 72 e2e tests pass.
+
+**Manual test.**
+1. Switch to College mode. Tap Equation, type `\int_0^1 x^2\,dx = \frac{1}{3}`, then
+   "Put on the board". Resize it: it stays sharp.
+2. More → "Graph a function": `x^2 - 2x - 3` and `2x + 1` → Put on the board. Drag the graph:
+   it moves as one. Write on it with the pen.
+3. More → Ruler: turn it to 30° with the knob and draw along the edge with the pen.
+4. More → Protractor: drag the arm to 120° → Draw. More → Compass: set 5 cm and swing the
+   pencil for an arc.
+5. More → Graph paper. Reload: still on.
+
+**Follow-ups.**
+- Re-edit a placed equation or graph (keep the source on the element and reopen the dialog).
+- Instrument sizes follow the screen (CSS cm), not the board zoom. True-to-scale cm on a panel
+  needs a per-device calibration setting.
+- More graph features: points, tables of values, parametric/polar, zoom and pan in the preview.
+- Chemistry (structures) and physics (vectors, circuits) stencils.

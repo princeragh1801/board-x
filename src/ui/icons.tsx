@@ -72,6 +72,11 @@ const paths: Record<string, string> = {
   phone: 'M8 2h8a1 1 0 011 1v18a1 1 0 01-1 1H8a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2',
   zones: 'M3 4h8v16H3zM13 4h8v16h-8z',
   record: 'M12 3a9 9 0 110 18 9 9 0 010-18zM12 8a4 4 0 110 8 4 4 0 010-8z',
+  equation: 'M4 5h7M7.5 5v0M4 12l3 7 4-14h9M14 13l5 5M19 13l-5 5',
+  grapher: 'M4 3v18h17M7 16c2-8 4-10 6-6s4 2 6-5',
+  ruler: 'M3 15l12-12 6 6-12 12zM7 11l2 2M10 8l2 2M13 5l2 2',
+  protractor: 'M3 18a9 9 0 0118 0zM12 18l5-6M7 18a5 5 0 0110 0',
+  compass: 'M12 3v3M12 6l-6 15M12 6l6 15M8 15h8',
   camera:
     'M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1zM12 10a3.5 3.5 0 110 7 3.5 3.5 0 010-7z',
 };

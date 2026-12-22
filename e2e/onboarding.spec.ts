@@ -60,7 +60,7 @@ test('switching modes changes the default tools', async ({ page }) => {
   await expect(dialog).toHaveCount(0);
 
   const college = await toolbarTools(page);
-  expect(college).toEqual(expect.arrayContaining(['pen', 'import', 'laser']));
+  expect(college).toEqual(expect.arrayContaining(['pen', 'import', 'equation']));
   expect(college).not.toContain('name-picker');
   // At most 8 mode tools, plus undo, redo and More.
   expect(college.length).toBeLessThanOrEqual(11);

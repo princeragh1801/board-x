@@ -379,7 +379,9 @@ export class ExcalidrawEngine implements CanvasEngine {
   createScene(items: readonly SceneItem[]): BoardScene {
     const files: Record<string, BinaryFileData> = {};
     const out: ExcalidrawElement[] = [];
-    for (const item of items) {
+    // The group of each element in `out` (a labelled rectangle adds two elements)
+    const groups: (string | undefined)[] = [];
+    const pushItem = (item: SceneItem): void => {
       if (item.kind === 'image') {
         const id = newFileId() as BinaryFileData['id'];
         files[id] = {
@@ -439,9 +441,17 @@ export class ExcalidrawEngine implements CanvasEngine {
         if (item.boxWidth && item.align === 'right') x += item.boxWidth - el.width;
         out.push({ ...el, x } as ExcalidrawElement);
       }
+    };
+    for (const item of items) {
+      const before = out.length;
+      pushItem(item);
+      for (let i = before; i < out.length; i++) groups.push(item.group);
     }
     const keys = generateNKeysBetween(null, null, out.length);
-    const elements = out.map((el, i) => ({ ...el, index: keys[i] }));
+    const elements = out.map((el, i) => {
+      const group = groups[i];
+      return { ...el, index: keys[i], ...(group ? { groupIds: [group] } : {}) };
+    });
     return { elements: elements as unknown as BoardScene['elements'], files };
   }
 
@@ -520,6 +530,17 @@ export class ExcalidrawEngine implements CanvasEngine {
       this.cancelInProgressReport();
       this.notify(true);
     }
+  }
+
+  setGraphPaper(on: boolean): void {
+    this.api.updateScene({
+      appState: { gridModeEnabled: on, gridSize: 20, gridStep: 5 },
+      captureUpdate: CaptureUpdateAction.NEVER,
+    });
+  }
+
+  isGraphPaper(): boolean {
+    return !!this.api.getAppState().gridModeEnabled;
   }
 
   scrollToContent(): void {

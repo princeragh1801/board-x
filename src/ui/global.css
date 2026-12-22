@@ -2039,3 +2039,274 @@ body,
 .is-replaying .bx-pages {
   display: none;
 }
+
+/* Maths and science tools ------------------------------------------------------------------ */
+.bx-field__error {
+  color: var(--bx-danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+.bx-field input[aria-invalid='true'] {
+  border-color: var(--bx-danger);
+}
+.bx-grapher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.bx-grapher__form {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bx-grapher__dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.bx-grapher__range input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.bx-grapher__range {
+  /* fieldsets default to their content's width; let the inputs shrink instead */
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  border: 1px solid var(--bx-panel-border);
+  border-radius: 12px;
+  margin: 0;
+}
+.bx-grapher__preview {
+  flex: 0 1 320px;
+  width: 320px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--bx-panel-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.bx-grapher__grid {
+  stroke: #e9ecef;
+  stroke-width: 1;
+}
+.bx-grapher__axis {
+  stroke: #495057;
+  stroke-width: 1.5;
+}
+.bx-grapher__curve {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.bx-equation__snippets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bx-equation__snippets .bx-btn {
+  border: 1px solid var(--bx-panel-border);
+  font-size: 18px;
+  min-width: 56px;
+}
+.bx-field textarea#bx-equation-tex {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+.bx-equation__preview {
+  min-height: 96px;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border: 1px dashed var(--bx-panel-border);
+  border-radius: 12px;
+  background: #fff;
+  overflow: auto;
+}
+
+/* On-screen instruments: see-through so the board shows beneath them */
+.bx-instrument {
+  position: fixed;
+  z-index: 40;
+  touch-action: none;
+  user-select: none;
+  cursor: move;
+}
+.bx-instrument__preview {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 41;
+  pointer-events: none;
+  overflow: visible;
+}
+.bx-instrument__ink {
+  fill: none;
+  stroke: var(--bx-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 0;
+}
+.bx-instrument__bar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: default;
+}
+.bx-instrument__readout {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 7ch;
+  text-align: center;
+}
+.bx-instrument__knob {
+  border-radius: 50%;
+  cursor: grab;
+}
+.bx-ruler {
+  background: rgba(255, 244, 196, 0.82);
+  border: 1px solid #b08900;
+  border-radius: 6px;
+  box-shadow: var(--bx-shadow);
+  transform-origin: center;
+}
+.bx-ruler__scale {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bx-ruler__scale line {
+  stroke: #1b1f24;
+  stroke-width: 1;
+}
+.bx-ruler__scale text {
+  font-size: 12px;
+  text-anchor: middle;
+  fill: #1b1f24;
+}
+.bx-ruler__edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -18px;
+  height: 40px;
+  cursor: crosshair;
+}
+.bx-ruler .bx-instrument__bar {
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  justify-content: space-between;
+  color: #1b1f24;
+}
+.bx-protractor {
+  /* Only the half disc, the arm handle and the buttons catch the pointer */
+  pointer-events: none;
+}
+.bx-protractor .bx-protractor__handle,
+.bx-protractor .bx-instrument__bar {
+  pointer-events: auto;
+}
+.bx-protractor__scale {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.bx-protractor__body {
+  fill: rgba(219, 232, 255, 0.78);
+  stroke: #1864ab;
+  stroke-width: 1.5;
+  pointer-events: auto;
+}
+.bx-protractor__scale line {
+  stroke: #1b1f24;
+  stroke-width: 1;
+}
+.bx-protractor__scale text {
+  font-size: 12px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: #1b1f24;
+}
+.bx-protractor__scale .bx-protractor__inner {
+  font-size: 10px;
+  fill: #5c6672;
+}
+.bx-protractor__scale .bx-protractor__arm {
+  stroke: #c92a2a;
+  stroke-width: 2.5;
+  fill: #c92a2a;
+}
+.bx-protractor__scale .bx-protractor__readout {
+  font-size: 28px;
+  font-weight: 800;
+}
+.bx-protractor__handle {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(201, 42, 42, 0.18);
+  border: 2px solid #c92a2a;
+  cursor: grab;
+  box-sizing: border-box;
+}
+.bx-protractor__handle:focus-visible {
+  box-shadow: var(--bx-focus);
+  outline: none;
+}
+.bx-protractor__bar {
+  white-space: nowrap;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(100% - 56px);
+}
+.bx-compass {
+  z-index: 40;
+}
+.bx-compass__guide {
+  fill: none;
+  stroke: #1864ab;
+  stroke-width: 1;
+  stroke-dasharray: 6 6;
+  opacity: 0.7;
+}
+.bx-compass__leg {
+  stroke: #495057;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.bx-compass__point {
+  fill: #1b1f24;
+}
+.bx-compass__handle,
+.bx-compass__pencil {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: move;
+  fill: rgba(24, 100, 171, 0.18);
+  stroke: #1864ab;
+  stroke-width: 2;
+}
+.bx-compass__pencil {
+  cursor: crosshair;
+  fill: rgba(201, 42, 42, 0.2);
+  stroke: #c92a2a;
+}
+.bx-compass__bar {
+  position: fixed;
+  z-index: 42;
+  width: 300px;
+  justify-content: space-between;
+  padding: 2px;
+}

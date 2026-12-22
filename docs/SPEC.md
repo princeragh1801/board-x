@@ -338,7 +338,7 @@ Repeat these steps:
 - [x] **T24 Lesson replay.** Depends on: T19
   - Build: record strokes and audio; stroke-by-stroke playback; share by link and QR.
   - Done when: a 10-minute lesson replays in sync.
-- [ ] **T25 STEM tools.** Depends on: T05
+- [x] **T25 STEM tools.** Depends on: T05
   - Build: ruler, protractor, compass, graph paper, function grapher, LaTeX equations.
   - Done when: each tool is in College/Coaching mode’s defaults or More.
 - [ ] **T26 Business mode tools.** Depends on: T12

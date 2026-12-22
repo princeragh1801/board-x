@@ -264,3 +264,23 @@ test('axe: lesson recordings, the replay player and lesson sharing have no viola
   await expect(page.getByTestId('lesson-link')).toBeVisible();
   await expectNoAxeViolations(page, 'share lesson');
 });
+
+test('axe: equation, grapher and the instruments have no violations', async ({ page }) => {
+  await openBoard(page);
+  const open = async (search: string, name: string) => {
+    await page.getByRole('button', { name: 'More tools' }).click();
+    await page.getByTestId('tool-search').fill(search);
+    await page.getByTestId('more-panel').getByRole('button', { name, exact: true }).click();
+  };
+  await open('equation', 'Equation');
+  await expect(page.getByTestId('equation-preview')).toHaveAttribute('data-state', 'ok');
+  await expectNoAxeViolations(page, 'equation');
+  await page.keyboard.press('Escape');
+  await open('graph', 'Graph a function');
+  await expectNoAxeViolations(page, 'grapher');
+  await page.keyboard.press('Escape');
+  await open('ruler', 'Ruler');
+  await open('protractor', 'Protractor');
+  await open('compass', 'Compass');
+  await expectNoAxeViolations(page, 'instruments');
+});

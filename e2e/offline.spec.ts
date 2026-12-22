@@ -72,6 +72,15 @@ test('with no network the app opens, writes, imports a PDF and keeps the board',
   await page.getByTestId('toolbar').locator('[data-tool="timer"]').click();
   await expect(page.getByTestId('widget-timer')).toBeVisible();
 
+  // Equations (MathJax, loaded on first use) render offline
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('equation');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Equation', exact: true }).click();
+  await expect(page.getByTestId('equation-preview')).toHaveAttribute('data-state', 'ok', {
+    timeout: 15_000,
+  });
+  await page.keyboard.press('Escape');
+
   // Indic UI fonts come from the cache.
   await page.getByRole('button', { name: 'More tools' }).click();
   await page.getByTestId('tool-search').fill('language');

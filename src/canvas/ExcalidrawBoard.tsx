@@ -20,10 +20,12 @@ if (typeof window !== 'undefined') {
 export interface BoardCanvasProps {
   onReady: (engine: CanvasEngine) => void;
   theme?: 'light' | 'dark';
+  /** Start with graph paper behind the page (read once, when the canvas opens) */
+  graphPaper?: boolean;
 }
 
 /** Full-screen drawing surface. Opens with the pen ready; no login, no dialogs. */
-export function BoardCanvas({ onReady, theme = 'light' }: BoardCanvasProps) {
+export function BoardCanvas({ onReady, theme = 'light', graphPaper = false }: BoardCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const onReadyRef = useRef(onReady);
@@ -43,7 +45,14 @@ export function BoardCanvas({ onReady, theme = 'light' }: BoardCanvasProps) {
       <Excalidraw
         excalidrawAPI={setApi}
         theme={theme}
-        initialData={{ appState: { activeTool: { type: 'freedraw' } as never } }}
+        initialData={{
+          appState: {
+            activeTool: { type: 'freedraw' } as never,
+            gridModeEnabled: graphPaper,
+            gridSize: 20,
+            gridStep: 5,
+          },
+        }}
         handleKeyboardGlobally={false}
         detectScroll={false}
         UIOptions={{

@@ -84,7 +84,12 @@ export class FakeCanvasEngine implements CanvasEngine {
   createScene(items: readonly SceneItem[]): BoardScene {
     const files: Record<string, unknown> = {};
     const elements = items.map((item, i) => {
-      const base = { id: `c${++n}`, version: 1, index: `a${String(i).padStart(4, '0')}` };
+      const base = {
+        id: `c${++n}`,
+        version: 1,
+        index: `a${String(i).padStart(4, '0')}`,
+        ...(item.group ? { groupIds: [item.group] } : {}),
+      };
       if (item.kind === 'image') {
         const id = `img${n}`;
         files[id] = { id, dataURL: item.dataUrl };
@@ -134,6 +139,13 @@ export class FakeCanvasEngine implements CanvasEngine {
   }
   sceneToClient(x: number, y: number) {
     return { x, y };
+  }
+  graphPaper = false;
+  setGraphPaper(on: boolean) {
+    this.graphPaper = on;
+  }
+  isGraphPaper() {
+    return this.graphPaper;
   }
   scrollCount = 0;
   scrollToContent() {
