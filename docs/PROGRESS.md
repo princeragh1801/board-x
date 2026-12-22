@@ -2246,3 +2246,38 @@ gives the high-contrast colours. `BRAND=demo npm run dev` also serves the brand.
   a `BRAND` there too if OEMs host their own server.
 - Per-brand defaults (starting mode, which tools are shown, sync server URL) could live in
   `brand.json` once OEM pilots ask for them.
+
+## Build loop summary (2026-12-22)
+
+The loop stopped because no task can be picked: every task left is `[!]` or depends on one.
+
+**Done (`[x]`): 32 of 41 tasks.** T01–T17, T19–T27, T32, T34, T35, T38, T39 and T41. That covers
+the offline board, pages, undo, export, all three modes and their tools, 23 languages, sync and
+classroom tools, replay and search, handwriting, voice, the admin console and white-label
+builds. At the end: lint, typecheck and Prettier are clean; 517 unit and server tests and 94 e2e
+tests pass; the build succeeds.
+
+**Blocked (`[!]`): 4 tasks, each with its questions in its own section above.**
+
+| Task | Why | Decision needed |
+| --- | --- | --- |
+| T18 Android and Windows packages | Android is done. The Windows build has not been built or run here. | A Windows 10/11 machine, or a GitHub remote so CI builds it. Signing: an Android keystore and a paid Windows code-signing certificate. |
+| T28 Cloud integrations | Needs OAuth apps owned by the company | Google Cloud project and Microsoft Entra app, with their client IDs and API key; the production domain; a privacy policy page. |
+| T29 AI service design | Written (`docs/AI.md`); waiting for approval | Approve decisions D1–D7, the provider contract and region, the speech vendor, the free trial rule, the syllabus data, and content retention. |
+| T40 LMS integration | Built and tested against a simulated LTI 1.3 platform; no real Moodle course here | A test Moodle site, or permission to run Moodle in Docker. Whether LMS launches should sign teachers in and send grades back (LTI Advantage). |
+
+**Waiting on T29 (`[ ]`): 5 tasks.** T30 AI lesson builder, T31 live understanding check, T33 ink
+intelligence, T36 meeting to action items, and T37 doubt solver. All need the approved AI design
+and a provider key. Approving T29 unblocks all five.
+
+**Other product decisions raised along the way.**
+- SSO in the admin console (T39): which identity providers come first, and who owns the client
+  IDs.
+- Licences (T39): what a teacher or panel without a paid seat loses, if anything. The free plan
+  stays fully usable.
+- Translations (T38): the 18 newer languages are model drafts. Native speakers should review
+  them, starting with ks, brx, doi, sat and mni.
+- White-label (T41): the Android and Windows icons per brand, once the first OEM signs.
+
+**Fastest unblock order.** Approve T29, which unblocks five tasks. Then provide a Windows machine
+or CI (T18), the OAuth apps (T28, and SSO), and a test Moodle site (T40).
