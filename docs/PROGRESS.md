@@ -1542,3 +1542,38 @@ every lesson sees the same points. Right quiz answers (T21/T22) can give points 
 - Show house points on the board as a large live scoreboard (presenter view).
 - Sync progress between a teacher's devices (it is a Yjs doc, so it could use the T19 server).
 - Points from games and zones (T23 winners) as well as quizzes.
+
+## T28 Cloud integrations
+
+**Status: `[!]`: needs API keys and accounts.** Not built.
+
+**What it needs.** All three services need an app registered by the product owner. The keys are
+tied to the company's own accounts and domain, and the consent screen shows the company's name.
+- **Google Drive and Google Classroom**:
+  - A Google Cloud project with the Drive API, Picker API and Classroom API enabled.
+  - An OAuth 2.0 *web* client ID with the app's origins (production domain and
+    `http://localhost:5173` for development), and a browser API key for the Picker.
+  - The OAuth consent screen: app name, logo, privacy policy URL, and the scopes `drive.file`
+    (files the app opens or creates) and `classroom.coursework.me` / `classroom.courses.readonly`.
+    Classroom scopes need Google's verification before public launch.
+- **OneDrive**: a Microsoft Entra (Azure AD) app registration (SPA platform, redirect URIs for
+  the same origins), with the `Files.ReadWrite` delegated permission and personal plus work and
+  school accounts allowed.
+
+**Questions for the product owner.**
+1. Will you create the Google Cloud project and the Entra app, and give us the client IDs and the
+   Picker API key (as `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY` and
+   `VITE_MS_CLIENT_ID`)?
+2. Which production domain(s) will the app run on (needed for OAuth origins and redirects)?
+3. Is a privacy policy page available for the consent screens?
+
+**Plan once keys exist** (no server needed: browser OAuth plus the services' REST APIs):
+- An `Integrations` folder with one module per service, behind a shared interface
+  (`pickFile()`, `saveFile(name, blob)`) so Import (T07) and Export (T15) can offer "From Google
+  Drive / OneDrive" and "Save to …" next to the local options. Only online, and hidden when the
+  keys are not configured.
+- Google: Google Identity Services token client plus the Picker; upload with the Drive v3
+  multipart API. Classroom: post the exported PDF as course material.
+- OneDrive: MSAL.js (popup) plus the OneDrive file picker v8; upload with Microsoft Graph.
+- Done when a `.boardx` file saved to Drive opens again from Drive with the same pages (e2e
+  against a test account, run only when the secrets are set).

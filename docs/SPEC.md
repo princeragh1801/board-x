@@ -347,7 +347,7 @@ Repeat these steps:
 - [x] **T27 Class progress.** Depends on: T21
   - Build: house points, streaks and a leaderboard that carry across lessons.
   - Done when: points persist across sessions.
-- [ ] **T28 Cloud integrations.** Depends on: T15
+- [!] **T28 Cloud integrations.** Depends on: T15
   - Build: Google Drive, Google Classroom and OneDrive import/export.
   - Done when: a file round-trips to Drive. Needs API keys, so mark `[!]` if they’re missing.
 
