@@ -1607,3 +1607,90 @@ required for the Pro price to work.
 6. Content retention for abuse checks: 30 days, or none at all?
 
 **Blocks:** T30, T31, T33, T36 and T37 (they depend on T29).
+
+## T32 On-device handwriting and shapes
+
+**Plan.** Two features that run on the device and need no network.
+- **Smart shapes**: rough pen shapes become clean shapes.
+- **Handwriting to text**: selected handwriting, or all of it on the page, becomes typed text in
+  English or Hindi.
+Both show what was recognised and can be undone in one step.
+
+**Built.**
+- `src/tools/recognize/shapes.ts`: pure geometry, no model. Open strokes become a line (snapped
+  level or upright within 6°) or a one-stroke arrow. For closed strokes, it compares how well an
+  ellipse fits with how well a 3- or 4-corner polygon fits. So a rough circle becomes a circle,
+  never a square, and a rough box becomes a rectangle. The shapes are: circle, ellipse,
+  triangle, rectangle (upright, or keeps its slant) and diamond. Small marks, letters,
+  scribbles, S-curves and stars stay as ink.
+- **Smart shapes** tool (More, "draw" group, remembered on the device). While it is on, each new
+  pen stroke that is a shape is replaced in one undo step. A notice says
+  "Recognised: circle", with a "Keep my drawing" button that undoes it.
+  - Only a single new stroke drawn with the pen is checked: not inserts, other tools, strokes
+    brought back by undo, or other people's strokes.
+- `handwriting.ts`: strokes are drawn black on white, scaled so each line of writing is about
+  64 px, at the pen's real thickness. They are read by **Tesseract** (Apache-2.0, a WASM SIMD
+  LSTM build) in a Web Worker, with the official `tessdata` English and Hindi data
+  (`4.0.0_best_int`).
+  - Every file is served from the app (`public/ocr`, copied from npm by
+    `scripts/copy-ocr-assets.mjs`) and precached by the service worker: about 8 MB more for the
+    offline install. No CDN.
+  - The worker is started only when first needed, and kept for the language last used.
+- **Handwriting to text** dialog: reads the selected strokes, or all the handwriting on the page.
+  It shows the image it read, an English / Hindi choice (Hindi is the default when the UI is in
+  Hindi or Marathi), the text to check and correct, and a warning when the reader is unsure
+  (confidence under 60). "Put text on the board" replaces the ink with text of a similar size
+  and colour, in one undo step.
+- Engine: `inkStrokes(ids?)`, `replaceElements(ids, items)` (one undo step), a `line` scene item
+  (line, arrow, closed polygon), outline ellipses, and the rectangle `strokeWidth`.
+- Bug found by e2e and fixed: line counting treated each level stroke ("=", shading) as a line
+  of its own, which stretched the image so nothing could be read. Strokes now count with the
+  pen's thickness.
+
+**Check.** Done when "works with the network off, in English and Hindi": met.
+- Offline e2e (production build, service worker, network off): "HELLO" and "भारत" written with
+  the mouse are read correctly and put on the board.
+- e2e (`recognize.spec.ts`):
+  - A rough circle and box drawn with the mouse become an ellipse and a rectangle. "Keep my
+    drawing" brings the ink back; a zigzag stays ink; when off, nothing changes.
+  - Handwriting to text reads "HELLO" (English) and "भारत" (Hindi); placing it replaces the ink;
+    one undo brings the ink back.
+- Unit:
+  - `shapes.test.ts`: every shape, 20 different wobble seeds per shape all recognised, and
+    letters, scribbles and stars left alone.
+  - `recognizeUi.test.tsx`: line counting (dots and matras stay with their line, level
+    strokes), layout scale, text placement, the dialog with the reader mocked (correcting,
+    switching language, the selection or the whole page), and the shape hook (on, off, other
+    tool, pre-existing ink).
+- Screenshots checked: clean shapes with the notice, and the reading dialog. They caught the
+  notice overlapping the "Smart shapes on" message.
+- Axe: the shape notice and the handwriting dialog have no violations.
+- Lint, typecheck and Prettier are clean; 360 unit tests and 81 e2e tests pass.
+
+**Different from the spec.** The spec suggests ONNX Runtime or TFLite. The first reader is
+Tesseract compiled to WebAssembly, which is also on-device and offline. It sits behind
+`readHandwriting(image, lang)`, so it can be swapped.
+
+**Limits (honest).**
+- Tesseract is built for printed text. The tests use print-style ink made from fonts. Accuracy
+  on real, joined-up classroom handwriting has **not been measured** and will be lower; the
+  dialog always lets the teacher check and correct before placing.
+- Marathi, Tamil and Bengali writing are not read yet (only English and Hindi data are bundled).
+
+**Manual test.**
+1. More → Smart shapes. Draw a rough circle, box, triangle, line and arrow: each snaps clean.
+   Tap "Keep my drawing" once. Write a word: it stays as ink.
+2. More → Smart shapes again to turn it off.
+3. Write "Photosynthesis" in neat print. Select it, then More → "Handwriting to text". Check
+   the text, correct it if needed, then "Put text on the board". Undo brings the ink back.
+4. Switch the UI to Hindi, write "पानी", and read it. Turn on aeroplane mode and repeat step 3.
+
+**Follow-ups.**
+- Collect 200 real handwriting samples (English and Hindi, from teachers on panels) and measure
+  accuracy. If it's too low, choose a stroke-based handwriting model (ONNX) with a licence that
+  allows commercial use. That choice needs the product owner: model, licence, and app size.
+- Marathi, Tamil and Bengali data (`mar`, `tam`, `ben`: about 1–2 MB each), downloaded on first
+  use.
+- Hold-to-snap (pause at the end of a stroke) as a way to get one clean shape without turning
+  the mode on.
+- Maths handwriting (needs T33) and search over handwriting (T35 builds on `readHandwriting`).

@@ -119,6 +119,18 @@ type SceneItemShape =
       rect: Rect;
       color: string;
       role?: string;
+      /** Draw only the outline, this thick (default: a filled dot) */
+      outline?: number;
+    }
+  | {
+      /** Straight segments through `points` (scene coordinates): a line, arrow or polygon */
+      kind: 'line';
+      points: readonly { x: number; y: number }[];
+      color: string;
+      width: number;
+      arrow?: boolean;
+      /** Join the last point back to the first */
+      closed?: boolean;
     }
   | {
       /** A freehand pen stroke; points in scene coordinates */
@@ -140,7 +152,17 @@ type SceneItemShape =
       labelSize?: number;
       /** Marks special objects (e.g. 'reveal-card') */
       role?: string;
+      /** Outline thickness (default 1, or 2 with a label) */
+      strokeWidth?: number;
     };
+
+/** A freehand pen stroke on the page, in scene coordinates. */
+export interface InkStroke {
+  id: string;
+  points: readonly { x: number; y: number }[];
+  color: string;
+  width: number;
+}
 
 export interface ExportPngOptions {
   /** Pixel ratio (default 2) */
@@ -206,6 +228,10 @@ export interface CanvasEngine {
   elementIds(): string[];
   /** Delete elements (one undoable change) */
   deleteElements(ids: readonly string[]): void;
+  /** Replace elements with new items in one undoable change; returns the new ids */
+  replaceElements(ids: readonly string[], items: readonly SceneItem[]): string[];
+  /** Pen strokes on the page (all, or only these ids) */
+  inkStrokes(ids?: readonly string[]): InkStroke[];
   /**
    * Erase unlocked elements touched by a circle at a screen point (client px, radius in px).
    * Returns how many were erased.

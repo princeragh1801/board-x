@@ -337,3 +337,30 @@ test('axe: class points (houses, students, editing houses, leaderboard) have no 
   await widget.getByRole('radio', { name: 'Leaderboard' }).click();
   await expectNoAxeViolations(page, 'leaderboard');
 });
+
+test('axe: handwriting to text and the smart shapes notice have no violations', async ({
+  page,
+}) => {
+  await openBoard(page);
+  const open = async (search: string, name: string) => {
+    await page.getByRole('button', { name: 'More tools' }).click();
+    await page.getByTestId('tool-search').fill(search);
+    await page.getByTestId('more-panel').getByRole('button', { name, exact: true }).click();
+  };
+  await open('shape', 'Smart shapes');
+  await page.mouse.move(640, 320);
+  await page.mouse.down();
+  for (let i = 1; i <= 40; i++) {
+    const t = (i / 40) * Math.PI * 2.04;
+    await page.mouse.move(540 + 100 * Math.cos(t), 320 + 100 * Math.sin(t));
+  }
+  await page.mouse.up();
+  await expect(page.getByTestId('shape-toast')).toBeVisible();
+  await expectNoAxeViolations(page, 'shape toast');
+  await page.getByTestId('shape-undo').click();
+  await open('handwriting', 'Handwriting to text');
+  await expect(page.getByTestId('hw-status')).toHaveAttribute('data-status', 'done', {
+    timeout: 30_000,
+  });
+  await expectNoAxeViolations(page, 'handwriting');
+});

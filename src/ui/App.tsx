@@ -57,6 +57,12 @@ import {
 } from '../tools/business/BusinessUi';
 import { templateItems, type TemplateId } from '../tools/business/templates';
 import { freeArea } from './freeArea';
+import { HandwritingDialog, ShapeToast } from '../tools/recognize/RecognizeUi';
+import {
+  readSmartShapes,
+  useShapeRecognition,
+  writeSmartShapes,
+} from '../tools/recognize/useShapeRecognition';
 import { useBlankBoard } from './useBlankBoard';
 import { LessonRecorder } from '../replay/LessonRecorder';
 import { sharedLessonStore } from '../replay/LessonStore';
@@ -189,6 +195,16 @@ export function App() {
     else session.insertPages([engine.createScene(items)]);
   };
   const closeStemDialog = useCallback(() => setStemDialog(null), []);
+  const [smartShapes, setSmartShapes] = useState(readSmartShapes);
+  const shapeNotice = useShapeRecognition(engine, editable, smartShapes);
+  const [handwriting, setHandwriting] = useState(false);
+  const closeHandwriting = useCallback(() => setHandwriting(false), []);
+  const toggleSmartShapes = () => {
+    const on = !smartShapes;
+    setSmartShapes(on);
+    writeSmartShapes(on);
+    setNotice(on ? 'shape.on' : 'shape.off');
+  };
   const toggleGraphPaper = () => {
     if (!engine) return;
     const on = !engine.isGraphPaper();
@@ -338,6 +354,8 @@ export function App() {
     else if (id === 'zones') setZones(true);
     else if (id === 'ruler' || id === 'protractor' || id === 'compass') toggleInstrument(id);
     else if (id === 'graph-paper') toggleGraphPaper();
+    else if (id === 'smart-shapes') toggleSmartShapes();
+    else if (id === 'ink-to-text') setHandwriting(true);
     else if (id === 'grapher' || id === 'equation') setStemDialog(id);
     else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
     else if (id === 'record') void (recorder ? stopRecording() : startRecording());
@@ -512,6 +530,10 @@ export function App() {
           const Tool = INSTRUMENTS[id];
           return <Tool key={id} engine={engine} onClose={() => toggleInstrument(id)} />;
         })}
+      {handwriting && engine && <HandwritingDialog engine={engine} onClose={closeHandwriting} />}
+      {shapeNotice && !replaying && (
+        <ShapeToast key={shapeNotice.key} notice={shapeNotice} onUndo={() => session?.undo()} />
+      )}
       {stemDialog === 'grapher' && engine && (
         <GrapherDialog engine={engine} onClose={closeStemDialog} />
       )}

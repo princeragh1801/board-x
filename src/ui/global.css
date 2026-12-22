@@ -2634,3 +2634,40 @@ body,
   margin: 0;
   flex: 1;
 }
+
+/* Smart shapes and handwriting to text (T32) */
+.bx-shape-toast {
+  position: fixed;
+  /* Below the one-line notices at the top */
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 18px;
+  font-weight: 700;
+  animation: bx-toast-in 160ms ease-out;
+}
+.bx-handwriting {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: min(520px, 80vw);
+}
+.bx-handwriting p {
+  margin: 0;
+}
+.bx-handwriting__ink {
+  max-width: 100%;
+  max-height: 30vh;
+  object-fit: contain;
+  align-self: center;
+  border: 1px solid var(--bx-panel-border);
+  border-radius: 8px;
+}
+.bx-handwriting textarea {
+  font-size: 24px;
+  min-height: calc(var(--bx-target) * 2);
+}

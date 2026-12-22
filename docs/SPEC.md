@@ -362,7 +362,7 @@ Repeat these steps:
 - [ ] **T31 Live understanding check.** Depends on: T29, T21
   - Build: one tap turns the current board into 3–5 quiz questions.
   - Done when: the questions are relevant on 5 sample boards.
-- [ ] **T32 On-device handwriting and shapes.** Depends on: T06
+- [x] **T32 On-device handwriting and shapes.** Depends on: T06
   - Build: handwriting OCR and shape recognition with ONNX/TFLite, running offline.
   - Done when: works with the network off, in English and Hindi.
 - [ ] **T33 Ink intelligence.** Depends on: T32, T29

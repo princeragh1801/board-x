@@ -22,6 +22,7 @@ import type {
   ImageInsert,
   InkStyle,
   Rect,
+  InkStroke,
   RoleItem,
   SceneChangeInfo,
   SceneItem,
@@ -33,6 +34,37 @@ type Listener<T> = (value: T) => void;
 
 let idCounter = 0;
 /** A pen stroke as an Excalidraw freedraw element (points are stored relative to x, y). */
+function lineElement(item: Extract<SceneItem, { kind: 'line' }>): ExcalidrawElement {
+  const pts = item.closed ? [...item.points, item.points[0]] : [...item.points];
+  const x = pts[0]?.x ?? 0;
+  const y = pts[0]?.y ?? 0;
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const [el] = restoreElements(
+    [
+      {
+        type: item.arrow ? 'arrow' : 'line',
+        id: newFileId(),
+        x,
+        y,
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+        points: pts.map((p) => [p.x - x, p.y - y]),
+        strokeColor: item.color,
+        backgroundColor: 'transparent',
+        strokeWidth: item.width,
+        roughness: 0,
+        opacity: 100,
+        roundness: null,
+        startArrowhead: null,
+        endArrowhead: item.arrow ? 'arrow' : null,
+      } as unknown as ExcalidrawElement,
+    ],
+    null,
+  );
+  return el;
+}
+
 function inkElement(item: Extract<SceneItem, { kind: 'ink' }>): ExcalidrawElement {
   const xs = item.points.map((p) => p.x);
   const ys = item.points.map((p) => p.y);
@@ -307,23 +339,63 @@ export class ExcalidrawEngine implements CanvasEngine {
     this.appendElements([{ ...el, status: 'saved' } as ExcalidrawElement]);
   }
 
-  addItems(items: readonly SceneItem[]): string[] {
+  /** Build elements for items, with z-order keys above everything already on the page. */
+  private prepareItems(items: readonly SceneItem[]): ExcalidrawElement[] {
     const { elements, files } = this.createScene(items);
     const fileList = Object.values(files) as BinaryFileData[];
     if (fileList.length) this.api.addFiles(fileList);
-    // Give the new elements z-order keys above everything already on the page.
     const existing = this.api.getSceneElementsIncludingDeleted();
     const top = existing.reduce<string | null>(
       (max, e) => (e.index && (!max || e.index > max) ? e.index : max),
       null,
     );
     const keys = generateNKeysBetween(top, null, elements.length);
-    const added = (elements as unknown as ExcalidrawElement[]).map((e, i) => ({
+    return (elements as unknown as ExcalidrawElement[]).map((e, i) => ({
       ...e,
       index: keys[i],
     })) as ExcalidrawElement[];
+  }
+
+  addItems(items: readonly SceneItem[]): string[] {
+    const added = this.prepareItems(items);
     this.appendElements(added);
     return added.map((e) => e.id);
+  }
+
+  replaceElements(ids: readonly string[], items: readonly SceneItem[]): string[] {
+    const set = new Set(ids);
+    const added = this.prepareItems(items);
+    const kept = this.api
+      .getSceneElementsIncludingDeleted()
+      .map((e) => (set.has(e.id) && !e.isDeleted ? newElementWith(e, { isDeleted: true }) : e));
+    // One scene update: one undo step brings the original back
+    this.api.updateScene({
+      elements: [...kept, ...added],
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    return added.map((e) => e.id);
+  }
+
+  inkStrokes(ids?: readonly string[]): InkStroke[] {
+    const only = ids ? new Set(ids) : null;
+    return this.api
+      .getSceneElements()
+      .filter((e) => e.type === 'freedraw' && (!only || only.has(e.id)))
+      .map((e) => {
+        const f = e as unknown as {
+          x: number;
+          y: number;
+          points: readonly (readonly [number, number])[];
+          strokeColor: string;
+          strokeWidth: number;
+        };
+        return {
+          id: e.id,
+          points: f.points.map(([px, py]) => ({ x: f.x + px, y: f.y + py })),
+          color: f.strokeColor,
+          width: f.strokeWidth,
+        };
+      });
   }
 
   getSelectionBounds(): Rect | null {
@@ -402,14 +474,16 @@ export class ExcalidrawEngine implements CanvasEngine {
               type: 'ellipse',
               ...item.rect,
               strokeColor: item.color,
-              backgroundColor: item.color,
+              backgroundColor: item.outline ? 'transparent' : item.color,
               fillStyle: 'solid',
               roughness: 0,
-              strokeWidth: 1,
+              strokeWidth: item.outline ?? 1,
               customData: item.role ? { role: item.role } : undefined,
             },
           ]),
         );
+      } else if (item.kind === 'line') {
+        out.push(lineElement(item));
       } else if (item.kind === 'ink') {
         out.push(inkElement(item));
       } else if (item.kind === 'rect') {
@@ -422,7 +496,7 @@ export class ExcalidrawEngine implements CanvasEngine {
               backgroundColor: item.backgroundColor ?? 'transparent',
               fillStyle: 'solid',
               roughness: 0,
-              strokeWidth: item.label ? 2 : 1,
+              strokeWidth: item.strokeWidth ?? (item.label ? 2 : 1),
               roundness: item.label ? { type: 3 } : null,
               locked: item.locked ?? false,
               customData: item.role ? { role: item.role } : undefined,

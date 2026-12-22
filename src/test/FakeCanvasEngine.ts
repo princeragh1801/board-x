@@ -3,6 +3,7 @@ import type {
   CanvasEngine,
   ExportPngOptions,
   ImageInsert,
+  InkStroke,
   InkStyle,
   Rect,
   SceneChangeInfo,
@@ -100,11 +101,25 @@ export class FakeCanvasEngine implements CanvasEngine {
           ...base,
           type: 'ellipse',
           ...item.rect,
-          backgroundColor: item.color,
+          backgroundColor: item.outline ? 'transparent' : item.color,
           customData: item.role ? { role: item.role } : undefined,
         };
       if (item.kind === 'ink')
-        return { ...base, type: 'freedraw', points: item.points, strokeColor: item.color };
+        return {
+          ...base,
+          type: 'freedraw',
+          points: item.points,
+          strokeColor: item.color,
+          strokeWidth: item.width,
+        };
+      if (item.kind === 'line')
+        return {
+          ...base,
+          type: item.arrow ? 'arrow' : 'line',
+          points: item.points,
+          closed: !!item.closed,
+          strokeColor: item.color,
+        };
       if (item.kind === 'rect')
         return {
           ...base,
@@ -193,6 +208,26 @@ export class FakeCanvasEngine implements CanvasEngine {
   }
   elementIds() {
     return this.scene.elements.map((e) => e.id);
+  }
+  replaceElements(ids: readonly string[], items: readonly SceneItem[]): string[] {
+    const created = this.createScene(items);
+    const gone = new Set(ids);
+    this.userEdit({
+      elements: [...this.scene.elements.filter((e) => !gone.has(e.id)), ...created.elements],
+      files: { ...this.scene.files, ...created.files },
+    });
+    return created.elements.map((e) => e.id);
+  }
+  inkStrokes(ids?: readonly string[]): InkStroke[] {
+    const only = ids ? new Set(ids) : null;
+    return this.scene.elements
+      .filter((e) => e.type === 'freedraw' && (!only || only.has(e.id)))
+      .map((e) => ({
+        id: e.id,
+        points: e.points as InkStroke['points'],
+        color: String(e.strokeColor ?? '#000'),
+        width: Number(e.strokeWidth ?? 2),
+      }));
   }
   deleteElements(ids: readonly string[]) {
     const set = new Set(ids);

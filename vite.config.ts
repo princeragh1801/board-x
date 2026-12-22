@@ -37,7 +37,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,mjs}'],
+        // ocr/: the handwriting reader and its English and Hindi data (~8 MB), so it works offline
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,mjs}', 'ocr/**/*'],
         // Parts of the canvas library BoardX never loads (Mermaid diagrams, the library's own UI
         // translations) are left out of the install download (~3 MB); the runtime cache below
         // still keeps them if they are ever used.

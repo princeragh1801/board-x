@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { makePdf } from './fixtures/makePdf';
+import { DEVANAGARI_FONT, LATIN_FONT, wordRuns, writeRuns } from './handwriting';
 
 // These tests use the production build (with the service worker), served by `vite preview`.
 test.use({ baseURL: 'http://localhost:5200' });
@@ -100,4 +101,36 @@ test('with no network the app opens, writes, imports a PDF and keeps the board',
   await expect(page.getByTestId('board-root')).toHaveAttribute('data-ready', 'true');
   await expect(page.getByTestId('page-counter')).toContainText('/ 2');
   await context.setOffline(false);
+});
+
+test('with no network, handwriting in English and Hindi is read on the device', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000);
+  await openProductionBoard(page);
+  await installServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByTestId('board-root')).toHaveAttribute('data-ready', 'true');
+
+  const read = async (word: string, font: string, lang: 'English' | 'Hindi') => {
+    await writeRuns(page, await wordRuns(page, word, font), 300, 200);
+    await page.getByRole('button', { name: 'More tools' }).click();
+    await page.getByTestId('tool-search').fill('handwriting');
+    await page
+      .getByTestId('more-panel')
+      .getByRole('button', { name: 'Handwriting to text', exact: true })
+      .click();
+    const dialog = page.getByTestId('handwriting');
+    await dialog.getByRole('radio', { name: lang }).click();
+    await expect(dialog.getByTestId('hw-status')).toHaveAttribute('data-status', 'done', {
+      timeout: 30_000,
+    });
+    await expect(dialog.getByTestId('hw-text')).toHaveValue(word);
+    await dialog.getByRole('button', { name: 'Put text on the board' }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await read('HELLO', LATIN_FONT, 'English');
+  await read('भारत', DEVANAGARI_FONT, 'Hindi');
 });
