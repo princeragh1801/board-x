@@ -38,6 +38,7 @@ import { GuestDialog, JoinDialog, LiveBadge, ShareDialog } from './LiveBoard';
 import { useRemoteHost } from '../remote/useRemoteHost';
 import { RemoteDialog } from './RemoteDialog';
 import { useClassroom, useQuizHistory, useQuizHost } from '../tools/quiz/hooks';
+import { useQuizPoints } from '../tools/progress/quizPoints';
 import { ClassActivity } from '../tools/quiz/ClassActivity';
 import { QuizComposer } from '../tools/quiz/QuizComposer';
 import { ReportsDialog } from '../tools/quiz/Reports';
@@ -259,6 +260,7 @@ export function App() {
   // Quizzes and polls run in the class room that goes with the live board.
   const classroom = useClassroom(live);
   const quizHistory = useQuizHistory();
+  useQuizPoints(quizHistory);
   const [quizDialog, setQuizDialog] = useState<'compose' | 'reports' | 'scan' | 'print' | null>(
     null,
   );

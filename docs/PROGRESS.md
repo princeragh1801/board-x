@@ -1474,3 +1474,71 @@ straight away (the "start screen"), so a facilitator can pick a framework withou
   template.
 - Anonymous voting from phones (reuse the T19 live-board link), a timer for voting rounds, and
   turning the top notes into action items (T36).
+
+## T27 Class progress
+
+**Plan.** House points, student points, streaks and a leaderboard that carry across lessons,
+stored on the teacher's device next to the class lists (not inside a board), so every board and
+every lesson sees the same points. Right quiz answers (T21/T22) can give points on their own.
+
+**Built.**
+- `src/tools/progress/model.ts`: progress is a log of point events. Totals, the leaderboard and
+  streaks are worked out from it, so the last point can always be undone and moving a student
+  to another house doesn't rewrite history (each point counts for the house the student was in
+  then).
+  - **Streaks** count *lesson days* in a row: any day the class got points is a lesson day, so
+    weekends and holidays don't break a streak. Today doesn't count against a student who
+    hasn't earned a point yet today. Taking a point away isn't "earning".
+  - Four default houses (Red, Blue, Green, Yellow, names translated), which can be renamed.
+    "Sort into houses" deals students out at random into houses of equal size (±1).
+  - `quizWinners`: students on the class list who answered a graded question right. Names typed
+    on phones are matched loosely; polls and exit tickets give nothing.
+- `ProgressStore.ts`: its own Yjs document in IndexedDB (`boardx-progress`), like class lists.
+  `award`, `awardAll`, `undoLast`, `renameHouse`, `setMember(s)` and `setQuizPoints`. Each
+  quiz gives a student its point once, and quizzes from before progress started don't count.
+  The widget waits for the saved data to load before changing anything.
+- `quizPoints.ts` (`useQuizPoints`, in App): when the teacher closes a question, students who
+  got it right get 1 point in the class chosen in the classroom tools. A checkbox turns this off.
+- **Class points widget** (`ClassProgress.tsx`, in More, keywords include "house points",
+  "streak" and "leaderboard"). It uses the same class list picker as the name picker.
+  - Houses: big totals with "+" and "−".
+  - Students: tap "+" to give a point (it also counts for their house). Each row shows the
+    house colour and a flame with the streak. "Edit houses" renames houses and moves students.
+  - Leaderboard: house bars and the top 5 students.
+  - A status line shows what was recognised ("+1 for Asha") and "Undo last point" takes it
+    back.
+- Widget fix (all widgets): a widget is never taller than the space below its top edge; the
+  body scrolls instead of running off the bottom of the screen.
+
+**Check.** Done when "points persist across sessions": met.
+- e2e (`e2e/progress.spec.ts`): create a class, give Blue 2 points, give Green 1 and undo it,
+  sort into houses, give Asha 2 points. After a reload, Asha still has 2, leads the leaderboard,
+  and the house total is 4. A second tab (another board/lesson) shows the same points.
+- Unit (`progress.test.tsx`):
+  - house totals; streaks over weekends, a missed lesson, today not yet earned and points taken
+    away; student rows and leaders; even house sorting; quiz winners; local day keys.
+  - store: award, undo, quiz points once, older quizzes ignored, the switch off.
+  - persistence across two store instances on IndexedDB.
+  - the widget end to end (houses, students, editing, leaderboard, undo).
+  - `useQuizPoints` with the real shared stores.
+- Screenshots checked: houses, students, leaderboard. They caught a CSS class clash
+  (`.bx-student` is also used on the quiz student screen) that drew the rows outside the widget.
+- Axe: houses, students, editing houses and leaderboard have no violations. This caught low
+  contrast on green and yellow house names; names now use the text colour, with the house
+  colour on the band.
+- Lint, typecheck and Prettier are clean; 347 unit tests and 77 e2e tests pass.
+
+**Manual test.**
+1. More → type "points" → Class points. Add a class list (or pick one).
+2. Tap "+" on two houses, then "Undo last point": the status line shows what was undone.
+3. Students → "Sort into houses" → "+" on a student: their house's total goes up too.
+4. Close the app and open it again tomorrow: points are still there. Give the same student a
+   point, and the flame shows a 2-lesson streak.
+5. Start a quiz (T21), let phones or answer cards answer, then close it: the students who got it
+   right each get 1 point.
+
+**Follow-ups.**
+- Start a new term (archive and reset), and export points to CSV.
+- Show house points on the board as a large live scoreboard (presenter view).
+- Sync progress between a teacher's devices (it is a Yjs doc, so it could use the T19 server).
+- Points from games and zones (T23 winners) as well as quizzes.

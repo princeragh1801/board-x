@@ -56,7 +56,8 @@ export function Widget({
   return (
     <section
       className="bx-widget bx-panel"
-      style={{ left: pos.x, top: pos.y, width, zIndex }}
+      // Never taller than the space below its top edge: the body scrolls instead
+      style={{ left: pos.x, top: pos.y, width, zIndex, maxHeight: `calc(100vh - ${pos.y + 8}px)` }}
       role="dialog"
       aria-label={name}
       data-testid={`widget-${id}`}

@@ -313,3 +313,27 @@ test('axe: the template start card, templates, sticky notes and dot voting have 
   await expect(page.getByTestId('vote-results')).toBeVisible();
   await expectNoAxeViolations(page, 'vote results');
 });
+
+test('axe: class points (houses, students, editing houses, leaderboard) have no violations', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('points');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Class points' }).click();
+  const widget = page.getByTestId('widget-class-progress');
+  await widget.getByTestId('class-list-name').fill('Class 5B');
+  await widget.getByTestId('class-list-names').fill('Asha\nRavi\nMeera');
+  await widget.getByRole('button', { name: 'Save list' }).click();
+  await widget.getByRole('button', { name: 'Give Red a point' }).click();
+  await expectNoAxeViolations(page, 'houses');
+  await widget.getByRole('radio', { name: 'Students' }).click();
+  await widget.getByRole('button', { name: 'Sort into houses' }).click();
+  await widget.getByRole('button', { name: 'Give Asha a point' }).click();
+  await expectNoAxeViolations(page, 'students');
+  await widget.getByRole('button', { name: 'Edit houses' }).click();
+  await expectNoAxeViolations(page, 'editing houses');
+  await widget.getByRole('button', { name: 'Done' }).click();
+  await widget.getByRole('radio', { name: 'Leaderboard' }).click();
+  await expectNoAxeViolations(page, 'leaderboard');
+});

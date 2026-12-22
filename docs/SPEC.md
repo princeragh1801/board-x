@@ -344,7 +344,7 @@ Repeat these steps:
 - [x] **T26 Business mode tools.** Depends on: T12
   - Build: sticky notes, templates (SWOT, kanban, journey map), dot voting.
   - Done when: templates load from the Business mode start screen.
-- [ ] **T27 Class progress.** Depends on: T21
+- [x] **T27 Class progress.** Depends on: T21
   - Build: house points, streaks and a leaderboard that carry across lessons.
   - Done when: points persist across sessions.
 - [ ] **T28 Cloud integrations.** Depends on: T15

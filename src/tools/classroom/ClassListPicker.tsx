@@ -10,6 +10,11 @@ import {
 
 const LAST_KEY = 'boardx.classList.last';
 
+/** The class list last chosen in any classroom tool (remembered on this device). */
+export function lastClassListId(): string | null {
+  return readLast();
+}
+
 function readLast(): string | null {
   try {
     return localStorage.getItem(LAST_KEY);

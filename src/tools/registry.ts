@@ -346,6 +346,23 @@ const builtIn: ToolDef[] = [
     keywords: ['recordings', 'replay', 'lessons', 'watch', 'playback', 'share', 'lecture'],
   },
   {
+    id: 'class-progress',
+    label: 'tool.classPoints',
+    icon: 'trophy',
+    group: 'classroom',
+    kind: 'panel',
+    keywords: [
+      'house points',
+      'points',
+      'streak',
+      'leaderboard',
+      'rewards',
+      'score',
+      'houses',
+      'merit',
+    ],
+  },
+  {
     id: 'zones',
     label: 'tool.zones',
     icon: 'zones',

@@ -2449,3 +2449,188 @@ body,
 .bx-vote-results__text {
   margin-right: 12px;
 }
+
+/* Class progress (T27) */
+.bx-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bx-segmented {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--bx-radius);
+  background: var(--bx-accent-soft);
+}
+.bx-segmented .bx-btn {
+  flex: 1;
+  font-weight: 700;
+}
+.bx-segmented .bx-btn[aria-checked='true'] {
+  background: var(--bx-panel);
+  color: var(--bx-text);
+  box-shadow: 0 1px 4px rgba(20, 30, 50, 0.18);
+}
+.bx-houses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bx-house {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border-radius: var(--bx-radius);
+  border: 2px solid var(--house);
+  border-top-width: 10px;
+}
+.bx-house__name {
+  font-weight: 700;
+  color: var(--bx-text);
+  overflow-wrap: anywhere;
+}
+.bx-house__points {
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.bx-house__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.bx-house__actions .bx-btn {
+  border: 2px solid var(--bx-panel-border);
+}
+.bx-house__actions .bx-btn--primary {
+  flex: 1;
+  background: var(--house);
+  border-color: var(--house);
+}
+.bx-house-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.bx-house-names .bx-field span {
+  font-weight: 700;
+  border-inline-start: 6px solid var(--house);
+  padding-inline-start: 6px;
+}
+.bx-pupils {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(40vh, 420px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.bx-pupil {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--bx-panel-border);
+}
+.bx-pupil__house {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--bx-panel-border);
+}
+.bx-pupil__name {
+  flex: 1;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.bx-pupil__streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #c2410c;
+  font-weight: 700;
+}
+.bx-pupil__streak svg {
+  width: 20px;
+  height: 20px;
+}
+.bx-pupil__points {
+  min-width: 2ch;
+  text-align: end;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.bx-pupil select {
+  min-height: var(--bx-target);
+  max-width: 50%;
+}
+.bx-leaderboard h3 {
+  margin: 14px 0 4px;
+  font-size: 18px;
+}
+.bx-leaderboard ol {
+  margin: 0;
+  padding-inline-start: 1.6em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 20px;
+}
+.bx-leaderboard__houses li {
+  display: grid;
+  grid-template-columns: minmax(5em, auto) 1fr 3ch;
+  align-items: center;
+  gap: 8px;
+}
+.bx-leaderboard__houses strong {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.bx-leaderboard__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.bx-leaderboard__bar {
+  height: 18px;
+  border-radius: 9px;
+  background: var(--bx-accent-soft);
+  overflow: hidden;
+}
+.bx-leaderboard__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+}
+.bx-leaderboard__students li span {
+  margin-inline-start: 10px;
+  font-size: 16px;
+}
+.bx-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--bx-target);
+  cursor: pointer;
+}
+.bx-check input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--bx-accent);
+}
+.bx-progress__foot {
+  justify-content: space-between;
+  align-items: center;
+}
+.bx-progress__foot p {
+  margin: 0;
+  flex: 1;
+}

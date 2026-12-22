@@ -7,6 +7,7 @@ import { NamePicker } from './NamePicker';
 import { Spinner } from './Spinner';
 import { Stopwatch } from './Stopwatch';
 import { Timer } from './Timer';
+import { ClassProgress } from '../progress/ClassProgress';
 
 export interface WidgetDef {
   title: MessageKey;
@@ -28,6 +29,12 @@ export const CLASSROOM_WIDGETS: Record<string, WidgetDef> = {
     Component: NamePicker,
   },
   'group-maker': { title: 'tool.groupMaker', icon: 'groups', width: 400, Component: GroupMaker },
+  'class-progress': {
+    title: 'tool.classPoints',
+    icon: 'trophy',
+    width: 440,
+    Component: ClassProgress,
+  },
 };
 
 export function isClassroomWidget(id: string): boolean {
