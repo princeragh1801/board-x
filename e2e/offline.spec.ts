@@ -75,7 +75,10 @@ test('with no network the app opens, writes, imports a PDF and keeps the board',
   // Equations (MathJax, loaded on first use) render offline
   await page.getByRole('button', { name: 'More tools' }).click();
   await page.getByTestId('tool-search').fill('equation');
-  await page.getByTestId('more-panel').getByRole('button', { name: 'Equation', exact: true }).click();
+  await page
+    .getByTestId('more-panel')
+    .getByRole('button', { name: 'Equation', exact: true })
+    .click();
   await expect(page.getByTestId('equation-preview')).toHaveAttribute('data-state', 'ok', {
     timeout: 15_000,
   });

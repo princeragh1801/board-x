@@ -85,6 +85,14 @@ export interface TextInsert {
   color?: string;
 }
 
+/** An object found on the page by its role (e.g. a sticky note), as plain data. */
+export interface RoleItem {
+  id: string;
+  rect: Rect;
+  /** Text inside it (a sticky note's words), or '' */
+  text: string;
+}
+
 /** Engine-neutral description of an object to put on a page. */
 export type SceneItem = SceneItemShape & {
   /** Items with the same group move and select together (e.g. a graph) */
@@ -107,6 +115,12 @@ type SceneItemShape =
       locked?: boolean;
     }
   | {
+      kind: 'ellipse';
+      rect: Rect;
+      color: string;
+      role?: string;
+    }
+  | {
       /** A freehand pen stroke; points in scene coordinates */
       kind: 'ink';
       points: readonly { x: number; y: number }[];
@@ -122,6 +136,8 @@ type SceneItemShape =
       /** Text shown centred inside the rectangle */
       label?: string;
       labelColor?: string;
+      /** Font size of the label (default: from the rectangle's height) */
+      labelSize?: number;
       /** Marks special objects (e.g. 'reveal-card') */
       role?: string;
     };
@@ -201,6 +217,8 @@ export interface CanvasEngine {
    */
   beginBatch(): void;
   endBatch(): void;
+  /** Objects on the current page made with this `role` (see SceneItem), in z-order */
+  itemsWithRole(role: string): RoleItem[];
   /** Show squared graph paper behind the page (shapes snap to it) */
   setGraphPaper(on: boolean): void;
   isGraphPaper(): boolean;

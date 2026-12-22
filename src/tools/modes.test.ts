@@ -17,6 +17,7 @@ test('modes differ: switching mode changes the default tools', () => {
   expect(modeTools('college')).toContain('equation');
   expect(modeTools('college')).not.toContain('name-picker');
   expect(modeTools('business')).not.toEqual(modeTools('college'));
+  expect(modeTools('business')).toEqual(expect.arrayContaining(['sticky', 'templates', 'voting']));
 });
 
 test('every mode can reach the change-mode tool through More', () => {

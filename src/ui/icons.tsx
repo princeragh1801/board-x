@@ -77,6 +77,10 @@ const paths: Record<string, string> = {
   ruler: 'M3 15l12-12 6 6-12 12zM7 11l2 2M10 8l2 2M13 5l2 2',
   protractor: 'M3 18a9 9 0 0118 0zM12 18l5-6M7 18a5 5 0 0110 0',
   compass: 'M12 3v3M12 6l-6 15M12 6l6 15M8 15h8',
+  sticky: 'M4 4h16v11l-5 5H4zM15 20v-5h5',
+  templates: 'M3 4h18v16H3zM3 9h18M10 9v11',
+  voting:
+    'M7 8a2 2 0 110 4 2 2 0 010-4zM17 8a2 2 0 110 4 2 2 0 010-4zM12 14a2 2 0 110 4 2 2 0 010-4z',
   camera:
     'M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1zM12 10a3.5 3.5 0 110 7 3.5 3.5 0 010-7z',
 };

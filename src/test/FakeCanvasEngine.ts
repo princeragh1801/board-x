@@ -95,6 +95,14 @@ export class FakeCanvasEngine implements CanvasEngine {
         files[id] = { id, dataURL: item.dataUrl };
         return { ...base, type: 'image', fileId: id, ...item.rect, locked: item.locked };
       }
+      if (item.kind === 'ellipse')
+        return {
+          ...base,
+          type: 'ellipse',
+          ...item.rect,
+          backgroundColor: item.color,
+          customData: item.role ? { role: item.role } : undefined,
+        };
       if (item.kind === 'ink')
         return { ...base, type: 'freedraw', points: item.points, strokeColor: item.color };
       if (item.kind === 'rect')
@@ -139,6 +147,20 @@ export class FakeCanvasEngine implements CanvasEngine {
   }
   sceneToClient(x: number, y: number) {
     return { x, y };
+  }
+  itemsWithRole(role: string) {
+    return this.scene.elements
+      .filter((e) => (e.customData as { role?: string } | undefined)?.role === role && !e.isDeleted)
+      .map((e) => ({
+        id: e.id,
+        rect: {
+          x: Number(e.x ?? 0),
+          y: Number(e.y ?? 0),
+          width: Number(e.width ?? 0),
+          height: Number(e.height ?? 0),
+        },
+        text: String(e.label ?? ''),
+      }));
   }
   graphPaper = false;
   setGraphPaper(on: boolean) {

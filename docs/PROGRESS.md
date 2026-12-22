@@ -1402,3 +1402,75 @@ erased, undone, saved, exported and replayed.
   needs a per-device calibration setting.
 - More graph features: points, tables of values, parametric/polar, zoom and pan in the preview.
 - Chemistry (structures) and physics (vectors, circuits) stencils.
+
+## T26 Business mode tools
+
+**Plan.** Sticky notes, three meeting templates (SWOT, Kanban, customer journey map) and dot
+voting, all as normal board content. A blank board in Business mode offers the templates
+straight away (the "start screen"), so a facilitator can pick a framework without looking for it.
+
+**Built.**
+- **Start screen**: a small card above the page bar, "Start from a template": Blank board, SWOT
+  analysis, Kanban board, Customer journey map. It shows only in Business mode on a blank,
+  single-page board (`useBlankBoard`), and goes away when you pick, draw, or start a replay.
+- `src/tools/business/templates.ts`: templates drawn at 1600×900 and scaled to fit
+  the free part of the screen. Frames and headings are locked, so notes can be dragged over
+  them without moving them, and the text follows the UI language. The Templates tool (on the
+  toolbar) puts the template on the current page when it is empty, otherwise on a new page:
+  one undo either way. Fonts are loaded before the headings are measured. (Screenshots showed
+  "Kanban boarc" when measured in the fallback font.)
+- `src/ui/freeArea.ts`: the part of the visible board that the floating toolbar and the page bar
+  don't cover. Each control cuts away the side that loses the least room, so it still works when
+  the toolbar is moved to the right. Templates fit into it, and notes fall back to it.
+- **Sticky notes** (`sticky.ts`, `StickyComposer`): type an idea, press Enter, type the next.
+  There are five pastel colours (a radio group). Text is large and gets smaller for long ideas.
+  New notes fill the template's zones in reading order (the "To do" column first, below its
+  banner), skipping zones too small for a readable note and spots where a note already is.
+  Then they go across the free area. Notes are Excalidraw rectangles with a bound label and
+  `customData.role = 'sticky'`, so they move, edit, export and replay like anything else.
+- **Dot voting** (`DotVoting`): each person gets 3 dots. They tap notes, pass to the next
+  person, can undo a dot, then see the results. The board is shaded and only taps on notes
+  count. Dots are real board items (`role: 'vote'`), so a dot stays with its note when the note
+  is dragged. "Results" ranks the notes by the dots on them (ties keep board order); "Clear the
+  dots" removes them.
+- Engine: an `ellipse` scene item, `labelSize` on rectangles, and `itemsWithRole(role)` (the
+  rect and label text of items with that role).
+- **Business defaults are now**: Pen, Eraser, Sticky note, Text, Select, Templates, Dot voting,
+  Import (8). Shapes, Highlighter, Laser and the rest are in More.
+- i18n: all new text in en/hi/mr/ta/bn. "1 vote", "1 note added" and "1 dot left" use plural
+  forms (screenshots showed "1 votes").
+
+**Check.** Done when "templates load from the Business mode start screen": met.
+- e2e (`e2e/business.spec.ts`):
+  1. Business mode on a blank board shows the start card. Kanban → the frames and headings
+     appear and the card goes away.
+  2. Three notes typed with Enter land in the "To do" column, then "Doing", never over the
+     toolbar or a banner.
+  3. Dot voting with two people: the results rank "Fix the bugs" (3) above "Ship the app" (1).
+  4. Drawing hides the start card, and it stays hidden after a reload. On a page with content,
+     Templates → SWOT goes on page 2, and one undo removes that page.
+- Unit: `business.test.tsx` covers each template in the UI language, note slots (zones in
+  reading order, shrinking to fit, skipping tiny zones, a freed spot reused, the free area when
+  full), font sizes, vote counting and ties, and the composer and voting UI.
+  `freeArea.test.ts` covers the toolbar on the left or right plus the page bar.
+- Screenshots checked: start card, Kanban with notes, voting results, SWOT on a new page.
+- Axe: start card, templates dialog, sticky composer, voting bar and results have no
+  violations. This caught `aria-pressed` on the colour radios.
+- Lint, typecheck and Prettier are clean (an e2e line left from T25 was also reformatted);
+  337 unit tests and 75 e2e tests pass.
+
+**Manual test.**
+1. Settings → mode Business. On a new board, the "Start from a template" card shows. Tap SWOT
+   analysis.
+2. Tap Sticky note, type three ideas, pressing Enter after each. They land in "Strengths",
+   readable from across the room. Drag one to "Threats".
+3. Tap Dot voting. Person 1 taps three notes → Next person → two more taps → Results. Check the
+   ranking, then "Clear the dots".
+4. Draw something, then Templates → Kanban: it opens on a new page. Undo removes it.
+
+**Follow-ups.**
+- Choose the zone for new notes in the composer (for example "add to Weaknesses").
+- More templates (retro, lean canvas, 2×2 matrix, timeline), and saving your own board as a
+  template.
+- Anonymous voting from phones (reuse the T19 live-board link), a timer for voting rounds, and
+  turning the top notes into action items (T36).

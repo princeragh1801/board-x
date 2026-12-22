@@ -341,7 +341,7 @@ Repeat these steps:
 - [x] **T25 STEM tools.** Depends on: T05
   - Build: ruler, protractor, compass, graph paper, function grapher, LaTeX equations.
   - Done when: each tool is in College/Coaching mode’s defaults or More.
-- [ ] **T26 Business mode tools.** Depends on: T12
+- [x] **T26 Business mode tools.** Depends on: T12
   - Build: sticky notes, templates (SWOT, kanban, journey map), dot voting.
   - Done when: templates load from the Business mode start screen.
 - [ ] **T27 Class progress.** Depends on: T21

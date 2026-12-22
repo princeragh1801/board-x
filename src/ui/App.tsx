@@ -48,6 +48,15 @@ import { ZoneBoard } from '../tools/zones/ZoneBoard';
 import { INSTRUMENTS, type InstrumentId } from '../tools/stem/Instruments';
 import { GrapherDialog } from '../tools/stem/GrapherDialog';
 import { EquationDialog } from '../tools/stem/EquationDialog';
+import {
+  DotVoting,
+  StickyComposer,
+  TemplateStart,
+  TemplatesDialog,
+} from '../tools/business/BusinessUi';
+import { templateItems, type TemplateId } from '../tools/business/templates';
+import { freeArea } from './freeArea';
+import { useBlankBoard } from './useBlankBoard';
 import { LessonRecorder } from '../replay/LessonRecorder';
 import { sharedLessonStore } from '../replay/LessonStore';
 import { newLessonId, unpackLesson, type Lesson } from '../replay/lesson';
@@ -161,6 +170,23 @@ export function App() {
   const toggleInstrument = (id: InstrumentId) =>
     setInstruments((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const [stemDialog, setStemDialog] = useState<'grapher' | 'equation' | null>(null);
+
+  // Business: sticky notes, templates (with a start screen on a blank board) and dot voting.
+  const [businessPanel, setBusinessPanel] = useState<'sticky' | 'templates' | 'voting' | null>(
+    null,
+  );
+  const closeBusinessPanel = useCallback(() => setBusinessPanel(null), []);
+  const blank = useBlankBoard(engine, session);
+  const [startDismissed, setStartDismissed] = useState(false);
+  const applyTemplate = async (id: TemplateId) => {
+    if (!engine || !session) return;
+    // Headings are measured as they are created: measure them in the board font, not a fallback
+    await engine.loadFonts();
+    const items = templateItems(id, t, freeArea(engine));
+    // An empty page takes the template; otherwise it goes on a new page (one undo step either way)
+    if (engine.elementIds().length === 0) engine.addItems(items);
+    else session.insertPages([engine.createScene(items)]);
+  };
   const closeStemDialog = useCallback(() => setStemDialog(null), []);
   const toggleGraphPaper = () => {
     if (!engine) return;
@@ -311,6 +337,7 @@ export function App() {
     else if (id === 'ruler' || id === 'protractor' || id === 'compass') toggleInstrument(id);
     else if (id === 'graph-paper') toggleGraphPaper();
     else if (id === 'grapher' || id === 'equation') setStemDialog(id);
+    else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
     else if (id === 'record') void (recorder ? stopRecording() : startRecording());
     else if (id === 'lessons') setLessonsDialog(true);
     else if (id === 'print-cards') setQuizDialog('print');
@@ -485,6 +512,29 @@ export function App() {
         })}
       {stemDialog === 'grapher' && engine && (
         <GrapherDialog engine={engine} onClose={closeStemDialog} />
+      )}
+      {settings.mode === 'business' && blank && !startDismissed && !replaying && (
+        <TemplateStart
+          onPick={(id) => {
+            setStartDismissed(true);
+            if (id !== 'blank') void applyTemplate(id);
+          }}
+        />
+      )}
+      {businessPanel === 'templates' && (
+        <TemplatesDialog
+          onPick={(id) => {
+            void applyTemplate(id);
+            setBusinessPanel(null);
+          }}
+          onClose={closeBusinessPanel}
+        />
+      )}
+      {businessPanel === 'sticky' && engine && (
+        <StickyComposer engine={engine} onClose={closeBusinessPanel} />
+      )}
+      {businessPanel === 'voting' && engine && (
+        <DotVoting engine={engine} onClose={closeBusinessPanel} />
       )}
       {stemDialog === 'equation' && engine && (
         <EquationDialog engine={engine} onClose={closeStemDialog} />

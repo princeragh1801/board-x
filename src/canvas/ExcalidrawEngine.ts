@@ -22,6 +22,7 @@ import type {
   ImageInsert,
   InkStyle,
   Rect,
+  RoleItem,
   SceneChangeInfo,
   SceneItem,
   TextInsert,
@@ -394,6 +395,21 @@ export class ExcalidrawEngine implements CanvasEngine {
           { type: 'image', fileId: id, ...item.rect, locked: item.locked ?? false },
         ]);
         out.push({ ...el, status: 'saved' } as ExcalidrawElement);
+      } else if (item.kind === 'ellipse') {
+        out.push(
+          ...convertToExcalidrawElements([
+            {
+              type: 'ellipse',
+              ...item.rect,
+              strokeColor: item.color,
+              backgroundColor: item.color,
+              fillStyle: 'solid',
+              roughness: 0,
+              strokeWidth: 1,
+              customData: item.role ? { role: item.role } : undefined,
+            },
+          ]),
+        );
       } else if (item.kind === 'ink') {
         out.push(inkElement(item));
       } else if (item.kind === 'rect') {
@@ -413,7 +429,7 @@ export class ExcalidrawEngine implements CanvasEngine {
               label: item.label
                 ? {
                     text: item.label,
-                    fontSize: Math.max(16, Math.min(32, item.rect.height / 5)),
+                    fontSize: item.labelSize ?? Math.max(16, Math.min(32, item.rect.height / 5)),
                     strokeColor: item.labelColor ?? '#ffffff',
                     fontFamily: FONT_FAMILY.Nunito,
                   }
@@ -530,6 +546,22 @@ export class ExcalidrawEngine implements CanvasEngine {
       this.cancelInProgressReport();
       this.notify(true);
     }
+  }
+
+  itemsWithRole(role: string): RoleItem[] {
+    const elements = this.api.getSceneElements();
+    const byId = new Map(elements.map((e) => [e.id, e]));
+    return elements
+      .filter((e) => (e.customData as { role?: string } | undefined)?.role === role)
+      .map((e) => {
+        const textId = e.boundElements?.find((b) => b.type === 'text')?.id;
+        const text = textId ? (byId.get(textId) as { text?: string } | undefined)?.text : undefined;
+        return {
+          id: e.id,
+          rect: { x: e.x, y: e.y, width: e.width, height: e.height },
+          text: text ?? '',
+        };
+      });
   }
 
   setGraphPaper(on: boolean): void {

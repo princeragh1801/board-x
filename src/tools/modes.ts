@@ -38,7 +38,7 @@ export const MODES: Record<ModeId, ModeDef> = {
     label: 'mode.business',
     description: 'mode.business.description',
     icon: 'business',
-    tools: ['pen', 'highlighter', 'eraser', 'shapes', 'text', 'select', 'import', 'timer'],
+    tools: ['pen', 'eraser', 'sticky', 'text', 'select', 'templates', 'voting', 'import'],
   },
 };
 

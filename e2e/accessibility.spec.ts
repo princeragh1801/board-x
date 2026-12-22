@@ -284,3 +284,32 @@ test('axe: equation, grapher and the instruments have no violations', async ({ p
   await open('compass', 'Compass');
   await expectNoAxeViolations(page, 'instruments');
 });
+
+test('axe: the template start card, templates, sticky notes and dot voting have no violations', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const key = 'boardx.settings';
+    const s = JSON.parse(localStorage.getItem(key) ?? '{}');
+    localStorage.setItem(key, JSON.stringify({ ...s, mode: 'business' }));
+  });
+  await openBoard(page);
+  await expect(page.getByTestId('template-start')).toBeVisible();
+  await expectNoAxeViolations(page, 'template start');
+  await page.getByTestId('template-start').getByTestId('template-swot').click();
+  const toolbar = page.getByTestId('toolbar');
+  await toolbar.getByRole('button', { name: /^Templates/ }).click();
+  await expect(page.getByTestId('templates')).toBeVisible();
+  await expectNoAxeViolations(page, 'templates dialog');
+  await page.keyboard.press('Escape');
+  await toolbar.getByRole('button', { name: /^Sticky note/ }).click();
+  await page.getByTestId('sticky-text').fill('An idea');
+  await page.getByTestId('sticky-text').press('Enter');
+  await expectNoAxeViolations(page, 'sticky composer');
+  await page.getByTestId('sticky-text').press('Escape');
+  await toolbar.getByRole('button', { name: /^Dot voting/ }).click();
+  await expectNoAxeViolations(page, 'voting');
+  await page.getByTestId('voting-results').click();
+  await expect(page.getByTestId('vote-results')).toBeVisible();
+  await expectNoAxeViolations(page, 'vote results');
+});
