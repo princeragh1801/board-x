@@ -1577,3 +1577,33 @@ tied to the company's own accounts and domain, and the consent screen shows the 
 - OneDrive: MSAL.js (popup) plus the OneDrive file picker v8; upload with Microsoft Graph.
 - Done when a `.boardx` file saved to Drive opens again from Drive with the same pages (e2e
   against a test account, run only when the secrets are set).
+
+## T29 AI service design
+
+**Status: `[!]`: written, waiting for product owner approval** (as the task says).
+
+**Built.** `docs/AI.md`, covering:
+- Scope (which feature runs on the device and which in the cloud).
+- An AI gateway in `server/` (keys, quotas, cache, schema checks), its endpoints and the lesson
+  JSON schema.
+- Provider choice: Claude in an India region, small and large tiers, and the alternatives.
+- Speech: on-device voice commands; cloud transcripts, with the vendor still to choose.
+- Prompt templates for T30, T31, T33, T36 and T37.
+- Cost limits per plan, with a worked cost model.
+- Privacy under the DPDP Act, quality evals per "Done when", and the in-app experience.
+
+**Main finding for the decision.** At assumed list prices, generating a 30-minute lesson costs
+about ₹12, against a Pro budget of about ₹2.50 (20% of ₹249 spread over 100 actions, and a lesson
+counts as 5). So sharing topic-based lessons between teachers (the lesson cache, decision D5) is
+required for the Pro price to work.
+
+**Questions for the product owner** (section 12 of `docs/AI.md`):
+1. Approve or change decisions D1–D7: device vs cloud, provider, speech, plan limits, lesson
+   cache, privacy defaults, and which syllabi come first.
+2. Who signs the provider contract, and in which region (confirm the model is offered there)?
+3. Which speech-to-text vendor (run a 20-clip accuracy test first)?
+4. Is the Free plan's 10-action AI trial monthly, or once only?
+5. Syllabus data: build it from public NCERT and state-board documents, or license a dataset?
+6. Content retention for abuse checks: 30 days, or none at all?
+
+**Blocks:** T30, T31, T33, T36 and T37 (they depend on T29).

@@ -353,7 +353,7 @@ Repeat these steps:
 
 ### Task backlog: v2
 
-- [ ] **T29 AI service design.** Depends on: T19
+- [!] **T29 AI service design.** Depends on: T19
   - Build: design doc in `docs/AI.md` covering APIs, prompts, provider choice, cost limits per plan (“Business model and pricing”) and privacy. Mark `[!]` for product owner approval once written.
   - Done when: the product owner approves it.
 - [ ] **T30 AI lesson builder.** Depends on: T29
