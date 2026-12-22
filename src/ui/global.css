@@ -65,7 +65,9 @@ body,
   /* Latin from the system font; Indic scripts from the bundled Noto fonts (work offline). */
   font-family:
     system-ui, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali',
-    sans-serif;
+    'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Sans Kannada',
+    'Noto Sans Telugu', 'Noto Sans Malayalam', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
+    'Noto Naskh Arabic', sans-serif;
   background: var(--bx-bg);
 }
 
@@ -2762,4 +2764,65 @@ body,
   color: #1a1a1a;
   border-radius: 3px;
   padding: 0 2px;
+}
+
+/* Languages (T38) -------------------------------------------------------------------------- */
+.bx-lang-second {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bx-panel-border);
+}
+.bx-lang-second h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+/* The second language under a tool's name, smaller */
+.bx-more__second {
+  font-size: 12px;
+  color: var(--bx-muted);
+}
+.bx-typing {
+  gap: 8px;
+}
+.bx-typing label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bx-typing__preview {
+  color: var(--bx-text);
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px dashed var(--bx-panel-border);
+  border-radius: 12px;
+  font-size: 28px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.bx-typing textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 2px solid var(--bx-panel-border);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 20px;
+  background: transparent;
+  color: inherit;
+  resize: vertical;
+}
+.bx-typing textarea:focus {
+  outline: none;
+  border-color: var(--bx-accent);
+}
+/* Right-to-left languages: arrows that mean "back" and "forward" point the other way */
+[dir='rtl']
+  svg:is(
+    [data-icon='chevronLeft'],
+    [data-icon='chevronRight'],
+    [data-icon='undo'],
+    [data-icon='redo']
+  ) {
+  transform: scaleX(-1);
 }

@@ -7,6 +7,8 @@ export const MODE_IDS: readonly ModeId[] = ['school', 'college', 'business'];
 export interface Settings {
   mode: ModeId;
   language: string;
+  /** Shown next to the first language (tool names), for bilingual classes */
+  secondLanguage: string | null;
   /** The first-launch flow has been finished or skipped */
   onboarded: boolean;
   /** High-contrast colours for bright rooms and low vision */
@@ -19,6 +21,7 @@ export const SETTINGS_KEY = 'boardx.settings';
 export const DEFAULT_SETTINGS: Settings = {
   mode: 'school',
   language: 'en',
+  secondLanguage: null,
   onboarded: false,
   highContrast: false,
   largeUi: false,
@@ -37,6 +40,7 @@ function load(): Settings {
     return {
       mode: MODE_IDS.includes(raw.mode as ModeId) ? (raw.mode as ModeId) : DEFAULT_SETTINGS.mode,
       language: typeof raw.language === 'string' ? raw.language : DEFAULT_SETTINGS.language,
+      secondLanguage: typeof raw.secondLanguage === 'string' ? raw.secondLanguage : null,
       onboarded: raw.onboarded === true,
       highContrast: typeof raw.highContrast === 'boolean' ? raw.highContrast : prefersContrast(),
       largeUi: raw.largeUi === true,

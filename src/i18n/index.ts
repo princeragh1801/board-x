@@ -7,18 +7,48 @@ import { bn } from './locales/bn';
 
 export type { MessageKey, Messages };
 
-// All five languages are bundled (about 15 KB each) so switching works offline.
+// The first five languages are bundled. The others are loaded when chosen (each is its own small
+// file, and every file is cached by the app for offline use, so switching still works offline).
 const dictionaries: Record<string, Partial<Messages>> = { en, hi, mr, ta, bn };
+const loaders: Record<string, () => Promise<Partial<Messages>>> = {};
+for (const [path, load] of Object.entries(
+  import.meta.glob<{ default: Partial<Messages> }>('./locales/*.ts'),
+)) {
+  const code = path.match(/\/(\w+)\.ts$/)![1];
+  if (!(code in dictionaries)) loaders[code] = () => load().then((m) => m.default);
+}
+
+/** Written right to left */
+const RTL = new Set(['ur', 'ks', 'sd']);
+export const isRtl = (lang: string) => RTL.has(lang);
+
 let language = 'en';
+let second: string | null = null;
+let version = 0;
 const listeners = new Set<() => void>();
 
-/** Translate a message key, filling `{name}` placeholders from `vars`. Falls back to English. */
-export function t(key: MessageKey, vars?: Record<string, string | number>): string {
-  const template = dictionaries[language]?.[key] ?? en[key] ?? key;
+function format(template: string, vars?: Record<string, string | number>): string {
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (m, name: string) =>
     name in vars ? String(vars[name]) : m,
   );
+}
+
+/** Translate a message key, filling `{name}` placeholders from `vars`. Falls back to English. */
+export function t(key: MessageKey, vars?: Record<string, string | number>): string {
+  return format(dictionaries[language]?.[key] ?? en[key] ?? key, vars);
+}
+
+/**
+ * The same message in the second language, for bilingual classrooms; null when there is no
+ * second language (or it says the same thing).
+ */
+export function t2(key: MessageKey, vars?: Record<string, string | number>): string | null {
+  if (!second || second === language) return null;
+  const template = dictionaries[second]?.[key];
+  if (!template) return null;
+  const text = format(template, vars);
+  return text === t(key, vars) ? null : text;
 }
 
 /** Keys that have `.one` / `.other` (etc.) plural forms, given without the suffix. */
@@ -38,15 +68,81 @@ export function getLanguage(): string {
   return language;
 }
 
-export function setLanguage(lang: string): void {
-  if (lang === language) return;
-  language = lang;
-  if (typeof document !== 'undefined') document.documentElement.lang = lang;
+export function getSecondLanguage(): string | null {
+  return second;
+}
+
+function changed(): void {
+  version += 1;
   listeners.forEach((l) => l());
+}
+
+/** Load a language's messages if they aren't yet. Resolves false for an unknown language. */
+export async function loadDictionary(lang: string): Promise<boolean> {
+  if (lang in dictionaries) return true;
+  const load = loaders[lang];
+  if (!load) return false;
+  try {
+    dictionaries[lang] = await load();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let wanted = 'en';
+let ready: Promise<void> = Promise.resolve();
+/**
+ * Show the UI in this language. Bundled languages switch at once; the others as soon as their
+ * file is loaded (the UI stays in the old language until then, rather than flashing English).
+ * `languageReady()` resolves when the switch is done.
+ */
+export function setLanguage(lang: string): void {
+  wanted = lang;
+  const apply = () => {
+    if (wanted !== lang || lang === language) return;
+    language = lang;
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = isRtl(lang) ? 'rtl' : 'ltr';
+    }
+    changed();
+  };
+  if (lang in dictionaries) {
+    apply();
+    ready = Promise.resolve();
+    return;
+  }
+  ready = loadDictionary(lang).then((ok) => {
+    if (ok) apply();
+  });
+}
+
+/** Resolves once the last language asked for is shown (or failed to load). */
+export function languageReady(): Promise<void> {
+  return ready;
+}
+
+/** A second language shown next to the first (null for none). */
+export function setSecondLanguage(lang: string | null): Promise<void> {
+  const next = lang && isAvailable(lang) ? lang : null;
+  second = next;
+  if (!next) {
+    changed();
+    return Promise.resolve();
+  }
+  return loadDictionary(next).then(() => {
+    if (second === next) changed();
+  });
 }
 
 export function hasDictionary(lang: string): boolean {
   return lang in dictionaries;
+}
+
+/** Bundled, or can be loaded */
+export function isAvailable(lang: string): boolean {
+  return lang in dictionaries || lang in loaders;
 }
 
 export function registerDictionary(lang: string, messages: Partial<Messages>): void {
@@ -58,8 +154,10 @@ function subscribe(cb: () => void) {
   return () => listeners.delete(cb);
 }
 
+const getVersion = () => version;
+
 /** React hook: re-renders the component when the language changes and returns `t`. */
 export function useT(): typeof t {
-  useSyncExternalStore(subscribe, getLanguage, getLanguage);
+  useSyncExternalStore(subscribe, getVersion, getVersion);
   return t;
 }

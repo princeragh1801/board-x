@@ -427,3 +427,21 @@ test('axe: the voice commands bar (listening, heard, asking about online speech)
   await expect(page.getByTestId('voice-heard')).toBeVisible();
   await expectNoAxeViolations(page, 'voice listening');
 });
+
+test('axe: the language dialog (both pickers) and typing in your language have no violations', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('language');
+  await page.getByTestId('more-panel').locator('[data-more-tool="language"]').click();
+  await expect(page.getByTestId('second-language')).toBeVisible();
+  await expectNoAxeViolations(page, 'language dialog');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('type');
+  await page.getByTestId('more-panel').locator('[data-more-tool="type-in-language"]').click();
+  await page.getByTestId('typing-input').fill('namaste');
+  await expect(page.getByTestId('typing-output')).toHaveText('नमस्ते');
+  await expectNoAxeViolations(page, 'type in your language');
+});

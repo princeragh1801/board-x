@@ -380,7 +380,7 @@ Repeat these steps:
 - [ ] **T37 Doubt solver.** Depends on: T19, T29
   - Build: students send doubts by QR; AI groups similar ones for the teacher.
   - Done when: 30 sample doubts group sensibly.
-- [ ] **T38 All 22 Indian languages.** Depends on: T13
+- [x] **T38 All 22 Indian languages.** Depends on: T13
   - Build: remaining languages, transliteration keyboards, bilingual side-by-side mode.
   - Done when: every language has a complete string file.
 - [ ] **T39 Admin console.** Depends on: T19

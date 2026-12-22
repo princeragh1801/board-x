@@ -1870,3 +1870,116 @@ A result opens the board page, or plays the lesson from that moment.
   speech-to-text (AI.md D3). That also covers lessons recorded without a transcript.
 - Search the boards of other rooms and the lessons kept on the sync server (needs accounts,
   T39).
+
+## T38 All 22 Indian languages
+
+**Plan.** The UI in English plus all 22 languages of the Eighth Schedule, each with a
+complete string file. Two classroom extras from the spec:
+- **phonetic typing**: type Latin letters on any keyboard and get the language's script;
+- **a bilingual mode**: a second language shown beside the first.
+
+Everything works offline.
+
+**Built.**
+- **18 new string files** (`src/i18n/locales/<code>.ts`, 586 keys each): as, brx, doi, gu, kn,
+  ks, kok, mai, ml, mni, ne, or, pa, sa, sat, sd, te, ur. They were drafted by six parallel
+  translation passes, each checked by `scripts/check-locale.mjs` (every key, same
+  placeholders, written in the language's own script). Each file's header says it is
+  machine-drafted and needs native review.
+- **Scripts.** Santali uses Ol Chiki, Manipuri uses Meetei Mayek, and Kashmiri and Sindhi use
+  Perso-Arabic: the scripts their states use in schools. Assamese uses Bengali script with
+  ৰ and ৱ. The other Devanagari languages are their own languages, not Hindi.
+- **Loading** (`src/i18n/index.ts`):
+  - The first five languages are still bundled. The other 18 load when chosen
+    (`import.meta.glob`, about 40 KB each) and are precached by the service worker, so
+    switching works offline; the e2e test switches to Telugu with no network.
+  - The UI stays in the old language until the new one has loaded, so English never flashes.
+  - When choices overlap, the last language chosen wins.
+  - `setLanguage` is unchanged for callers; `languageReady()` resolves when the switch is done.
+- **Right to left.** Urdu, Kashmiri and Sindhi set `dir="rtl"` on the page. Back and forward
+  arrows (page arrows, undo and redo) are mirrored. The floating toolbar and page bar stay on
+  screen.
+- **Fonts.** Noto Sans for Gujarati, Gurmukhi, Odia, Kannada, Telugu, Malayalam, Ol Chiki and
+  Meetei Mayek, and Noto Naskh Arabic, all bundled (about 1.3 MB of woff2 in total, cached
+  offline). Naskh was chosen over Nastaliq for Urdu because it is easier to read on screen.
+- **Phonetic typing** (`src/i18n/transliterate.ts`, the "Type in your language" tool in More):
+  - One rule-based scheme for every language: vowels a aa i ee u oo e ai o au; consonants as
+    they sound; capitals for hard sounds (T D N Sh L R); x = क्ष, gy = ज्ञ; M H ~ for the
+    nasal and breath marks.
+  - Devanagari is the model. The other Brahmic scripts are derived from it through their
+    Unicode blocks, using the nearest letter where a script lacks a sound. Tamil writes each
+    group of stops with one letter, and uses ந at the start of a word and ன inside it.
+  - Words end with or without a virama, depending on the language.
+  - Meetei Mayek uses its closing (lonsum) letters, Ol Chiki is written letter by letter, and
+    Urdu, Sindhi and Kashmiri write vowels by their position in the word.
+  - The panel shows the result in the right direction and font as you type, gives a worked
+    example in the chosen language ("namaste" → નમસ્તે), and puts the text on the board.
+    Autocapitalise is off, because a capital N means ण.
+- **Bilingual mode.** Language → "Second language":
+  - Each tool in More shows its name in both languages, and toolbar tooltips read
+    "Pen · पेन".
+  - Tool search finds a tool by its name in the first language, the second, or English, so
+    "timer" works in every UI language.
+  - `t2()` returns the second-language text, or nothing when there is none.
+- The language picker lists all 23 languages, each in its own script, with the English name as
+  a tooltip.
+
+**Check.** Done when "every language has a complete string file": met.
+- `locales.test` runs on all 22 files: every English key and no others, the same
+  placeholders, every string in its own script, and every language named in its own script.
+- Unit tests (8, in `transliterate.test`) cover every script, every language producing its own
+  script, and the typing panel (including RTL output).
+- Unit tests also cover loading on demand, RTL, plurals in a loaded language, the last choice
+  winning, and the second language.
+- e2e (`languages.spec`):
+  - choosing Gujarati loads it, with its font, and it stays after a reload;
+  - Urdu turns the page right to left, the mirrored arrow is checked, and pages still work;
+  - the second language shows in More and tooltips and finds tools;
+  - typing "vaNakkam" gives வணக்கம், and the panel puts it on the board.
+- e2e (`offline.spec`): Telugu loads with no network.
+- Axe: the language dialog with both pickers, and the typing panel.
+- Screenshots checked: the 23-language picker, the bilingual More panel, and the Urdu RTL
+  board. The RTL check found arrows that weren't mirrored; now fixed.
+- Older locators that became ambiguous were made exact: "Language" now also matches "Type in
+  your language", and each language name appears in both pickers. The tests check the same
+  things.
+- Lint, typecheck and Prettier are clean. 483 unit and 91 e2e tests pass, and the build
+  succeeds (precache 19.8 MB, most of it the T32 handwriting reader).
+
+**Limits (honest).**
+- **The translations are machine drafts.** The translation passes listed what they were least
+  sure of:
+  - Kashmiri, Bodo, Dogri, Santali and Manipuri are the weakest (spelling, verb forms, and
+    words coined for tools such as "sticky note" and "dot voting");
+  - in several languages, "diamond" was translated as the jewel and not the shape.
+  - The usual hard words are school terms ("function" in the grapher, "house" for class
+    houses, "exit ticket") and long Undo labels.
+  - A few strings in kn, te and ml still say "More →" in English.
+- Phonetic typing spells what is typed, by rule. It has no dictionary, so it doesn't guess
+  words or apply Hindi's dropped final vowel ("raam" gives राम; "ram" gives रम). There is no
+  on-screen keyboard: on panels, the OS keyboard or this panel is used.
+- Bilingual mode covers tool names and tooltips, not dialogs or board content. Translating
+  board text needs the AI service (T29).
+- Handwriting reading (T32) and voice commands (T34) are still English and Hindi only.
+
+**Question for the product owner.** Native-speaker review of the 18 new files (and the four
+from T13) is a paid service. Who reviews, and which languages go first? Suggested order by
+number of school pupils: te, gu, kn, ml, or, pa, as, ur first; then the smaller languages with
+help from the state SCERTs. Are the script choices (Ol Chiki, Meetei Mayek, Perso-Arabic for
+Kashmiri and Sindhi) right for our first customers?
+
+**Manual test.**
+1. More → Language: 23 languages, each in its own script. Pick ગુજરાતી: the UI is in Gujarati.
+   Reload: still Gujarati.
+2. Pick اردو: the page turns right to left, the page arrows point the other way, and drawing
+   and adding pages still work.
+3. Back to English. Under "Second language", pick हिन्दी: More shows each tool in both
+   languages. Search "टाइमर": the timer is found.
+4. More → "Type in your language", Tamil: type "vaNakkam" → வணக்கம். Put it on the board.
+5. Turn off Wi-Fi and switch to తెలుగు: it loads.
+
+**Follow-ups.**
+- Native review of every file (see the question above), then a style guide per language.
+- An on-screen keyboard for each script on touch panels without an Indic keyboard.
+- Bilingual dialogs and notices, and side-by-side board text, once AI translation exists.
+- More languages for handwriting reading and voice commands.

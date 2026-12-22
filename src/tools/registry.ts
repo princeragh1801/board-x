@@ -323,6 +323,23 @@ const builtIn: ToolDef[] = [
     keywords: ['handwriting', 'ocr', 'recognise', 'convert', 'type', 'text', 'hindi', 'read'],
   },
   {
+    id: 'type-in-language',
+    label: 'tool.typeInLanguage',
+    icon: 'language',
+    group: 'insert',
+    kind: 'panel',
+    keywords: [
+      'type',
+      'keyboard',
+      'transliterate',
+      'hindi',
+      'script',
+      'language',
+      'phonetic',
+      'text',
+    ],
+  },
+  {
     id: 'graph-paper',
     label: 'tool.graphPaper',
     icon: 'grid',

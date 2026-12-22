@@ -17,7 +17,7 @@ import { insertRevealCard } from '../tools/annotation/revealCard';
 import { Widget } from '../tools/classroom/Widget';
 import { CLASSROOM_WIDGETS, isClassroomWidget } from '../tools/classroom/widgets';
 import { modeTools } from '../tools/modes';
-import { setLanguage, t, type MessageKey } from '../i18n';
+import { setLanguage, setSecondLanguage, t, type MessageKey } from '../i18n';
 import { applyDisplaySettings, updateSettings, useSettings } from '../storage/settings';
 import { ModeDialog } from './ModePicker';
 import { Onboarding } from './Onboarding';
@@ -76,6 +76,7 @@ import { LessonsDialog } from '../replay/LessonsDialog';
 import { ShareLessonDialog } from '../replay/ShareLessonDialog';
 import { RecordingBadge } from '../replay/RecordingBadge';
 import { SearchDialog } from '../tools/search/SearchDialog';
+import { TypeInLanguage } from '../tools/typing/TypeInLanguage';
 import { deviceInkReader, indexLesson, type BoardPage } from '../tools/search/indexer';
 import { LessonTranscriber } from '../tools/search/transcriber';
 
@@ -278,6 +279,8 @@ export function App() {
     stopRef.current = stopRecording;
   }, [stopRecording]);
   useEffect(() => () => void stopRef.current(), [session]);
+  const [typing, setTyping] = useState(false);
+  const closeTyping = useCallback(() => setTyping(false), []);
   const [searchDialog, setSearchDialog] = useState(false);
   const closeSearchDialog = useCallback(() => setSearchDialog(false), []);
   const boardPages = useCallback((): BoardPage[] | null => {
@@ -416,6 +419,7 @@ export function App() {
     else if (id === 'smart-shapes') toggleSmartShapes();
     else if (id === 'voice') setVoiceOn((v) => !v);
     else if (id === 'ink-to-text') setHandwriting(true);
+    else if (id === 'type-in-language') setTyping(true);
     else if (id === 'grapher' || id === 'equation') setStemDialog(id);
     else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
     else if (id === 'record') void (recorder ? stopRecording() : startRecording());
@@ -553,7 +557,12 @@ export function App() {
       {languageDialog && (
         <LanguageDialog
           value={settings.language}
+          second={settings.secondLanguage}
           onChange={chooseLanguage}
+          onSecond={(secondLanguage) => {
+            updateSettings({ secondLanguage });
+            void setSecondLanguage(secondLanguage);
+          }}
           onClose={closeLanguageDialog}
         />
       )}
@@ -644,6 +653,9 @@ export function App() {
           }}
           onClose={closeLessonsDialog}
         />
+      )}
+      {typing && engine && (
+        <TypeInLanguage engine={engine} uiLanguage={settings.language} onClose={closeTyping} />
       )}
       {searchDialog && (
         <SearchDialog

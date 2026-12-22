@@ -88,13 +88,38 @@ test('with no network the app opens, writes, imports a PDF and keeps the board',
   // Indic UI fonts come from the cache.
   await page.getByRole('button', { name: 'More tools' }).click();
   await page.getByTestId('tool-search').fill('language');
-  await page.getByTestId('more-panel').getByRole('button', { name: 'Language' }).click();
-  await page.getByTestId('language-dialog').getByRole('radio', { name: 'বাংলা' }).click();
+  await page
+    .getByTestId('more-panel')
+    .getByRole('button', { name: 'Language', exact: true })
+    .click();
+  await page
+    .getByTestId('language-dialog')
+    .getByRole('radiogroup', { name: 'Choose your language' })
+    .getByRole('radio', { name: 'বাংলা' })
+    .click();
   const fontOk = await page.evaluate(async () => {
     await document.fonts.load('16px "Noto Sans Bengali"', 'বাংলা');
     return document.fonts.check('16px "Noto Sans Bengali"', 'বাংলা');
   });
   expect(fontOk).toBe(true);
+
+  // A language that isn't bundled (Telugu) loads from the cache too, with its font
+  const te = (await import('../src/i18n/locales/te')).default;
+  await page.getByRole('button', { name: 'আরও টুল' }).click();
+  await page.getByTestId('tool-search').fill('language');
+  await page.getByTestId('more-panel').locator('[data-more-tool="language"]').click();
+  await page
+    .getByTestId('language-dialog')
+    .getByRole('radiogroup')
+    .first()
+    .getByRole('radio', { name: 'తెలుగు' })
+    .click();
+  await expect(page.getByRole('button', { name: te['toolbar.more'] })).toBeVisible();
+  const teluguFont = await page.evaluate(async () => {
+    await document.fonts.load('16px "Noto Sans Telugu"', 'తెలుగు');
+    return document.fonts.check('16px "Noto Sans Telugu"', 'తెలుగు');
+  });
+  expect(teluguFont).toBe(true);
 
   // Still offline: reload and the board is as we left it.
   await page.reload();

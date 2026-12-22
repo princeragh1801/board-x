@@ -8,7 +8,8 @@ import {
 } from 'react';
 import type { CanvasEngine, InkStyle, ToolId } from '../canvas/types';
 import type { BoardSession } from '../board/BoardSession';
-import { useT, type MessageKey } from '../i18n';
+import { getSecondLanguage, t2, useT, type MessageKey } from '../i18n';
+import { en } from '../i18n/locales/en';
 import { allTools, getTool, searchTools, SHAPE_TOOLS, type ToolDef } from '../tools/registry';
 import { clampPosition, followPosition, type Point } from './followPosition';
 import { Icon } from './icons';
@@ -199,9 +200,12 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
   };
 
   /** Tooltip with the keyboard shortcut, e.g. "Pen (P)". */
-  const tip = (id: string, label: string) => {
+  const tip = (id: string, label: string, key2?: MessageKey) => {
     const key = shortcutFor(id);
-    return key ? t('toolbar.withShortcut', { tool: label, key }) : label;
+    // Bilingual classes: the name in the second language too
+    const second = key2 && t2(key2);
+    const both = second ? `${label} · ${second}` : label;
+    return key ? t('toolbar.withShortcut', { tool: both, key }) : both;
   };
 
   return (
@@ -255,7 +259,7 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
             key={id}
             className="bx-btn"
             aria-label={t(def.label)}
-            title={tip(id, t(def.label))}
+            title={tip(id, t(def.label), def.label)}
             aria-keyshortcuts={shortcutFor(id)}
             aria-pressed={def.kind === 'canvas' ? active : undefined}
             onClick={() => pressTool(def)}
@@ -320,7 +324,7 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
                 key={id}
                 className="bx-btn"
                 aria-label={t(def.label)}
-                title={tip(id, t(def.label))}
+                title={tip(id, t(def.label), def.label)}
                 aria-keyshortcuts={shortcutFor(id)}
                 aria-pressed={tool === id}
                 onClick={() => run(def)}
@@ -418,7 +422,8 @@ function MorePanel({
 }) {
   const t = useT();
   const [query, setQuery] = useState('');
-  const results = searchTools(query, t);
+  // Names in the UI language, the second language and English all find a tool ("timer")
+  const results = searchTools(query, (k) => [t(k), t2(k), en[k]].filter(Boolean).join(' '));
   const groups = Array.from(new Set(allTools().map((d) => d.group)));
 
   return (
@@ -460,6 +465,11 @@ function MorePanel({
                   >
                     <Icon name={d.icon} />
                     <span>{t(d.label)}</span>
+                    {t2(d.label) && (
+                      <span className="bx-more__second" lang={getSecondLanguage() ?? undefined}>
+                        {t2(d.label)}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

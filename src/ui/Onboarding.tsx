@@ -151,6 +151,7 @@ export function Onboarding({
           <LanguagePicker
             value={language}
             onChange={(code) => {
+              if (!code) return;
               onLanguage(code);
               next();
             }}
