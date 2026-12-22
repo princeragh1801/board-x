@@ -1,5 +1,6 @@
 /** Start the BoardX sync server: `npm run server` (PORT and HOST env vars are optional). */
 import { createSyncServer } from './syncServer.ts';
+import { loadLtiConfig } from './lti.ts';
 
 const port = Number(process.env.PORT ?? 1234);
 const sync = createSyncServer({
@@ -8,6 +9,8 @@ const sync = createSyncServer({
   lessonDir: process.env.LESSON_DIR,
   adminDir: process.env.ADMIN_DIR,
   setupCode: process.env.ADMIN_SETUP_CODE,
+  // LMS courses (Moodle, Canvas) can open lessons when LTI_CONFIG names a setup file
+  lti: await loadLtiConfig(process.env.LTI_CONFIG),
   onSetupCode: (code) =>
     console.log(`No admin account yet. Open the app with ?admin and use setup code ${code}`),
 });

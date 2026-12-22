@@ -2091,3 +2091,89 @@ BoardX is used. It runs on the existing sync server. No new service is needed.
 - Seat-based features (after the product decision), and a "licence expires soon" notice.
 - Postgres storage, an audit log of admin actions, and CSV import of teachers.
 - Panel fleet extras: send a message to all panels, and remote app updates.
+
+## T40 LMS integration
+
+**Status: `[!]`: built and tested against a simulated platform; needs a test Moodle course.**
+"Done when" asks for a launch from a real test Moodle course. There is none here, and running
+Moodle in Docker means downloading and running third-party software on this machine, so that was
+not done without asking.
+
+**Plan.** LTI 1.3 (Moodle 3.10+ and Canvas both speak it, and 1.1 is deprecated). BoardX is the
+*tool*: a teacher adds BoardX as an external tool and makes an activity with the custom parameter
+`lesson=<share id>`. A student clicks it in the course and BoardX opens that lesson (the T24
+replay link), with no BoardX login. Only the sync server is involved: it is already the online
+part, and the app stays offline-first.
+
+**Built.**
+- `server/lti.ts`, `createLtiTool`, mounted on the sync server only when `LTI_CONFIG` names a
+  setup file (`loadLtiConfig`):
+  - `/lti/login` (GET or POST): the OIDC third-party login. It checks that the issuer and client
+    ID are registered and that there's a login hint, stores a one-time state and nonce for 10
+    minutes, and sends the browser back to the platform with `response_mode=form_post`.
+  - `/lti/launch` (POST): checks the `id_token`:
+    - an RS256 signature against the platform's JWKS (cached 1 h, fetched again for an unknown
+      key ID, so key rotation works);
+    - the issuer, the audience (and `azp` when there are several), and `exp`/`iat` with 60 s
+      clock skew;
+    - a nonce that is used only once, the deployment ID (if listed), LTI version 1.3.0 and a
+      resource link launch.
+    It then answers 303 to `appUrl?lesson=<id>&server=<syncUrl>`. The lesson comes from the custom
+    parameter `lesson`, or from `?lesson=` on the target link.
+  - `/lti/jwks`: the tool's own RSA public key, made once and kept in `ADMIN_DIR/lti-key.json`
+    (for platforms that ask for a key set URL).
+  - Errors are short plain-text pages saying what went wrong (for example "this activity has no
+    lesson (custom parameter lesson=…)").
+- Setup file (`LTI_CONFIG=/path/lti.json`):
+  ```json
+  {
+    "appUrl": "https://board.school.in/",
+    "toolUrl": "https://board.school.in/sync",
+    "syncUrl": "wss://board.school.in/sync",
+    "platforms": [
+      {
+        "name": "School Moodle",
+        "issuer": "https://moodle.school.in",
+        "clientId": "<client ID Moodle shows>",
+        "deploymentIds": ["1"],
+        "authLoginUrl": "https://moodle.school.in/mod/lti/auth.php",
+        "jwksUrl": "https://moodle.school.in/mod/lti/certs.php"
+      }
+    ]
+  }
+  ```
+  Canvas: issuer `https://canvas.instructure.com`, auth
+  `https://sso.canvaslms.com/api/lti/authorize_redirect`, keys
+  `https://sso.canvaslms.com/api/lti/security/jwks`, and the developer key ID as client ID.
+
+**Check.**
+- `server/lti.test.ts` (11 tests): a simulated LTI 1.3 platform with its own RSA keys and a JWKS
+  server signs launches the way Moodle does, through the real sync server:
+  - the login redirect and all its parameters (POST and GET), and refusing an unknown LMS;
+  - a signed launch redirecting to the lesson, also with the lesson only in the target link;
+  - a replayed launch, a forged signature, and the wrong audience, issuer, nonce, deployment,
+    version or message type; expired or future tokens; no lesson; several audiences without
+    `azp`; no login, a broken token, and an LMS error;
+  - a rotated platform key; a stable tool key with no private part; no routes without a setup.
+- Lint, typecheck and Prettier are clean. 505 unit tests, 28 server tests and 94 e2e tests pass.
+  The server starts with an `LTI_CONFIG` file and answers `/lti/jwks` and `/lti/login`.
+
+**Question for the product owner.** May we get a test Moodle course (a Moodle site where we
+can add an external tool), or run Moodle locally in Docker for the check? Also: should LMS
+launches later sign in teachers and send grades back (LTI Advantage: names and roles,
+assignment and grade services)? That needs a product decision on accounts.
+
+**Manual test (with a Moodle site).**
+1. Moodle → Site administration → Plugins → External tool → Manage tools → Configure a tool
+   manually: LTI 1.3; tool URL `<toolUrl>/lti/launch`; initiate login URL `<toolUrl>/lti/login`;
+   redirection URI `<toolUrl>/lti/launch`; public key type "Keyset URL" = `<toolUrl>/lti/jwks`.
+2. Copy the platform ID (issuer), client ID, deployment ID, auth URL and key set URL into
+   `lti.json`, then `LTI_CONFIG=lti.json npm run server`.
+3. On the board, record a lesson and share it (Lessons → Share); note the 12-letter ID in the link.
+4. In a course: Add an activity → External tool → BoardX, with custom parameters `lesson=<id>`.
+5. As a student, open the activity: BoardX opens and plays the lesson.
+
+**Follow-ups.**
+- Deep linking, so teachers pick a lesson from inside Moodle instead of typing its ID.
+- LTI Advantage (roles, grades) after the decision above.
+- Keep logins and used nonces in a shared store if the server runs on more than one machine.

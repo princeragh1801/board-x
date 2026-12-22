@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLessonShare } from './lessonShare.ts';
 import { createAdminApi } from './admin.ts';
+import { createLtiTool, type LtiConfig } from './lti.ts';
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -45,6 +46,8 @@ export interface SyncServerOptions {
   onSetupCode?: (code: string) => void;
   /** A fixed setup code (otherwise a random one) */
   setupCode?: string;
+  /** LMS platforms that may open lessons (LTI 1.3); off when not given */
+  lti?: LtiConfig | null;
 }
 
 interface Room {
@@ -178,9 +181,13 @@ export function createSyncServer(opts: SyncServerOptions = {}): SyncServer {
     onSetupCode: opts.onSetupCode,
     setupCode: opts.setupCode,
   });
+  const lti = opts.lti
+    ? createLtiTool({ config: opts.lti, dir: opts.adminDir ?? join(tmpdir(), 'boardx-admin') })
+    : null;
   const server = http.createServer((req, res) => {
     if (lessons(req, res)) return;
     if (admin(req, res)) return;
+    if (lti?.(req, res)) return;
     if (req.url === '/health' || req.url === '/sync/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
