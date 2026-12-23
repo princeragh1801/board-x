@@ -458,6 +458,23 @@ const builtIn: ToolDef[] = [
     keywords: ['cards', 'answer cards', 'scan', 'camera', 'qr', 'no phones', 'mcq'],
   },
   {
+    id: 'attendance',
+    label: 'tool.attendance',
+    icon: 'attendance',
+    group: 'classroom',
+    kind: 'panel',
+    keywords: [
+      'attendance',
+      'register',
+      'roll call',
+      'present',
+      'absent',
+      'cards',
+      'हाजिरी',
+      'उपस्थिति',
+    ],
+  },
+  {
     id: 'print-cards',
     label: 'tool.printCards',
     icon: 'filePdf',

@@ -492,3 +492,15 @@ test('axe: lesson from textbook photo (start, review) and the quiz suggestions h
   await page.getByText('Questions from your photo lesson').click();
   await expectNoAxeViolations(page, 'quiz suggestions');
 });
+
+test('axe: taking attendance (camera and checklist) has no violations', async ({ page }) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('attendance');
+  await page.getByTestId('more-panel').locator('[data-more-tool="attendance"]').click();
+  await expect(page.getByTestId('card-scanner')).toBeVisible();
+  await expectNoAxeViolations(page, 'attendance: camera');
+  await page.keyboard.press('Escape');
+  await page.getByRole('checkbox', { name: 'Card 2', exact: true }).check();
+  await expectNoAxeViolations(page, 'attendance: checklist');
+});

@@ -28,7 +28,12 @@ export function CardScanner({
   roster,
   onScan,
   onClose,
+  title,
+  help,
 }: {
+  /** Instead of "Scan answer cards" and its help (e.g. for taking attendance) */
+  title?: string;
+  help?: string;
   /** Card numbers already counted for this question */
   scannedIds: ReadonlySet<number>;
   /** How many cards to show in the checklist */
@@ -158,7 +163,7 @@ export function CardScanner({
 
   const ids = Array.from({ length: total }, (_, i) => i + 1);
   return (
-    <Dialog title={t('cards.scanTitle')} testId="card-scanner" onClose={onClose}>
+    <Dialog title={title ?? t('cards.scanTitle')} testId="card-scanner" onClose={onClose}>
       <div className="bx-scan">
         <div className="bx-scan__view">
           <video
@@ -180,7 +185,7 @@ export function CardScanner({
             <span className="bx-live-dot" aria-hidden="true" />
             {t('cards.read', { n: scannedIds.size, total })}
           </p>
-          <p className="bx-share__help">{t('cards.scanHelp')}</p>
+          <p className="bx-share__help">{help ?? t('cards.scanHelp')}</p>
           <ul className="bx-scan__grid" aria-label={t('cards.checklist')}>
             {ids.map((id) => (
               <li

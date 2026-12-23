@@ -3012,3 +3012,63 @@ form.bx-admin-card {
   text-align: start;
   white-space: normal;
 }
+
+/* Attendance */
+.bx-attendance {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: min(560px, 88vw);
+}
+.bx-attendance__date {
+  margin: 0;
+  color: var(--bx-muted);
+}
+.bx-attendance__summary {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+.bx-attendance__size {
+  max-width: 220px;
+}
+.bx-attendance__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border: 2px solid var(--bx-panel-border);
+  border-radius: 12px;
+  max-height: 42vh;
+  overflow: auto;
+}
+.bx-attendance__list legend {
+  padding: 0 6px;
+  color: var(--bx-muted);
+  font-size: 14px;
+}
+.bx-attendance__student {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--bx-target);
+  padding: 4px 10px;
+  border: 2px solid var(--bx-panel-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.bx-attendance__student.is-present {
+  border-color: var(--bx-success);
+  background: color-mix(in srgb, var(--bx-success) 12%, transparent);
+}
+.bx-attendance__student input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--bx-success);
+}
+.bx-attendance__num {
+  min-width: 2ch;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

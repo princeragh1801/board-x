@@ -2345,3 +2345,29 @@ which stays blocked on T29. It works with no network and no AI.
 
 **Follow-ups.** Reader data for the other scripts; a camera view with page-edge detection and
 deskew; MCQ distractors from other key terms; the AI version (T30) once T29 is approved.
+
+## Attendance from the answer cards
+
+**What.** More → Take attendance. The teacher points the camera (or takes one photo) at the
+class holding up their answer cards. Every card the scanner reads marks that student present.
+- A checklist shows who is absent; the teacher can tick anyone whose card was missed, or mark
+  everyone present.
+- Save keeps the day on this device (localStorage `boardx.attendance`, up to 400 days). Reopening
+  the tool on the same day shows the saved list.
+- "Download this month's register" gives a CSV (P/A per student per day plus totals) that opens
+  in Excel or Sheets.
+- No network, no accounts, no new hardware: it reuses the printed cards and the card scanner.
+
+**Check.**
+- Unit tests (7): saving and replacing a day, the CSV register, the dialog flow with a fake
+  scanner (including several cards read in one frame).
+- e2e (`attendance.spec.ts`): a rendered photo of 30 cards with 3 missing gives "27 present ·
+  3 absent", ticking one fixes it, the saved register downloads, and reopening shows the saved day.
+- Axe test for the camera and checklist screens.
+
+**Manual test.**
+1. More → Print answer cards → print a set, hand them out.
+2. More → type "attendance" → Take attendance. Students hold up any side of their card.
+3. Check the absent list, tick anyone missed, Save. Download the register at month end.
+
+**Follow-ups.** Send the register to the admin console or the LMS; a monthly view in the app.
