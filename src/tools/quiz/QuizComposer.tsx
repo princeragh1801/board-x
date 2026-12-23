@@ -16,10 +16,13 @@ const KINDS: ActivityKind[] = ['mcq', 'tf', 'fill', 'poll', 'exit'];
 
 /** Write a question for the class and start it. */
 export function QuizComposer({
+  suggestions = [],
   onStart,
   onReports,
   onClose,
 }: {
+  /** Fill-in-the-blank questions drafted by "Lesson from textbook photo", to use in one tap */
+  suggestions?: readonly { question: string; answer: string }[];
   onStart: (draft: ActivityDraft) => void;
   onReports: () => void;
   onClose: () => void;
@@ -77,6 +80,25 @@ export function QuizComposer({
           </button>
         ))}
       </div>
+
+      {suggestions.length > 0 && (
+        <details className="bx-quiz-suggestions" data-testid="quiz-suggestions">
+          <summary>{t('quiz.fromLesson')}</summary>
+          {suggestions.map((s, i) => (
+            <button
+              key={i}
+              className="bx-btn bx-btn--text bx-quiz-suggestion"
+              onClick={() => {
+                chooseKind('fill');
+                setQuestion(s.question);
+                setAccepted(s.answer);
+              }}
+            >
+              {s.question}
+            </button>
+          ))}
+        </details>
+      )}
 
       <label className="bx-field">
         {kind === 'exit' ? t('quiz.questionOptional') : t('quiz.question')}

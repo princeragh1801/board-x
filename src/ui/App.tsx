@@ -77,6 +77,8 @@ import { ShareLessonDialog } from '../replay/ShareLessonDialog';
 import { RecordingBadge } from '../replay/RecordingBadge';
 import { SearchDialog } from '../tools/search/SearchDialog';
 import { TypeInLanguage } from '../tools/typing/TypeInLanguage';
+import { LessonFromPhoto } from '../tools/lessonPhoto/LessonFromPhoto';
+import { lessonQuestions } from '../tools/lessonPhoto/questions';
 import { SchoolConnectDialog } from '../admin/SchoolConnectDialog';
 import { usePanelLink } from '../admin/usePanelLink';
 import { countUsage } from '../admin/panelLink';
@@ -288,7 +290,9 @@ export function App() {
   const [schoolDialog, setSchoolDialog] = useState(false);
   const closeSchoolDialog = useCallback(() => setSchoolDialog(false), []);
   const [typing, setTyping] = useState(false);
+  const [lessonPhoto, setLessonPhoto] = useState(false);
   const closeTyping = useCallback(() => setTyping(false), []);
+  const closeLessonPhoto = useCallback(() => setLessonPhoto(false), []);
   const [searchDialog, setSearchDialog] = useState(false);
   const closeSearchDialog = useCallback(() => setSearchDialog(false), []);
   const boardPages = useCallback((): BoardPage[] | null => {
@@ -428,6 +432,7 @@ export function App() {
     else if (id === 'voice') setVoiceOn((v) => !v);
     else if (id === 'ink-to-text') setHandwriting(true);
     else if (id === 'type-in-language') setTyping(true);
+    else if (id === 'lesson-from-photo') setLessonPhoto(true);
     else if (id === 'connect-school') setSchoolDialog(true);
     else if (id === 'grapher' || id === 'equation') setStemDialog(id);
     else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
@@ -590,6 +595,7 @@ export function App() {
       )}
       {quizDialog === 'compose' && (
         <QuizComposer
+          suggestions={lessonQuestions()}
           onStart={(draft) => {
             quiz.start(draft);
             setQuizDialog(null);
@@ -666,6 +672,14 @@ export function App() {
       {schoolDialog && <SchoolConnectDialog link={panelLink} onClose={closeSchoolDialog} />}
       {typing && engine && (
         <TypeInLanguage engine={engine} uiLanguage={settings.language} onClose={closeTyping} />
+      )}
+      {lessonPhoto && engine && session && (
+        <LessonFromPhoto
+          engine={engine}
+          session={session}
+          uiLanguage={settings.language}
+          onClose={closeLessonPhoto}
+        />
       )}
       {searchDialog && (
         <SearchDialog

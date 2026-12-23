@@ -160,7 +160,25 @@ export function canReadHandwriting(): boolean {
 }
 
 type TesseractWorker = Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>>;
-let worker: { lang: HandwritingLang; ready: Promise<TesseractWorker> } | null = null;
+let worker: {
+  lang: HandwritingLang;
+  ready: Promise<TesseractWorker>;
+  /** block: one block of writing (handwriting); page: a printed page with columns and headings */
+  mode: 'block' | 'page';
+} | null = null;
+
+/** The worker, set to read one block of writing or a whole printed page */
+async function workerIn(lang: HandwritingLang, mode: 'block' | 'page'): Promise<TesseractWorker> {
+  const w = await getWorker(lang);
+  if (worker && worker.mode !== mode) {
+    const T = await import('tesseract.js');
+    await w.setParameters({
+      tessedit_pageseg_mode: mode === 'page' ? T.PSM.AUTO : T.PSM.SINGLE_BLOCK,
+    });
+    worker.mode = mode;
+  }
+  return w;
+}
 
 function getWorker(lang: HandwritingLang): Promise<TesseractWorker> {
   if (worker?.lang === lang) return worker.ready;
@@ -182,7 +200,7 @@ function getWorker(lang: HandwritingLang): Promise<TesseractWorker> {
     await w.setParameters({ tessedit_pageseg_mode: T.PSM.SINGLE_BLOCK });
     return w;
   })();
-  worker = { lang, ready };
+  worker = { lang, ready, mode: 'block' };
   // A failed start can be tried again
   ready.catch(() => worker?.ready === ready && (worker = null));
   return ready;
@@ -199,7 +217,58 @@ export async function readHandwriting(
   image: HTMLCanvasElement,
   lang: HandwritingLang,
 ): Promise<Reading> {
-  const w = await getWorker(lang);
+  const w = await workerIn(lang, 'block');
   const { data } = await w.recognize(image);
   return { text: cleanReading(data.text), confidence: Math.round(data.confidence) };
+}
+
+/** One line of a printed page: its text, place and paragraph (for the lesson from a photo) */
+export interface PrintedLine {
+  text: string;
+  top: number;
+  height: number;
+  paragraph: number;
+  confidence: number;
+}
+
+/** Below this a word is more likely noise than text (numbers in a Hindi page, page edges) */
+const WORD_SURE = 30;
+
+/**
+ * One line from its words: unsure words are left out (not the whole line), and the line's size
+ * is its words' typical height, which stays right when the photo is a little tilted.
+ */
+export function pageLine(
+  words: readonly { text: string; confidence: number; bbox: { y0: number; y1: number } }[],
+): { text: string; height: number; confidence: number } | null {
+  const kept = words.filter((w) => w.text.trim() && w.confidence >= WORD_SURE);
+  if (!kept.length) return null;
+  const heights = kept.map((w) => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
+  const chars = kept.reduce((n, w) => n + w.text.length, 0);
+  return {
+    text: kept.map((w) => w.text.trim()).join(' '),
+    height: heights[Math.floor(heights.length / 2)],
+    confidence: Math.round(kept.reduce((n, w) => n + w.confidence * w.text.length, 0) / chars),
+  };
+}
+
+/** Read a printed page (a photo of a textbook) line by line, on this device. */
+export async function readPrintedPage(
+  image: HTMLCanvasElement,
+  lang: HandwritingLang,
+): Promise<PrintedLine[]> {
+  const w = await workerIn(lang, 'page');
+  const { data } = await w.recognize(image, {}, { text: false, blocks: true });
+  const lines: PrintedLine[] = [];
+  let paragraph = 0;
+  for (const block of data.blocks ?? []) {
+    for (const para of block.paragraphs) {
+      paragraph++;
+      for (const line of para.lines) {
+        const read = pageLine(line.words);
+        if (read) lines.push({ ...read, top: line.bbox.y0, paragraph });
+      }
+    }
+  }
+  return lines;
 }

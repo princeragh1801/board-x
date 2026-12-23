@@ -2281,3 +2281,67 @@ and a provider key. Approving T29 unblocks all five.
 
 **Fastest unblock order.** Approve T29, which unblocks five tasks. Then provide a Windows machine
 or CI (T18), the OAuth apps (T28, and SSO), and a test Moodle site (T40).
+
+## Lesson from textbook photo (offline version)
+
+Requested directly (not a backlog task): the offline first step towards T30 (AI lesson builder),
+which stays blocked on T29. It works with no network and no AI.
+
+**Built.** More → "Lesson from textbook photo" (`src/tools/lessonPhoto/`):
+1. **Photos.** The teacher takes or picks up to 6 photos of textbook pages and chooses English or
+   Hindi.
+2. **Reading.** The bundled reader (Tesseract, as in T32) reads them in page-layout mode
+   (`readPrintedPage`):
+   - unsure words are dropped, not whole lines, because the Hindi model misreads digits;
+   - line size is the typical word height, so a slightly tilted photo still works.
+3. **Outline** (`outline.ts`, pure). Headings are found by size, numbering ("6.1 …"), capitals,
+   heading words (Chapter, Activity, अध्याय…), or a short line that doesn't end like a sentence at
+   the start of a paragraph (bold headings). Headings before any text make the title. Paragraphs
+   are joined, mended at hyphens and split into sentences, with "e.g." kept whole and the danda
+   handled. Text without headings is cut into parts of four points.
+4. **Quick-check questions** (`clozeFrom`). Fill-in-the-blank questions are made from definition
+   sentences: "X is called Y", "X is the …", "… को X कहते हैं" and "… X कहलाता है". At most 5,
+   each with a different answer.
+5. **Review.** The teacher edits the title, unticks sections, and chooses whether to add the quick
+   check and the photos.
+6. **Pages** (`layout.ts`). One undo step, inserted after the current page:
+   - a title page with the section list;
+   - for each section, the heading and up to 5 key points in the left 62% of the page (room to
+     explain on the right), with "(continued)" pages for longer sections;
+   - the quick check page;
+   - the photos, locked.
+
+   Text is at least 36 px on a 1080p panel.
+7. **Quiz.** The questions are saved and offered in Quiz and poll → "Questions from your photo
+   lesson", which fills in a fill-in-the-blank question with its answer.
+- 26 new keys in all 23 languages. The intro uses `{app}`, so white-label builds work.
+
+**Check.**
+- Unit tests (30): outline, headings, sentences, questions in English and Hindi, pages, the
+  dialog flow with a fake reader, the quiz suggestions, and `pageLine`.
+- e2e (`lessonPhoto.spec.ts`): a rendered textbook page goes through the real reader.
+  - English: title, 3 sections and 3 correct questions, 7 pages, one undo, and the quiz offers
+    the questions.
+  - Hindi, with no network: a tilted, blurred, shadowed photo with bold headings gives the title
+    and both sections.
+- Axe test for the start and review screens and the quiz suggestions.
+- Reading a full page takes about 1 s on a laptop.
+
+**Limits (honest).**
+- It reorganises the book's own sentences; it doesn't explain, simplify or make diagrams (that's
+  the AI version).
+- Only English and Hindi books (the bundled reader data); other scripts need their data files
+  (about 1–2 MB each).
+- Two-column pages, tables, and text inside pictures are read poorly. Questions come only from
+  definition-style sentences, and a Hindi answer can take one word too many (for example
+  "वर्णक पर्णहरित"), so the teacher should check the quick check.
+
+**Manual test.**
+1. More → type "textbook" → Lesson from textbook photo → Take or choose photos. On a phone or
+   panel, pick a photo of a science page.
+2. Check the outline, untick a section, then Make lesson: the pages appear after the current one.
+   Undo removes them all.
+3. More → Quiz and poll → "Questions from your photo lesson" → tap a question → Start.
+
+**Follow-ups.** Reader data for the other scripts; a camera view with page-edge detection and
+deskew; MCQ distractors from other key terms; the AI version (T30) once T29 is approved.

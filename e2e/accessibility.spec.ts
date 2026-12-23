@@ -459,3 +459,36 @@ test('axe: the admin console sign-in and "Connect to school" have no violations'
   await expect(page.getByTestId('school-connect')).toBeVisible();
   await expectNoAxeViolations(page, 'connect to school');
 });
+
+test('axe: lesson from textbook photo (start, review) and the quiz suggestions have no violations', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const shot = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  await shot.setContent(
+    `<div style="padding:60px;font:26px/1.5 Georgia,serif"><h1 style="font:bold 52px Arial">Magnets</h1>
+     <h2 style="font:bold 34px Arial">1.1 Poles</h2><p>Every magnet has two poles. The end that points north is called the north pole.</p></div>`,
+  );
+  const photo = await shot.screenshot({ type: 'png' });
+  await shot.close();
+
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('textbook');
+  await page.getByTestId('more-panel').locator('[data-more-tool="lesson-from-photo"]').click();
+  await expect(page.getByTestId('lesson-photo-pick')).toBeVisible();
+  await expectNoAxeViolations(page, 'lesson from photo: start');
+  await page
+    .getByTestId('lesson-photo-input')
+    .setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: photo });
+  await expect(page.getByTestId('lesson-photo-title')).toHaveValue('Magnets', { timeout: 60_000 });
+  await expectNoAxeViolations(page, 'lesson from photo: review');
+  await page.getByTestId('lesson-photo-make').click();
+
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('quiz');
+  await page.getByTestId('more-panel').locator('[data-more-tool="quiz"]').click();
+  await page.getByText('Questions from your photo lesson').click();
+  await expectNoAxeViolations(page, 'quiz suggestions');
+});
