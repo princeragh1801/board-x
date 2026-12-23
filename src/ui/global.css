@@ -3072,3 +3072,49 @@ form.bx-admin-card {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* Recap for parents */
+.bx-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: min(560px, 88vw);
+}
+.bx-recap textarea {
+  resize: vertical;
+}
+.bx-recap__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--bx-target);
+}
+.bx-recap__check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--bx-success);
+}
+.bx-recap__title {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+.bx-recap__preview {
+  margin: 0;
+  max-height: 30vh;
+  overflow: auto;
+  padding: 12px;
+  border: 2px solid var(--bx-panel-border);
+  border-radius: 10px;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bx-recap__qr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.bx-recap__qr .bx-qr {
+  width: min(280px, 60vw);
+  height: auto;
+}

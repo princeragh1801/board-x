@@ -7,6 +7,8 @@ import { defaultSyncServer } from '../sync/room';
 import { packLesson, type Lesson } from './lesson';
 import { lessonLink, uploadLesson } from './share';
 import { downloadLessonFile } from './LessonsDialog';
+import { dayKey } from '../tools/attendance/attendance';
+import { rememberReplayLink } from '../tools/recap/recap';
 
 type State = { kind: 'uploading' } | { kind: 'done'; link: string } | { kind: 'failed' };
 
@@ -33,7 +35,12 @@ export function ShareLessonDialog({
     packLesson(lesson)
       .then((data) => uploadLesson(data, server))
       .then(
-        (id) => live && setState({ kind: 'done', link: lessonLink(id, server) }),
+        (id) => {
+          const link = lessonLink(id, server);
+          // The parent recap offers today's recording
+          rememberReplayLink(link, dayKey(new Date()));
+          if (live) setState({ kind: 'done', link });
+        },
         () => live && setState({ kind: 'failed' }),
       );
     return () => {

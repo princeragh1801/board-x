@@ -504,3 +504,15 @@ test('axe: taking attendance (camera and checklist) has no violations', async ({
   await page.getByRole('checkbox', { name: 'Card 2', exact: true }).check();
   await expectNoAxeViolations(page, 'attendance: checklist');
 });
+
+test('axe: the recap for parents has no violations', async ({ page }) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('parents');
+  await page.getByTestId('more-panel').locator('[data-more-tool="recap"]').click();
+  await expect(page.getByTestId('recap')).toBeVisible();
+  await expectNoAxeViolations(page, 'recap: empty');
+  await page.getByTestId('recap-homework').fill('Read page 4');
+  await page.getByTestId('recap-qr-toggle').click();
+  await expectNoAxeViolations(page, 'recap: message and QR');
+});

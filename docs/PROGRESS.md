@@ -2371,3 +2371,39 @@ class holding up their answer cards. Every card the scanner reads marks that stu
 3. Check the absent list, tick anyone missed, Save. Download the register at month end.
 
 **Follow-ups.** Send the register to the admin console or the LMS; a monthly view in the app.
+
+## Recap for parents (WhatsApp)
+
+**What.** More → Recap for parents. One message for the class's parent group, ready in a few
+seconds at the end of the lesson:
+- Heading with the class name (remembered) and the date.
+- "Today we learnt": the first line of text on each board page, editable.
+- Homework, typed by the teacher.
+- The lesson recording link, if a lesson was shared today (Lessons → Share; needs the sync
+  server), or any pasted link.
+- Today's attendance (from Take attendance) and the class quiz score (share of right answers on
+  today's graded questions), each with a tick box to leave it out.
+
+Sending: Share (phones and tablets with the system share sheet), Open in WhatsApp (a `wa.me` link
+that opens the app or WhatsApp Web), Copy message, or "Send from my phone": a QR code of the
+WhatsApp link, so a teacher on a panel scans it and sends from their own phone. Messages longer
+than a QR can carry say so instead.
+
+The message is written in the board's language. It has only class-level facts: no child's name or
+marks. Sending each parent their own child's result needs parents' phone numbers and consent: a
+product and privacy decision, not built.
+
+**Check.**
+- Unit tests (11): the message layout, the WhatsApp link, today's quiz score (polls, other days and
+  unmarked questions ignored), topics from pages, the remembered recording link, and the dialog
+  (copy, include/leave out, bad links, the QR code and its length limit).
+- e2e (`recap.spec.ts`): topics from two pages, WhatsApp link equals the message, copy to the
+  clipboard, QR, class name remembered. Axe test for the dialog.
+
+**Manual test.**
+1. Write a heading on two pages. More → type "parents" → Recap for parents.
+2. Type the class and homework; tap Open in WhatsApp (laptop/phone) or Send from my phone (panel)
+   and scan the QR with a phone: WhatsApp opens with the message; pick the parent group.
+
+**Follow-ups.** Per-child messages (needs the decision above); a school-wide daily digest for the
+principal.

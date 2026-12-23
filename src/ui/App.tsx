@@ -79,6 +79,8 @@ import { SearchDialog } from '../tools/search/SearchDialog';
 import { TypeInLanguage } from '../tools/typing/TypeInLanguage';
 import { LessonFromPhoto } from '../tools/lessonPhoto/LessonFromPhoto';
 import { AttendanceDialog } from '../tools/attendance/AttendanceDialog';
+import { RecapDialog } from '../tools/recap/RecapDialog';
+import { textOf } from '../canvas/sceneContent';
 import { lessonQuestions } from '../tools/lessonPhoto/questions';
 import { SchoolConnectDialog } from '../admin/SchoolConnectDialog';
 import { usePanelLink } from '../admin/usePanelLink';
@@ -293,9 +295,11 @@ export function App() {
   const [typing, setTyping] = useState(false);
   const [lessonPhoto, setLessonPhoto] = useState(false);
   const [attendance, setAttendance] = useState(false);
+  const [recapPages, setRecapPages] = useState<string[][] | null>(null);
   const closeTyping = useCallback(() => setTyping(false), []);
   const closeLessonPhoto = useCallback(() => setLessonPhoto(false), []);
   const closeAttendance = useCallback(() => setAttendance(false), []);
+  const closeRecap = useCallback(() => setRecapPages(null), []);
   const [searchDialog, setSearchDialog] = useState(false);
   const closeSearchDialog = useCallback(() => setSearchDialog(false), []);
   const boardPages = useCallback((): BoardPage[] | null => {
@@ -437,6 +441,8 @@ export function App() {
     else if (id === 'type-in-language') setTyping(true);
     else if (id === 'lesson-from-photo') setLessonPhoto(true);
     else if (id === 'attendance') setAttendance(true);
+    else if (id === 'recap' && session)
+      setRecapPages(session.allPageScenes().map((s) => textOf(s.elements)));
     else if (id === 'connect-school') setSchoolDialog(true);
     else if (id === 'grapher' || id === 'equation') setStemDialog(id);
     else if (id === 'sticky' || id === 'templates' || id === 'voting') setBusinessPanel(id);
@@ -678,6 +684,14 @@ export function App() {
         <TypeInLanguage engine={engine} uiLanguage={settings.language} onClose={closeTyping} />
       )}
       {attendance && <AttendanceDialog onClose={closeAttendance} />}
+      {recapPages && (
+        <RecapDialog
+          pages={recapPages}
+          records={quizHistory?.list() ?? []}
+          onClose={closeRecap}
+          onCopied={() => setNotice('recap.copied')}
+        />
+      )}
       {lessonPhoto && engine && session && (
         <LessonFromPhoto
           engine={engine}
