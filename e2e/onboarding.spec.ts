@@ -62,8 +62,10 @@ test('switching modes changes the default tools', async ({ page }) => {
   const college = await toolbarTools(page);
   expect(college).toEqual(expect.arrayContaining(['pen', 'import', 'equation']));
   expect(college).not.toContain('name-picker');
-  // At most 8 mode tools, plus undo, redo and More.
-  expect(college.length).toBeLessThanOrEqual(11);
+  // At most 8 mode tools, plus the fixed controls: move board, undo, redo and More.
+  const fixed: (string | null)[] = ['hand', 'undo', 'redo', 'more'];
+  expect(college).toEqual(expect.arrayContaining(fixed));
+  expect(college.filter((id) => !fixed.includes(id)).length).toBeLessThanOrEqual(8);
 
   // A mode tool that opens a panel works straight from the toolbar.
   await page.getByRole('button', { name: 'More tools' }).click();

@@ -16,7 +16,8 @@ export default defineConfig({
       env: { ADMIN_DIR: join(tmpdir(), 'boardx-admin-e2e'), ADMIN_SETUP_CODE: 'E2ETESTS' },
     },
     {
-      command: 'npm run dev -- --port 5199 --strictPort',
+      // --bypass-lock: tests still run while a developer's own dev server is open
+      command: 'npm run dev -- --port 5199 --strictPort --bypass-lock',
       url: 'http://localhost:5199',
       reuseExistingServer: true,
     },

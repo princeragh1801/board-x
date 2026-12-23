@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Toolbar, DEFAULT_TOOLBAR } from './Toolbar';
+import { MODES } from '../tools/modes';
 import { BoardSession } from '../board/BoardSession';
 import { BoardStore } from '../storage/BoardStore';
 import { FakeCanvasEngine } from '../test/FakeCanvasEngine';
@@ -35,6 +36,37 @@ test('toolbar buttons switch tools', async () => {
   ] as const) {
     await user.click(screen.getByRole('button', { name }));
     expect(engine.tool).toBe(tool);
+  }
+});
+
+test('the hand (move board) is on the toolbar in every mode, next to undo', async () => {
+  for (const mode of Object.values(MODES)) {
+    const store = new BoardStore();
+    const engine = new FakeCanvasEngine();
+    const { unmount } = render(
+      <Toolbar engine={engine} session={new BoardSession(store, engine)} tools={mode.tools} />,
+    );
+    const toolbar = screen.getByTestId('toolbar');
+    const ids = Array.from(toolbar.querySelectorAll<HTMLElement>(':scope > [data-tool]')).map(
+      (b) => b.dataset.tool,
+    );
+    expect(
+      ids.filter((id) => id === 'hand'),
+      mode.id,
+    ).toHaveLength(1);
+    expect(ids[ids.indexOf('undo') - 1], mode.id).toBe('hand');
+    // Still at most 8 mode tools: the hand is a fixed control like undo and redo
+    expect(mode.tools.length).toBeLessThanOrEqual(8);
+
+    const user = userEvent.setup();
+    const hand = screen.getByRole('button', { name: 'Move board' });
+    expect(hand).toHaveAttribute('aria-pressed', 'false');
+    await user.click(hand);
+    expect(engine.tool).toBe('hand');
+    expect(hand).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Pen' }));
+    expect(engine.tool).toBe('pen');
+    unmount();
   }
 });
 

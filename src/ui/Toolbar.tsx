@@ -15,6 +15,12 @@ import { clampPosition, followPosition, type Point } from './followPosition';
 import { Icon } from './icons';
 import { isTyping, shortcutFor } from './useToolShortcuts';
 
+/**
+ * Always on the toolbar in every mode, next to undo and redo (not counted in a mode's 8 tools):
+ * the hand moves the board.
+ */
+export const FIXED_TOOLS: readonly string[] = ['hand'];
+
 export const DEFAULT_TOOLBAR: readonly string[] = [
   'pen',
   'highlighter',
@@ -127,6 +133,28 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
       return;
     }
     run(def);
+  };
+
+  /** A button for one tool (mode tools and the fixed ones) */
+  const toolButton = (id: string) => {
+    const def = getTool(id);
+    if (!def) return null;
+    const active = def.kind === 'canvas' && def.canvasTool === tool;
+    return (
+      <button
+        key={id}
+        className="bx-btn"
+        aria-label={t(def.label)}
+        title={tip(id, t(def.label), def.label)}
+        aria-keyshortcuts={shortcutFor(id)}
+        aria-pressed={def.kind === 'canvas' ? active : undefined}
+        onClick={() => pressTool(def)}
+        data-tool={id}
+      >
+        <Icon name={def.icon} />
+        {id === 'pen' && <span className="bx-toolbar__swatch" style={{ background: ink.color }} />}
+      </button>
+    );
   };
 
   const setInkStyle = (style: Partial<InkStyle>) => {
@@ -251,29 +279,11 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
             </button>
           );
         }
-        const def = getTool(id);
-        if (!def) return null;
-        const active = def.kind === 'canvas' && def.canvasTool === tool;
-        return (
-          <button
-            key={id}
-            className="bx-btn"
-            aria-label={t(def.label)}
-            title={tip(id, t(def.label), def.label)}
-            aria-keyshortcuts={shortcutFor(id)}
-            aria-pressed={def.kind === 'canvas' ? active : undefined}
-            onClick={() => pressTool(def)}
-            data-tool={id}
-          >
-            <Icon name={def.icon} />
-            {id === 'pen' && (
-              <span className="bx-toolbar__swatch" style={{ background: ink.color }} />
-            )}
-          </button>
-        );
+        return toolButton(id);
       })}
 
       <div className="bx-toolbar__sep" role="separator" />
+      {FIXED_TOOLS.filter((id) => !tools.includes(id)).map(toolButton)}
       <button
         className="bx-btn"
         aria-label={t('tool.undo')}

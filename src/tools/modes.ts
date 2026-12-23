@@ -7,7 +7,8 @@ export interface ModeDef {
   label: MessageKey;
   description: MessageKey;
   icon: IconName;
-  /** Tools shown on the floating toolbar (at most 8; 'shapes' is the shapes group). Undo, redo
+  /** Tools shown on the floating toolbar (at most 8; 'shapes' is the shapes group). The hand
+   * (move board, `FIXED_TOOLS` in Toolbar.tsx), undo, redo
    * and More are always there. Everything else is in More. */
   tools: readonly string[];
 }

@@ -21,6 +21,23 @@ test('pick a shape from the toolbar and draw it', async ({ page }) => {
   expect(await elementTypes(page)).toEqual(['rectangle']);
 });
 
+test('the hand button on the toolbar moves the board without drawing', async ({ page }) => {
+  await openBoard(page);
+  const viewport = () => page.evaluate(() => window.__boardx!.engine!.getViewportRect());
+  const before = await viewport();
+  const hand = page.getByTestId('toolbar').getByRole('button', { name: 'Move board' });
+  await hand.click();
+  await expect(hand).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.move(700, 400);
+  await page.mouse.down();
+  await page.mouse.move(500, 300, { steps: 8 });
+  await page.mouse.up();
+  const after = await viewport();
+  expect(after.x).toBeGreaterThan(before.x + 100);
+  expect(after.y).toBeGreaterThan(before.y + 50);
+  expect(await elementCount(page)).toBe(0);
+});
+
 test('undo with the button and Ctrl+Z, redo with Ctrl+Shift+Z', async ({ page }) => {
   await openBoard(page);
   await page.waitForFunction(() => !!window.__boardx?.session);
