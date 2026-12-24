@@ -83,6 +83,12 @@ test('options bar: fill a shape, duplicate it, undo', async ({ page }) => {
   await bar.getByRole('button', { name: /^Fill/ }).click();
   await bar.getByRole('button', { name: 'Light yellow' }).click();
   await expect.poll(async () => (await elements(page))[0].backgroundColor).toBe('#ffec99');
+  // Sharp corners
+  await bar.getByRole('button', { name: /^Corners/ }).click();
+  await bar.getByRole('button', { name: 'Sharp corners' }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.__boardx!.engine!.getScene().elements[0].roundness))
+    .toBeNull();
   await bar.getByRole('button', { name: 'Duplicate' }).click();
   await expect.poll(async () => (await elements(page)).length).toBe(2);
   expect((await elements(page))[1].backgroundColor).toBe('#ffec99');

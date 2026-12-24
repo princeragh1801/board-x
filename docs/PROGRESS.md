@@ -2505,8 +2505,7 @@ selection with the fill choices open.
 **Manual test.** Text tool → the bar beside the toolbar → Font → Heading, Size → Extra large,
 then type. Draw a box, select it: the bar appears above it → Fill → light yellow → Duplicate.
 
-**Limits.** No bold/italic or underline (the canvas has no per-word styling). Rounded corners
-are not offered yet.
+**Limits.** No bold/italic or underline (the canvas has no per-word styling).
 
 ## Options bar: opacity and arrowheads
 
@@ -2526,3 +2525,17 @@ select it, remove its heads.
 
 **Manual test.** Shapes → Arrow → Arrowheads → both ends, Opacity → 50 %, draw. Select it →
 Arrowheads → none.
+
+## Options bar: rounded or sharp corners
+
+**What.** Rectangles and diamonds get a Corners setting: rounded (the default, as before) or
+sharp. An ellipse has none. Lines and arrows are not affected: they keep their usual curve
+(the canvas uses one rounding flag for both, so it is only set for the box tools). One Undo step;
+used for the next boxes too.
+
+**Check.** Unit tests: which objects get corners, reading and writing the rounding (rectangles
+and diamonds round differently), the next-box default while lines keep theirs, the bar's corner
+choices (none for an ellipse). e2e: a drawn box is made sharp, then duplicated and undone.
+
+**Manual test.** Draw a box, select it → Corners → Sharp corners. Draw a line afterwards: it is
+unchanged.

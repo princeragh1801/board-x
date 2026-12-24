@@ -11,6 +11,7 @@ import type {
 } from '../canvas/types';
 import {
   ARROW_ENDS,
+  CORNERS,
   FONT_SIZES,
   OPACITIES,
   STROKE_STYLES,
@@ -69,6 +70,7 @@ const GROUP_LABEL: Record<StyleProp, MessageKey> = {
   fontFamily: 'options.font',
   fontSize: 'options.size',
   textAlign: 'options.align',
+  corners: 'options.corners',
   arrowheads: 'options.arrows',
   opacity: 'options.opacity',
 };
@@ -259,6 +261,14 @@ export function OptionsBar({
           pressed: style.textAlign === a,
           patch: { textAlign: a },
           content: <Icon name={ALIGN_ICON[a]} />,
+        }));
+      case 'corners':
+        return CORNERS.map((c) => ({
+          key: c,
+          label: t(`options.corners.${c}` as MessageKey),
+          pressed: style.corners === c,
+          patch: { corners: c },
+          content: <Icon name={c === 'round' ? 'cornersRound' : 'cornersSharp'} />,
         }));
       case 'arrowheads':
         return ARROW_ENDS.map((a) => ({

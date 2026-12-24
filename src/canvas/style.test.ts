@@ -14,8 +14,12 @@ test('each kind of object gets the settings that fit it', () => {
     'backgroundColor',
     'strokeWidth',
     'strokeStyle',
+    'corners',
     'opacity',
   ]);
+  expect(propsForType('diamond')).toContain('corners');
+  // An ellipse has no corners
+  expect(propsForType('ellipse')).not.toContain('corners');
   // Only an arrow has arrowheads; a plain line doesn't
   expect(propsForType('arrow')).toEqual([
     'strokeColor',
@@ -133,4 +137,17 @@ test('opacity: odd values read as the nearest choice; every kind of object can f
   expect(fieldsFor('image', { opacity: 50 })).toEqual({ opacity: 50 });
   expect(fieldsFor('text', { opacity: 25 })).toEqual({ opacity: 25 });
   expect(fieldsFor('freedraw', { opacity: 75, fontSize: 56 })).toEqual({ opacity: 75 });
+});
+
+test('corners: rectangles and diamonds, read from their rounding, written in the engine form', () => {
+  expect(readStyle({ type: 'rectangle', roundness: { type: 3 } }).corners).toBe('round');
+  expect(readStyle({ type: 'rectangle', roundness: null }).corners).toBe('sharp');
+  expect(readStyle({ type: 'text' }).corners).toBe(DEFAULT_STYLE.corners);
+  expect(fieldsFor('rectangle', { corners: 'round' })).toEqual({ roundness: { type: 3 } });
+  expect(fieldsFor('diamond', { corners: 'round' })).toEqual({ roundness: { type: 2 } });
+  expect(fieldsFor('diamond', { corners: 'sharp' })).toEqual({ roundness: null });
+  expect(fieldsFor('ellipse', { corners: 'sharp' })).toBeNull();
+  expect(fieldsFor('arrow', { corners: 'sharp' })).toBeNull();
+  expect(propsForTool('rectangle')).toContain('corners');
+  expect(propsForTool('ellipse')).not.toContain('corners');
 });

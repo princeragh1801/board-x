@@ -318,6 +318,10 @@ export class ExcalidrawEngine implements CanvasEngine {
         currentItemFontFamily: FONT_CODES[this.item.fontFamily] as never,
         currentItemFontSize: this.item.fontSize,
         currentItemTextAlign: this.item.textAlign,
+        // Only rectangles and diamonds have a setting; lines and arrows keep their usual curve
+        currentItemRoundness: propsForTool(this.tool).includes('corners')
+          ? this.item.corners
+          : 'round',
       },
       captureUpdate: CaptureUpdateAction.NEVER,
     });

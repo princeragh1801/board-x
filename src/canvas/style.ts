@@ -4,6 +4,7 @@
  */
 import type {
   ArrowEnds,
+  Corners,
   FontId,
   ItemStyle,
   StrokeStyle,
@@ -24,6 +25,7 @@ export const STROKE_WIDTHS: readonly ItemStyle['strokeWidth'][] = [1, 2, 4];
 export const STROKE_STYLES: readonly StrokeStyle[] = ['solid', 'dashed', 'dotted'];
 export const TEXT_ALIGNS: readonly TextAlign[] = ['left', 'center', 'right'];
 export const ARROW_ENDS: readonly ArrowEnds[] = ['end', 'both', 'start', 'none'];
+export const CORNERS: readonly Corners[] = ['round', 'sharp'];
 /** Fully there down to faint (a watermark, a hint) */
 export const OPACITIES = [100, 75, 50, 25] as const;
 
@@ -35,6 +37,7 @@ export const DEFAULT_STYLE: ItemStyle = {
   fontFamily: 'hand',
   fontSize: 20,
   textAlign: 'left',
+  corners: 'round',
   arrowheads: 'end',
   opacity: 100,
 };
@@ -45,6 +48,15 @@ const SHAPE_PROPS: StyleProp[] = [
   'backgroundColor',
   'strokeWidth',
   'strokeStyle',
+  'opacity',
+];
+/** Shapes with corners (an ellipse has none) */
+const CORNER_PROPS: StyleProp[] = [
+  'strokeColor',
+  'backgroundColor',
+  'strokeWidth',
+  'strokeStyle',
+  'corners',
   'opacity',
 ];
 const LINE_PROPS: StyleProp[] = ['strokeColor', 'strokeWidth', 'strokeStyle', 'opacity'];
@@ -62,6 +74,7 @@ const ORDER: StyleProp[] = [
   'backgroundColor',
   'strokeWidth',
   'strokeStyle',
+  'corners',
   'fontFamily',
   'fontSize',
   'textAlign',
@@ -69,22 +82,20 @@ const ORDER: StyleProp[] = [
   'opacity',
 ];
 
+const PROPS_BY_TYPE: Record<string, StyleProp[]> = {
+  text: TEXT_PROPS,
+  rectangle: CORNER_PROPS,
+  diamond: CORNER_PROPS,
+  ellipse: SHAPE_PROPS,
+  arrow: ARROW_PROPS,
+  line: LINE_PROPS,
+  freedraw: INK_PROPS,
+  image: IMAGE_PROPS,
+};
+
 /** Settings for an object of this engine type (a shape with a label also gets the text ones) */
 export function propsForType(type: string, hasLabel = false): StyleProp[] {
-  const own =
-    type === 'text'
-      ? TEXT_PROPS
-      : type === 'rectangle' || type === 'ellipse' || type === 'diamond'
-        ? SHAPE_PROPS
-        : type === 'arrow'
-          ? ARROW_PROPS
-          : type === 'line'
-            ? LINE_PROPS
-            : type === 'freedraw'
-              ? INK_PROPS
-              : type === 'image'
-                ? IMAGE_PROPS
-                : [];
+  const own = PROPS_BY_TYPE[type] ?? [];
   return hasLabel ? mergeProps([own, TEXT_PROPS]) : own;
 }
 
@@ -92,7 +103,8 @@ export function propsForType(type: string, hasLabel = false): StyleProp[] {
 export function propsForTool(tool: ToolId): StyleProp[] {
   if (tool === 'pen') return INK_PROPS;
   if (tool === 'text') return TEXT_PROPS;
-  if (tool === 'rectangle' || tool === 'ellipse' || tool === 'diamond') return SHAPE_PROPS;
+  if (tool === 'rectangle' || tool === 'diamond') return CORNER_PROPS;
+  if (tool === 'ellipse') return SHAPE_PROPS;
   if (tool === 'arrow') return ARROW_PROPS;
   if (tool === 'line') return LINE_PROPS;
   return [];
@@ -134,9 +146,13 @@ export function readStyle(el: Record<string, unknown>, base: ItemStyle = DEFAULT
       'startArrowhead' in el || 'endArrowhead' in el
         ? ends(!!el.startArrowhead, !!el.endArrowhead)
         : base.arrowheads,
+    corners: 'roundness' in el ? (el.roundness ? 'round' : 'sharp') : base.corners,
     opacity: typeof el.opacity === 'number' ? nearest(OPACITIES, el.opacity) : base.opacity,
   };
 }
+
+/** The engine's corner rounding: rectangles scale it with their size, diamonds with their sides */
+const ROUND: Record<string, { type: number }> = { rectangle: { type: 3 }, diamond: { type: 2 } };
 
 function ends(start: boolean, end: boolean): ArrowEnds {
   return start && end ? 'both' : start ? 'start' : end ? 'end' : 'none';
@@ -149,9 +165,9 @@ function ends(start: boolean, end: boolean): ArrowEnds {
 export function fieldsFor(
   type: string,
   patch: Partial<ItemStyle>,
-): Record<string, string | number | null> | null {
+): Record<string, string | number | null | { type: number }> | null {
   const fits = new Set(propsForType(type));
-  const out: Record<string, string | number | null> = {};
+  const out: Record<string, string | number | null | { type: number }> = {};
   for (const [key, value] of Object.entries(patch) as [StyleProp, ItemStyle[StyleProp]][]) {
     if (!fits.has(key) || value === undefined) continue;
     if (key === 'fontFamily') out.fontFamily = FONT_CODES[value as FontId];
@@ -159,7 +175,8 @@ export function fieldsFor(
       const v = value as ArrowEnds;
       out.startArrowhead = v === 'start' || v === 'both' ? 'arrow' : null;
       out.endArrowhead = v === 'end' || v === 'both' ? 'arrow' : null;
-    } else out[key] = value;
+    } else if (key === 'corners') out.roundness = value === 'round' ? ROUND[type] : null;
+    else out[key] = value;
     // A fill is drawn solid (not the hand-drawn hatching), so it reads well on a panel
     if (key === 'backgroundColor' && value !== 'transparent') out.fillStyle = 'solid';
   }

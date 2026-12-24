@@ -324,6 +324,19 @@ describe('options bar support', () => {
     expect(api.appState.currentItemOpacity).toBe(50);
   });
 
+  test('sharp corners for the next rectangles; lines and arrows keep their curve', () => {
+    const { api, engine } = setup();
+    engine.setTool('rectangle');
+    expect(api.appState.currentItemRoundness).toBe('round');
+    engine.setStyle({ corners: 'sharp' });
+    expect(api.appState.currentItemRoundness).toBe('sharp');
+    engine.setTool('line');
+    expect(api.appState.currentItemRoundness).toBe('round');
+    engine.setTool('diamond');
+    expect(api.appState.currentItemRoundness).toBe('sharp');
+    expect(engine.getStyleTarget()!.style.corners).toBe('sharp');
+  });
+
   test('a selected arrow gets both heads; a picture fades', () => {
     const { api, engine } = setup();
     api.userDraws({ id: 'a1', type: 'arrow', startArrowhead: null, endArrowhead: 'arrow' });

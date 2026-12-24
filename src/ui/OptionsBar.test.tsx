@@ -131,3 +131,21 @@ test('an arrow: choose its heads and how see-through it is', async () => {
   await user.click(within(bar()).getByRole('button', { name: '50%' }));
   expect(engine.scene.elements[0].opacity).toBe(50);
 });
+
+test('a selected box: sharp or rounded corners; an ellipse has no corner setting', async () => {
+  const { engine, user } = setup();
+  engine.scene = {
+    elements: [
+      { id: 'r', type: 'rectangle', roundness: { type: 3 } },
+      { id: 'e', type: 'ellipse' },
+    ],
+    files: {},
+  };
+  act(() => engine.select(['r']));
+  await user.click(chip(/^Corners: Rounded corners/));
+  await user.click(within(bar()).getByRole('button', { name: 'Sharp corners' }));
+  expect(engine.scene.elements[0].roundness).toBeNull();
+  expect(chip(/^Corners: Sharp corners/)).toBeInTheDocument();
+  act(() => engine.select(['e']));
+  expect(within(bar()).queryByRole('button', { name: /^Corners/ })).toBeNull();
+});

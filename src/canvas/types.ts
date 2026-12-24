@@ -65,6 +65,7 @@ export type StrokeStyle = 'solid' | 'dashed' | 'dotted';
 export type TextAlign = 'left' | 'center' | 'right';
 /** Which ends of an arrow have a head */
 export type ArrowEnds = 'none' | 'start' | 'end' | 'both';
+export type Corners = 'round' | 'sharp';
 
 /** How an object looks: what the options bar shows and changes. */
 export interface ItemStyle {
@@ -78,6 +79,8 @@ export interface ItemStyle {
   /** Pixels at 100% zoom */
   fontSize: number;
   textAlign: TextAlign;
+  /** Rectangles and diamonds only */
+  corners: Corners;
   /** Arrows only */
   arrowheads: ArrowEnds;
   /** 0–100 */
