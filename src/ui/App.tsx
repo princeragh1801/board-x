@@ -80,6 +80,14 @@ import { TypeInLanguage } from '../tools/typing/TypeInLanguage';
 import { LessonFromPhoto } from '../tools/lessonPhoto/LessonFromPhoto';
 import { AttendanceDialog } from '../tools/attendance/AttendanceDialog';
 import { RecapDialog } from '../tools/recap/RecapDialog';
+import { BoardColorDialog } from '../tools/boardColor/BoardColorDialog';
+import {
+  DEFAULT_BOARD_COLOR,
+  boardBackground,
+  isDarkColor,
+  onBoardBackground,
+  setBoardBackground,
+} from '../tools/boardColor/boardColor';
 import { textOf } from '../canvas/sceneContent';
 import { lessonQuestions } from '../tools/lessonPhoto/questions';
 import { SchoolConnectDialog } from '../admin/SchoolConnectDialog';
@@ -296,6 +304,19 @@ export function App() {
   const [lessonPhoto, setLessonPhoto] = useState(false);
   const [attendance, setAttendance] = useState(false);
   const [recapPages, setRecapPages] = useState<string[][] | null>(null);
+  const [boardColorOpen, setBoardColorOpen] = useState(false);
+  const closeBoardColor = useCallback(() => setBoardColorOpen(false), []);
+  // The board's colour is part of the board (a live board shows it to students too)
+  const [boardColor, setBoardColor] = useState(DEFAULT_BOARD_COLOR);
+  useEffect(() => {
+    if (!engine || !session) return;
+    const apply = (color: string) => {
+      engine.setBackground(color);
+      setBoardColor(color);
+    };
+    apply(boardBackground(session.store));
+    return onBoardBackground(session.store, apply);
+  }, [engine, session]);
   const closeTyping = useCallback(() => setTyping(false), []);
   const closeLessonPhoto = useCallback(() => setLessonPhoto(false), []);
   const closeAttendance = useCallback(() => setAttendance(false), []);
@@ -441,6 +462,7 @@ export function App() {
     else if (id === 'type-in-language') setTyping(true);
     else if (id === 'lesson-from-photo') setLessonPhoto(true);
     else if (id === 'attendance') setAttendance(true);
+    else if (id === 'board-color') setBoardColorOpen(true);
     else if (id === 'recap' && session)
       setRecapPages(session.allPageScenes().map((s) => textOf(s.elements)));
     else if (id === 'connect-school') setSchoolDialog(true);
@@ -546,6 +568,7 @@ export function App() {
           session={session}
           tools={modeTools(settings.mode)}
           onCommand={onCommand}
+          darkBoard={isDarkColor(boardColor)}
         />
       )}
       {session && <PageStrip session={session} />}
@@ -684,6 +707,13 @@ export function App() {
         <TypeInLanguage engine={engine} uiLanguage={settings.language} onClose={closeTyping} />
       )}
       {attendance && <AttendanceDialog onClose={closeAttendance} />}
+      {boardColorOpen && session && (
+        <BoardColorDialog
+          current={boardColor}
+          onPick={(color) => setBoardBackground(session.store, color)}
+          onClose={closeBoardColor}
+        />
+      )}
       {recapPages && (
         <RecapDialog
           pages={recapPages}

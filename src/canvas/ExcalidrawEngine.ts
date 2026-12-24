@@ -638,6 +638,20 @@ export class ExcalidrawEngine implements CanvasEngine {
       });
   }
 
+  private background = '#ffffff';
+
+  setBackground(color: string): void {
+    this.background = color;
+    this.api.updateScene({
+      appState: { viewBackgroundColor: color },
+      captureUpdate: CaptureUpdateAction.NEVER,
+    });
+  }
+
+  getBackground(): string {
+    return this.background;
+  }
+
   setGraphPaper(on: boolean): void {
     this.api.updateScene({
       appState: { gridModeEnabled: on, gridSize: 20, gridStep: 5 },
@@ -673,7 +687,10 @@ export class ExcalidrawEngine implements CanvasEngine {
     return exportToBlob({
       elements: restoreElements(scene.elements as ExcalidrawElement[], null),
       files: scene.files as Record<string, BinaryFileData>,
-      appState: { exportBackground: true, viewBackgroundColor: opts.background ?? '#ffffff' },
+      appState: {
+        exportBackground: true,
+        viewBackgroundColor: opts.background ?? this.background,
+      },
       mimeType: 'image/png',
       exportPadding: 16,
       getDimensions: (w: number, h: number) => {
@@ -687,7 +704,7 @@ export class ExcalidrawEngine implements CanvasEngine {
     return exportToSvg({
       elements: restoreElements(scene.elements as ExcalidrawElement[], null),
       files: scene.files as Record<string, BinaryFileData>,
-      appState: { exportBackground: true, viewBackgroundColor: '#ffffff' },
+      appState: { exportBackground: true, viewBackgroundColor: this.background },
       exportPadding: 16,
     });
   }

@@ -52,8 +52,17 @@ export default defineConfig({
         globIgnores: [
           '**/assets/*{Diagram,diagram}*',
           '**/assets/{mermaid,cytoscape,swimlanes,cose-bilkent}*',
-          '**/assets/[a-z][a-z]-[A-Z][A-Z]-*.js',
-          '**/assets/[a-z][a-z][a-z]-[A-Z][A-Z]-*.js',
+        ],
+        // The library's UI translations (e.g. ar-SA-G6X2FPQ2-LSKB-wLh.js). Matched here, case
+        // sensitive: globs ignore case on macOS, and a hash like svg-uG-YuXHZ.js (MathJax) then
+        // looked like a translation and was left out, so equations broke offline.
+        manifestTransforms: [
+          (entries) => ({
+            manifest: entries.filter(
+              (e) => !/(^|\/)assets\/[a-z]{2,3}-[A-Z]{2}-[A-Z0-9]{8}-[\w-]{8}\.js$/.test(e.url),
+            ),
+            warnings: [],
+          }),
         ],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         navigateFallback: 'index.html',

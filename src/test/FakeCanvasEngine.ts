@@ -177,6 +177,13 @@ export class FakeCanvasEngine implements CanvasEngine {
         text: String(e.label ?? ''),
       }));
   }
+  background = '#ffffff';
+  setBackground(color: string) {
+    this.background = color;
+  }
+  getBackground() {
+    return this.background;
+  }
   graphPaper = false;
   setGraphPaper(on: boolean) {
     this.graphPaper = on;

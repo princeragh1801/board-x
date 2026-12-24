@@ -13,6 +13,7 @@ import { en } from '../i18n/locales/en';
 import { allTools, getTool, searchTools, SHAPE_TOOLS, type ToolDef } from '../tools/registry';
 import { clampPosition, followPosition, type Point } from './followPosition';
 import { Icon } from './icons';
+import { loadToolbarPrefs, saveToolbarPrefs } from './toolbarPrefs';
 import { isTyping, shortcutFor } from './useToolShortcuts';
 
 /**
@@ -30,8 +31,11 @@ export const DEFAULT_TOOLBAR: readonly string[] = [
   'select',
 ];
 
+export const BLACK_INK = '#1e1e1e';
+export const WHITE_INK = '#ffffff';
+
 export const PEN_COLORS: { color: string; label: MessageKey }[] = [
-  { color: '#1e1e1e', label: 'color.black' },
+  { color: BLACK_INK, label: 'color.black' },
   { color: '#1971c2', label: 'color.blue' },
   { color: '#e03131', label: 'color.red' },
   { color: '#2f9e44', label: 'color.green' },
@@ -51,22 +55,41 @@ interface Props {
   tools?: readonly string[];
   /** Called for tools the toolbar doesn't handle itself (widgets, import…). */
   onCommand?: (toolId: string) => void;
+  /** A dark board (chalkboard): white ink instead of black */
+  darkBoard?: boolean;
 }
 
 /**
- * Small floating toolbar. It moves to the screen edge nearest the hand after the user stops
- * working, at the hand's height, so everything is in reach on a tall panel. It can be dragged by
- * its handle (which pins it until "Toolbar follows my hand" is chosen in More).
+ * Small floating toolbar. It stays where it is put: drag it by its handle anywhere (remembered),
+ * or minimize it to one button. "Toolbar follows my hand" in More makes it move to the screen
+ * edge nearest the hand after each stroke instead (handy on a tall panel); dragging stops that.
  */
-export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }: Props) {
+export function Toolbar({
+  engine,
+  session,
+  tools = DEFAULT_TOOLBAR,
+  onCommand,
+  darkBoard = false,
+}: Props) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [tool, setTool] = useState<ToolId>(engine.getTool());
   const [ink, setInk] = useState<InkStyle>(engine.getInkStyle());
   const [popover, setPopover] = useState<Popover>(null);
   const [searchByKeyboard, setSearchByKeyboard] = useState(false);
-  const [pos, setPos] = useState<Point>({ x: 12, y: 120 });
-  const [follow, setFollow] = useState(true);
+  const [prefs] = useState(loadToolbarPrefs);
+  const [pos, setPos] = useState<Point>(prefs.pos ?? { x: 12, y: 120 });
+  const [follow, setFollowState] = useState(prefs.follow);
+  const [minimized, setMinimizedState] = useState(prefs.minimized);
+  const setFollow = (on: boolean) => {
+    setFollowState(on);
+    saveToolbarPrefs({ follow: on });
+  };
+  const setMinimized = (on: boolean) => {
+    setPopover(null);
+    setMinimizedState(on);
+    saveToolbarPrefs({ minimized: on });
+  };
   const pages = useSyncExternalStore(
     (cb) => session.subscribe(cb),
     () => session.getState(),
@@ -80,13 +103,29 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
   }, []);
   const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 
-  // Start vertically centred on the left edge.
+  // Start where it was left, or vertically centred on the left edge.
   useLayoutEffect(() => {
     const s = size();
+    const start = prefs.pos ?? { x: 12, y: (window.innerHeight - s.height) / 2 };
     // Needs the measured toolbar size, so it runs after layout.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPos(clampPosition({ x: 12, y: (window.innerHeight - s.height) / 2 }, s, viewport()));
-  }, [size]);
+    setPos(clampPosition(start, s, viewport()));
+  }, [size, prefs]);
+
+  // Expanding at the bottom of the screen: keep the whole toolbar on screen
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPos((p) => clampPosition(p, size(), viewport()));
+  }, [minimized, size]);
+
+  // On a dark board black ink disappears: swap the default black for white (and back)
+  useEffect(() => {
+    const from = darkBoard ? BLACK_INK : WHITE_INK;
+    if (engine.getInkStyle().color !== from) return;
+    engine.setInkStyle({ color: darkBoard ? WHITE_INK : BLACK_INK });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setInk(engine.getInkStyle());
+  }, [darkBoard, engine]);
 
   // Follow the hand: after a pause, move next to where the user last worked.
   useEffect(() => {
@@ -122,7 +161,7 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
       setTool(def.canvasTool);
     } else if (def.id === 'undo') session.undo();
     else if (def.id === 'redo') session.redo();
-    else if (def.id === 'follow-hand') setFollow(true);
+    else if (def.id === 'follow-hand') setFollow(!follow);
     else onCommand?.(def.id);
   };
 
@@ -170,7 +209,11 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const onGripDown = (e: React.PointerEvent) => {
     drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
-    (e.target as Element).setPointerCapture?.(e.pointerId);
+    try {
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+    } catch {
+      // No such pointer (synthetic events): the drag still works while over the handle.
+    }
   };
   const onGripMove = (e: React.PointerEvent) => {
     if (!drag.current) return;
@@ -183,11 +226,20 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
     );
   };
   const onGripUp = () => {
-    if (drag.current) setFollow(false);
+    if (drag.current) {
+      if (follow) setFollow(false);
+      saveToolbarPrefs({ pos });
+    }
     drag.current = null;
   };
 
   const onRightHalf = pos.x > window.innerWidth / 2;
+  // On a dark board the first colour is white instead of black
+  const penColors = darkBoard
+    ? PEN_COLORS.map((c) =>
+        c.color === BLACK_INK ? { color: WHITE_INK, label: 'color.white' as MessageKey } : c,
+      )
+    : PEN_COLORS;
   const shapeActive = SHAPE_TOOLS.includes(tool);
 
   // "/" opens the tool search from anywhere (unless typing).
@@ -239,13 +291,14 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
   return (
     <div
       ref={ref}
-      className={`bx-toolbar bx-panel${onRightHalf ? ' is-right' : ''}`}
+      className={`bx-toolbar bx-panel${onRightHalf ? ' is-right' : ''}${minimized ? ' is-minimized' : ''}`}
       style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
       role="toolbar"
       aria-orientation="vertical"
       aria-label={t('toolbar.label')}
       data-testid="toolbar"
       data-follow={follow ? 'true' : 'false'}
+      data-minimized={minimized ? 'true' : 'false'}
       onKeyDown={onToolbarKey}
     >
       <button
@@ -261,64 +314,88 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
         <Icon name="grip" />
       </button>
 
-      {tools.map((id) => {
-        if (id === 'shapes') {
-          const current = getTool(shapeActive ? tool : 'rectangle')!;
-          return (
-            <button
-              key="shapes"
-              className={`bx-btn${shapeActive ? ' is-active' : ''}`}
-              aria-label={t('toolbar.shapes')}
-              title={t('toolbar.shapes')}
-              aria-haspopup="true"
-              aria-expanded={popover === 'shapes'}
-              onClick={() => setPopover(popover === 'shapes' ? null : 'shapes')}
-              data-tool="shapes"
-            >
-              <Icon name={shapeActive ? current.icon : 'shapes'} />
-            </button>
-          );
-        }
-        return toolButton(id);
-      })}
+      {minimized ? (
+        <button
+          className="bx-btn bx-toolbar__expand"
+          aria-label={t('toolbar.expand')}
+          title={t('toolbar.expand')}
+          onClick={() => setMinimized(false)}
+          data-testid="toolbar-expand"
+        >
+          <Icon name="toolbarExpand" />
+        </button>
+      ) : (
+        <>
+          <button
+            className="bx-btn bx-toolbar__minimize"
+            aria-label={t('toolbar.minimize')}
+            title={t('toolbar.minimize')}
+            onClick={() => setMinimized(true)}
+            data-testid="toolbar-minimize"
+          >
+            <Icon name="toolbarMinimize" />
+          </button>
 
-      <div className="bx-toolbar__sep" role="separator" />
-      {FIXED_TOOLS.filter((id) => !tools.includes(id)).map(toolButton)}
-      <button
-        className="bx-btn"
-        aria-label={t('tool.undo')}
-        title={t('tool.undo')}
-        onClick={() => session.undo()}
-        disabled={!pages.canUndo}
-        data-tool="undo"
-      >
-        <Icon name="undo" />
-      </button>
-      <button
-        className="bx-btn"
-        aria-label={t('tool.redo')}
-        title={t('tool.redo')}
-        onClick={() => session.redo()}
-        disabled={!pages.canRedo}
-        data-tool="redo"
-      >
-        <Icon name="redo" />
-      </button>
-      <button
-        className="bx-btn"
-        aria-label={t('toolbar.more')}
-        title={t('toolbar.withShortcut', { tool: t('toolbar.more'), key: '/' })}
-        aria-keyshortcuts="/"
-        aria-haspopup="dialog"
-        aria-expanded={popover === 'more'}
-        onClick={() => {
-          setSearchByKeyboard(false);
-          setPopover(popover === 'more' ? null : 'more');
-        }}
-        data-tool="more"
-      >
-        <Icon name="grid" />
-      </button>
+          {tools.map((id) => {
+            if (id === 'shapes') {
+              const current = getTool(shapeActive ? tool : 'rectangle')!;
+              return (
+                <button
+                  key="shapes"
+                  className={`bx-btn${shapeActive ? ' is-active' : ''}`}
+                  aria-label={t('toolbar.shapes')}
+                  title={t('toolbar.shapes')}
+                  aria-haspopup="true"
+                  aria-expanded={popover === 'shapes'}
+                  onClick={() => setPopover(popover === 'shapes' ? null : 'shapes')}
+                  data-tool="shapes"
+                >
+                  <Icon name={shapeActive ? current.icon : 'shapes'} />
+                </button>
+              );
+            }
+            return toolButton(id);
+          })}
+
+          <div className="bx-toolbar__sep" role="separator" />
+          {FIXED_TOOLS.filter((id) => !tools.includes(id)).map(toolButton)}
+          <button
+            className="bx-btn"
+            aria-label={t('tool.undo')}
+            title={t('tool.undo')}
+            onClick={() => session.undo()}
+            disabled={!pages.canUndo}
+            data-tool="undo"
+          >
+            <Icon name="undo" />
+          </button>
+          <button
+            className="bx-btn"
+            aria-label={t('tool.redo')}
+            title={t('tool.redo')}
+            onClick={() => session.redo()}
+            disabled={!pages.canRedo}
+            data-tool="redo"
+          >
+            <Icon name="redo" />
+          </button>
+          <button
+            className="bx-btn"
+            aria-label={t('toolbar.more')}
+            title={t('toolbar.withShortcut', { tool: t('toolbar.more'), key: '/' })}
+            aria-keyshortcuts="/"
+            aria-haspopup="dialog"
+            aria-expanded={popover === 'more'}
+            onClick={() => {
+              setSearchByKeyboard(false);
+              setPopover(popover === 'more' ? null : 'more');
+            }}
+            data-tool="more"
+          >
+            <Icon name="grid" />
+          </button>
+        </>
+      )}
 
       {popover === 'shapes' && (
         <Popover
@@ -350,7 +427,7 @@ export function Toolbar({ engine, session, tools = DEFAULT_TOOLBAR, onCommand }:
       {popover === 'pen' && (
         <Popover toolbarY={pos.y} role="group" aria-label={t('toolbar.penStyle')}>
           <div className="bx-popover__row">
-            {PEN_COLORS.map((c) => (
+            {penColors.map((c) => (
               <button
                 key={c.color}
                 className="bx-btn bx-color"

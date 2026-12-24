@@ -61,9 +61,24 @@ test('tool search in More', async ({ page }) => {
   expect(await elementTypes(page)).toEqual(['ellipse']);
 });
 
-test('the toolbar follows the hand and can be dragged', async ({ page }) => {
+test('the toolbar stays put while writing; it follows the hand only when asked; dragging pins it', async ({
+  page,
+}) => {
   await openBoard(page);
   const bar = page.getByTestId('toolbar');
+  const before = (await bar.boundingBox())!;
+  await drawStroke(page, 1100, 600);
+  await page.waitForTimeout(1000); // longer than the follow delay
+  expect((await bar.boundingBox())!.x).toBe(before.x);
+  expect((await bar.boundingBox())!.y).toBe(before.y);
+
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('hand');
+  await page
+    .getByTestId('more-panel')
+    .getByRole('button', { name: 'Toolbar follows my hand' })
+    .click();
+  await expect(bar).toHaveAttribute('data-follow', 'true');
   await drawStroke(page, 1100, 600);
   await expect
     .poll(async () => (await bar.boundingBox())!.x, { timeout: 3000 })
@@ -79,4 +94,56 @@ test('the toolbar follows the hand and can be dragged', async ({ page }) => {
   await page.mouse.up();
   await expect(bar).toHaveAttribute('data-follow', 'false');
   await expect.poll(async () => (await bar.boundingBox())!.x).toBeLessThan(500);
+  const placed = (await bar.boundingBox())!;
+
+  // Still there after a reload
+  await page.reload();
+  await expect(bar).toBeVisible();
+  await expect
+    .poll(async () => Math.round((await bar.boundingBox())!.x))
+    .toBe(Math.round(placed.x));
+});
+
+test('the toolbar minimizes to a small button and expands again', async ({ page }) => {
+  await openBoard(page);
+  const bar = page.getByTestId('toolbar');
+  const full = (await bar.boundingBox())!;
+  await page.getByRole('button', { name: 'Minimize toolbar' }).click();
+  await expect(page.getByRole('button', { name: 'Pen' })).toBeHidden();
+  expect((await bar.boundingBox())!.height).toBeLessThan(full.height / 3);
+  // The board is still usable with the toolbar minimized
+  await drawStroke(page, 640, 300);
+  await expect.poll(() => elementCount(page)).toBe(1);
+  await page.getByRole('button', { name: 'Show toolbar' }).click();
+  await expect(page.getByRole('button', { name: 'Pen' })).toBeVisible();
+});
+
+test('board colour: a green chalkboard, white pen, and the colour is kept after a reload', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: 'More tools' }).click();
+  await page.getByTestId('tool-search').fill('board colour');
+  await page.getByTestId('more-panel').getByRole('button', { name: 'Board colour' }).click();
+  await page.getByTestId('board-color').getByRole('button', { name: 'Green chalkboard' }).click();
+  await expect(
+    page.getByTestId('board-color').getByRole('button', { name: 'Green chalkboard' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+
+  const canvasColor = () =>
+    page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('canvas.excalidraw__canvas.static')!;
+      const [r, g, b] = c.getContext('2d')!.getImageData(5, c.height - 5, 1, 1).data;
+      return `rgb(${r}, ${g}, ${b})`;
+    });
+  await expect.poll(canvasColor).toBe('rgb(31, 61, 43)');
+  await drawStroke(page, 640, 300);
+  const stroke = () =>
+    page.evaluate(() => window.__boardx!.engine!.getScene().elements.map((e) => e.strokeColor));
+  await expect.poll(stroke).toEqual(['#ffffff']);
+
+  await page.reload();
+  await expect(page.getByTestId('toolbar')).toBeVisible();
+  await expect.poll(canvasColor).toBe('rgb(31, 61, 43)');
 });

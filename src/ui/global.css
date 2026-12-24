@@ -257,8 +257,11 @@ body,
   place-items: center;
   padding: 4px;
   gap: 2px;
-  transition: transform 260ms ease;
   will-change: transform;
+}
+/* Only a toolbar that follows the hand glides; a placed one moves exactly with the finger */
+.bx-toolbar[data-follow='true'] {
+  transition: transform 260ms ease;
 }
 .bx-toolbar__grip {
   cursor: grab;
@@ -3120,4 +3123,30 @@ form.bx-admin-card {
 .bx-recap__qr .bx-qr {
   width: min(280px, 60vw);
   height: auto;
+}
+
+/* Board colour */
+.bx-boardcolor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  min-width: min(520px, 86vw);
+}
+.bx-boardcolor__item {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: var(--bx-target);
+  padding: 6px 10px;
+  border: 2px solid var(--bx-panel-border);
+}
+.bx-boardcolor__item[aria-pressed='true'] {
+  border-color: var(--bx-accent);
+  box-shadow: 0 0 0 2px var(--bx-accent);
+}
+.bx-boardcolor__swatch {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
 }

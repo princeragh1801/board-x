@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Toolbar, DEFAULT_TOOLBAR } from './Toolbar';
 import { MODES } from '../tools/modes';
@@ -7,6 +7,8 @@ import { BoardStore } from '../storage/BoardStore';
 import { FakeCanvasEngine } from '../test/FakeCanvasEngine';
 import { allTools, registerTool, SHAPE_TOOLS } from '../tools/registry';
 import { t } from '../i18n';
+
+beforeEach(() => localStorage.clear());
 
 function setup(onCommand = vi.fn()) {
   const store = new BoardStore();
@@ -167,6 +169,8 @@ test('arrow keys move along the toolbar, Home and End jump to the ends', async (
   await user.keyboard('{ArrowDown}');
   expect(screen.getByRole('button', { name: 'Highlighter' })).toHaveFocus();
   await user.keyboard('{ArrowUp}{ArrowUp}');
+  expect(screen.getByRole('button', { name: 'Minimize toolbar' })).toHaveFocus();
+  await user.keyboard('{ArrowUp}');
   expect(screen.getByRole('button', { name: 'Move toolbar' })).toHaveFocus();
   await user.keyboard('{End}');
   expect(screen.getByRole('button', { name: 'More tools' })).toHaveFocus();
@@ -193,4 +197,91 @@ test('tooltips show the keyboard shortcut', () => {
   const pen = screen.getByRole('button', { name: 'Pen' });
   expect(pen).toHaveAttribute('title', 'Pen (P)');
   expect(pen).toHaveAttribute('aria-keyshortcuts', 'P');
+});
+
+describe('toolbar placement', () => {
+  afterEach(() => vi.useRealTimers());
+
+  function withInput() {
+    const store = new BoardStore();
+    const engine = new FakeCanvasEngine();
+    engine.inputElement = document.createElement('div');
+    document.body.append(engine.inputElement);
+    const session = new BoardSession(store, engine);
+    const view = render(<Toolbar engine={engine} session={session} />);
+    const bar = screen.getByTestId('toolbar');
+    const stroke = (x: number, y: number) => {
+      fireEvent.pointerDown(engine.inputElement!, { clientX: x, clientY: y });
+      fireEvent.pointerUp(engine.inputElement!, { clientX: x, clientY: y });
+      act(() => vi.advanceTimersByTime(1000));
+    };
+    return { engine, session, bar, stroke, view };
+  }
+
+  test('stays where it is while the user writes; follows the hand only when turned on', () => {
+    vi.useFakeTimers();
+    const { bar, stroke } = withInput();
+    const start = bar.style.transform;
+    expect(bar).toHaveAttribute('data-follow', 'false');
+    stroke(window.innerWidth - 20, 500);
+    expect(bar.style.transform).toBe(start);
+
+    fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toolbar follows my hand' }));
+    expect(bar).toHaveAttribute('data-follow', 'true');
+    stroke(window.innerWidth - 20, 500);
+    expect(bar.style.transform).not.toBe(start);
+    // Choosing it again turns it off
+    fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toolbar follows my hand' }));
+    expect(bar).toHaveAttribute('data-follow', 'false');
+  });
+
+  test('minimizes to one button and expands again; remembered after a reload', async () => {
+    const user = userEvent.setup();
+    const { view } = withInput();
+    await user.click(screen.getByRole('button', { name: 'Minimize toolbar' }));
+    expect(screen.queryByRole('button', { name: 'Pen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(screen.getByTestId('toolbar')).toHaveAttribute('data-minimized', 'true');
+
+    view.unmount();
+    withInput();
+    expect(screen.queryByRole('button', { name: 'Pen' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show toolbar' }));
+    expect(screen.getByRole('button', { name: 'Pen' })).toBeInTheDocument();
+  });
+
+  test('a dragged toolbar keeps its place after a reload', () => {
+    const { view } = withInput();
+    const grip = screen.getByTestId('toolbar-grip');
+    fireEvent.pointerDown(grip, { clientX: 20, clientY: 20 });
+    fireEvent.pointerMove(grip, { clientX: 320, clientY: 220 });
+    fireEvent.pointerUp(grip, { clientX: 320, clientY: 220 });
+    const placed = screen.getByTestId('toolbar').style.transform;
+    view.unmount();
+    withInput();
+    expect(screen.getByTestId('toolbar').style.transform).toBe(placed);
+  });
+});
+
+test('on a dark board the pen writes white, and black again on a light one', async () => {
+  const store = new BoardStore();
+  const engine = new FakeCanvasEngine();
+  const session = new BoardSession(store, engine);
+  const { rerender } = render(<Toolbar engine={engine} session={session} darkBoard />);
+  expect(engine.getInkStyle().color).toBe('#ffffff');
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Pen' })); // opens colours
+  expect(screen.getByRole('button', { name: 'White' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: 'Black' })).toBeNull();
+  // A colour the teacher picked is kept
+  await user.click(screen.getByRole('button', { name: 'Red' }));
+  rerender(<Toolbar engine={engine} session={session} darkBoard={false} />);
+  expect(engine.getInkStyle().color).toBe('#e03131');
+  await user.click(screen.getByRole('button', { name: 'Pen' }));
+  await user.click(screen.getByRole('button', { name: 'Pen' }));
+  await user.click(screen.getByRole('button', { name: 'Black' }));
+  rerender(<Toolbar engine={engine} session={session} darkBoard />);
+  expect(engine.getInkStyle().color).toBe('#ffffff');
 });

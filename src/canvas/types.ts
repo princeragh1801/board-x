@@ -245,6 +245,9 @@ export interface CanvasEngine {
   endBatch(): void;
   /** Objects on the current page made with this `role` (see SceneItem), in z-order */
   itemsWithRole(role: string): RoleItem[];
+  /** The board's colour behind everything (default white); exports and thumbnails use it */
+  setBackground(color: string): void;
+  getBackground(): string;
   /** Show squared graph paper behind the page (shapes snap to it) */
   setGraphPaper(on: boolean): void;
   isGraphPaper(): boolean;

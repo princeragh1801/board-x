@@ -2434,3 +2434,40 @@ undo/redo) and the button in `PageStrip.test.tsx`. e2e in `undo.spec.ts`.
 
 **Manual test.** Draw on three pages, ⋯ on page 2 → Delete all other pages, then Pages →
 Recently deleted → Restore all: the counter shows 2 / 3 with the pages in their old order.
+
+## Toolbar stays put, minimize, board colour
+
+**Why.** Product decision (2026-12-24): the toolbar moving after every stroke ("dancing") looked
+bad. It now stays where it is put. Principle 2 in CLAUDE.md and the spec were updated.
+
+**What.**
+- The toolbar no longer follows the hand by default. Drag it by its handle anywhere; the place
+  is remembered after a reload. "Toolbar follows my hand" in More turns following on (and off
+  again); only a following toolbar glides, a placed one moves exactly with the finger.
+- A minimize button under the handle shrinks the toolbar to the handle plus a "Show toolbar"
+  button; remembered after a reload. "/" still opens the tool search while minimized.
+- More → Board colour: white, cream, light blue, light green, light grey, green chalkboard and
+  blackboard. The colour is stored in the board document, so students following a live board
+  see it too; page thumbnails and PNG/PDF exports use it. On a dark board the default black pen
+  becomes white (and back on a light board); a colour the teacher picked is kept.
+
+**Check.** Unit tests: toolbar placement (stays put, follow on/off, drag remembered), minimize and
+expand (remembered), white ink on dark boards, board colour storage and sync, the colour dialog.
+e2e (`toolbar.spec.ts`): toolbar stays put, follows only when asked, drag pinned after reload;
+minimize/expand with drawing in between; green chalkboard shown on the canvas, white strokes, kept
+after reload.
+
+**Manual test.**
+1. Write anywhere: the toolbar doesn't move. Drag it by the dotted handle; reload: it is still there.
+2. Tap the minus under the handle: only two small buttons remain. Tap the expand button to get the
+   tools back.
+3. More → type "colour" → Board colour → Green chalkboard. The pen now writes white.
+
+**Limits.** Strokes already drawn in black stay black on a dark board (hard to see); other pen
+colours (blue, purple) have lower contrast on the dark boards.
+
+**Offline fix found on the way.** The service worker left out the canvas library's UI
+translations with globs like `[a-z][a-z][a-z]-[A-Z][A-Z]-*.js`. Globs ignore case on macOS, so a
+new build hash (`svg-uG-YuXHZ.js`, MathJax's output) matched and was left out: equations,
+handwriting and photo reading broke offline. They are now filtered with an exact, case-sensitive
+pattern (`manifestTransforms` in `vite.config.ts`).
