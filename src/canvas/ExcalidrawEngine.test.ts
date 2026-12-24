@@ -337,6 +337,46 @@ describe('options bar support', () => {
     expect(engine.getStyleTarget()!.style.corners).toBe('sharp');
   });
 
+  test('bold text keeps its other custom data and is measured again', () => {
+    const { api, engine } = setup();
+    api.userDraws({
+      id: 't1',
+      type: 'text',
+      text: 'Hello',
+      fontSize: 20,
+      fontFamily: 5,
+      width: 10,
+      customData: { role: 'title' },
+    });
+    api.appState.selectedElementIds = { t1: true };
+    api.userPicksTool('selection');
+    expect(engine.getStyleTarget()!.props).toEqual(expect.arrayContaining(['bold', 'italic']));
+    engine.setStyle({ bold: true });
+    const t = api.getSceneElements()[0];
+    expect(t.customData).toEqual({ role: 'title', bold: true });
+    expect(t.width).not.toBe(10); // measured again
+    expect(engine.getStyleTarget()!.style).toMatchObject({ bold: true, italic: false });
+  });
+
+  test('a new text box gets the remembered bold and italic when typing starts', async () => {
+    const { api, engine } = setup();
+    engine.setTool('text');
+    engine.setStyle({ bold: true, italic: true });
+    api.userDraws({ id: 'n1', type: 'text', text: '' });
+    api.appState.editingTextElement = api.getSceneElements().at(-1);
+    api.userPicksTool('text');
+    await Promise.resolve();
+    expect(api.getSceneElements().at(-1)!.customData).toEqual({ bold: true, italic: true });
+    // Text that already has words is left alone
+    api.appState.editingTextElement = null;
+    api.userPicksTool('selection');
+    api.userDraws({ id: 'old', type: 'text', text: 'Hi' });
+    api.appState.editingTextElement = api.getSceneElements().at(-1);
+    api.userPicksTool('text');
+    await Promise.resolve();
+    expect(api.getSceneElements().at(-1)!.customData).toBeUndefined();
+  });
+
   test('a selected arrow gets both heads; a picture fades', () => {
     const { api, engine } = setup();
     api.userDraws({ id: 'a1', type: 'arrow', startArrowhead: null, endArrowhead: 'arrow' });

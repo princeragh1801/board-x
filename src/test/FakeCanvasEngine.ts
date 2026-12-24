@@ -197,6 +197,9 @@ export class FakeCanvasEngine implements CanvasEngine {
       elements: this.scene.elements.map((e) => {
         if (!this.selectedIds.includes(e.id)) return e;
         const fields = fieldsFor(String(e.type), patch);
+        if (fields?.customData) {
+          fields.customData = { ...(e.customData as object), ...(fields.customData as object) };
+        }
         return fields ? { ...e, ...fields, version: (e.version ?? 0) + 1 } : e;
       }),
     };

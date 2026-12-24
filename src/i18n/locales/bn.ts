@@ -791,6 +791,8 @@ export const bn: Messages = {
   'options.corners': 'কোণ',
   'options.corners.round': 'গোল কোণ',
   'options.corners.sharp': 'চোখা কোণ',
+  'options.bold': 'বোল্ড',
+  'options.italic': 'ইটালিক',
   'color.lightRed': 'হালকা লাল',
   'color.lightYellow': 'হালকা হলুদ',
   'color.lightGreen': 'হালকা সবুজ',

@@ -791,6 +791,8 @@ const messages: Messages = {
   'options.corners': 'कोणाः',
   'options.corners.round': 'वर्तुलकोणाः',
   'options.corners.sharp': 'तीक्ष्णकोणाः',
+  'options.bold': 'स्थूलम्',
+  'options.italic': 'तिर्यक्',
   'color.lightRed': 'मृदुरक्तः',
   'color.lightYellow': 'मृदुपीतः',
   'color.lightGreen': 'मृदुहरितः',

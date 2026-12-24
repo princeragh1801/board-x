@@ -800,6 +800,8 @@ export const en = {
   'options.corners': 'Corners',
   'options.corners.round': 'Rounded corners',
   'options.corners.sharp': 'Sharp corners',
+  'options.bold': 'Bold',
+  'options.italic': 'Italic',
   'color.lightRed': 'Light red',
   'color.lightYellow': 'Light yellow',
   'color.lightGreen': 'Light green',

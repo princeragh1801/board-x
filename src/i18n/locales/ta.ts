@@ -801,6 +801,8 @@ export const ta: Messages = {
   'options.corners': 'மூலைகள்',
   'options.corners.round': 'வளைந்த மூலைகள்',
   'options.corners.sharp': 'கூர்மையான மூலைகள்',
+  'options.bold': 'தடித்த',
+  'options.italic': 'சாய்வு',
   'color.lightRed': 'வெளிர் சிவப்பு',
   'color.lightYellow': 'வெளிர் மஞ்சள்',
   'color.lightGreen': 'வெளிர் பச்சை',

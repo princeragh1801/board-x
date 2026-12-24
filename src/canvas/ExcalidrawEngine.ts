@@ -198,6 +198,9 @@ export class ExcalidrawEngine implements CanvasEngine {
       const styleKey = `${this.tool}|${selected}|${appState.editingTextElement?.id ?? ''}`;
       // A finished edit (e.g. undo) can change the selection's look too
       if (styleKey !== this.styleKey || (settled && selected && version !== this.lastVersion)) {
+        if (appState.editingTextElement && styleKey !== this.styleKey) {
+          this.styleNewText(appState.editingTextElement as ExcalidrawElement);
+        }
         this.styleKey = styleKey;
         this.styleListeners.forEach((l) => l());
       }
@@ -327,6 +330,27 @@ export class ExcalidrawEngine implements CanvasEngine {
     });
   }
 
+  /**
+   * The canvas has no "next text is bold" setting: a text box just started (still empty) gets
+   * the remembered bold/italic when typing begins. Part of creating it, not an Undo step.
+   */
+  private styleNewText(editing: ExcalidrawElement): void {
+    const { bold, italic } = this.item;
+    const el = editing as ExcalidrawElement & { text?: string };
+    const custom = (el.customData ?? {}) as { bold?: boolean; italic?: boolean };
+    if (el.type !== 'text' || el.text) return;
+    if (!!custom.bold === bold && !!custom.italic === italic) return;
+    const customData = { ...el.customData, bold, italic };
+    queueMicrotask(() =>
+      this.api.updateScene({
+        elements: this.api
+          .getSceneElementsIncludingDeleted()
+          .map((e) => (e.id === el.id ? newElementWith(e, { customData } as never) : e)),
+        captureUpdate: CaptureUpdateAction.NEVER,
+      }),
+    );
+  }
+
   private toolStyle(): ItemStyle {
     return { ...this.item, strokeColor: this.ink.color, strokeWidth: this.ink.width };
   }
@@ -363,6 +387,8 @@ export class ExcalidrawEngine implements CanvasEngine {
           ...own,
           fontFamily: text.fontFamily,
           fontSize: text.fontSize,
+          bold: text.bold,
+          italic: text.italic,
           textAlign: text.textAlign,
         },
         count: selected.length,
@@ -394,7 +420,14 @@ export class ExcalidrawEngine implements CanvasEngine {
           if (!targets.has(e.id) || e.isDeleted) return e;
           const fields = fieldsFor(e.type, patch);
           if (!fields) return e;
-          if (e.type === 'text' && ('fontFamily' in fields || 'fontSize' in fields)) {
+          if (fields.customData) {
+            // Bold/italic go next to the object's other custom data (e.g. its role)
+            fields.customData = { ...e.customData, ...(fields.customData as object) };
+          }
+          if (
+            e.type === 'text' &&
+            ('fontFamily' in fields || 'fontSize' in fields || 'customData' in fields)
+          ) {
             resized.add(e.id); // measured again below
           }
           return newElementWith(e, fields as never);
@@ -435,6 +468,8 @@ export class ExcalidrawEngine implements CanvasEngine {
         fontSize: t.fontSize,
         fontFamily: t.fontFamily,
         textAlign: t.textAlign,
+        // Bold/italic text is wider (the canvas measures it with them)
+        customData: t.customData,
       };
       const container = t.containerId ? byId.get(t.containerId) : undefined;
       if (container) {

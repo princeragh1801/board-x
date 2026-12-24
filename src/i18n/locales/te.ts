@@ -789,6 +789,8 @@ const messages: Messages = {
   'options.corners': 'మూలలు',
   'options.corners.round': 'గుండ్రని మూలలు',
   'options.corners.sharp': 'పదునైన మూలలు',
+  'options.bold': 'బోల్డ్',
+  'options.italic': 'ఇటాలిక్',
   'color.lightRed': 'లేత ఎరుపు',
   'color.lightYellow': 'లేత పసుపు',
   'color.lightGreen': 'లేత ఆకుపచ్చ',

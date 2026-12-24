@@ -33,6 +33,8 @@ test('each kind of object gets the settings that fit it', () => {
     'strokeColor',
     'fontFamily',
     'fontSize',
+    'bold',
+    'italic',
     'textAlign',
     'opacity',
   ]);
@@ -46,6 +48,8 @@ test('each kind of object gets the settings that fit it', () => {
     'strokeStyle',
     'fontFamily',
     'fontSize',
+    'bold',
+    'italic',
     'textAlign',
     'opacity',
   ]);
@@ -69,6 +73,8 @@ test('a mixed selection offers every setting, in a fixed order', () => {
     'strokeWidth',
     'fontFamily',
     'fontSize',
+    'bold',
+    'italic',
     'textAlign',
     'opacity',
   ]);
@@ -150,4 +156,19 @@ test('corners: rectangles and diamonds, read from their rounding, written in the
   expect(fieldsFor('arrow', { corners: 'sharp' })).toBeNull();
   expect(propsForTool('rectangle')).toContain('corners');
   expect(propsForTool('ellipse')).not.toContain('corners');
+});
+
+test('bold and italic: kept with the text, next to its other custom data', () => {
+  expect(readStyle({ type: 'text', customData: { bold: true } })).toMatchObject({
+    bold: true,
+    italic: false,
+  });
+  expect(readStyle({ type: 'text' }, { ...DEFAULT_STYLE, bold: true }).bold).toBe(false);
+  // Not text: the remembered value
+  expect(readStyle({ type: 'rectangle' }, { ...DEFAULT_STYLE, italic: true }).italic).toBe(true);
+  expect(fieldsFor('text', { bold: true, italic: false })).toEqual({
+    customData: { bold: true, italic: false },
+  });
+  expect(fieldsFor('rectangle', { bold: true })).toBeNull();
+  expect(propsForTool('text')).toEqual(expect.arrayContaining(['bold', 'italic']));
 });

@@ -70,10 +70,15 @@ const GROUP_LABEL: Record<StyleProp, MessageKey> = {
   fontFamily: 'options.font',
   fontSize: 'options.size',
   textAlign: 'options.align',
+  bold: 'options.bold',
+  italic: 'options.italic',
   corners: 'options.corners',
   arrowheads: 'options.arrows',
   opacity: 'options.opacity',
 };
+
+type Toggle = 'bold' | 'italic';
+const isToggle = (p: StyleProp): p is Toggle => p === 'bold' || p === 'italic';
 
 interface Choice {
   key: string;
@@ -202,7 +207,7 @@ export function OptionsBar({
       {t('options.sample')}
     </span>
   );
-  const choices = (p: StyleProp): Choice[] => {
+  const choices = (p: Exclude<StyleProp, Toggle>): Choice[] => {
     switch (p) {
       case 'strokeColor':
         return colors.map((c) => ({
@@ -316,6 +321,23 @@ export function OptionsBar({
       style={pos ? { transform: `translate(${pos.x}px, ${pos.y}px)` } : { visibility: 'hidden' }}
     >
       {props.map((p) => {
+        if (isToggle(p)) {
+          // On or off: one tap, no list of choices
+          return (
+            <div key={p} className="bx-options__item">
+              <button
+                className="bx-btn bx-options__chip"
+                aria-label={t(GROUP_LABEL[p])}
+                title={t(GROUP_LABEL[p])}
+                aria-pressed={style[p]}
+                onClick={() => set({ [p]: !style[p] })}
+                data-option={p}
+              >
+                <Icon name={p} />
+              </button>
+            </div>
+          );
+        }
         const list = choices(p);
         const current = list.find((c) => c.pressed) ?? list[0];
         const label = t(GROUP_LABEL[p]);

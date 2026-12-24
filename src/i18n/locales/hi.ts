@@ -789,6 +789,8 @@ export const hi: Messages = {
   'options.corners': 'कोने',
   'options.corners.round': 'गोल कोने',
   'options.corners.sharp': 'नुकीले कोने',
+  'options.bold': 'बोल्ड',
+  'options.italic': 'इटैलिक',
   'color.lightRed': 'हल्का लाल',
   'color.lightYellow': 'हल्का पीला',
   'color.lightGreen': 'हल्का हरा',

@@ -791,6 +791,8 @@ export const mr: Messages = {
   'options.corners': 'कोपरे',
   'options.corners.round': 'गोल कोपरे',
   'options.corners.sharp': 'टोकदार कोपरे',
+  'options.bold': 'ठळक',
+  'options.italic': 'तिरपा',
   'color.lightRed': 'फिकट लाल',
   'color.lightYellow': 'फिकट पिवळा',
   'color.lightGreen': 'फिकट हिरवा',

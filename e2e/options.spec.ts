@@ -127,3 +127,50 @@ test('options bar: an arrow drawn with both heads and half see-through', async (
   await bar.getByRole('button', { name: 'No arrowheads' }).click();
   await expect.poll(arrows).toEqual([{ start: null, end: null, opacity: 50 }]);
 });
+
+test('options bar: bold and italic text, for a selection and for new text', async ({ page }) => {
+  await openBoard(page);
+  const texts = () =>
+    page.evaluate(() =>
+      window
+        .__boardx!.engine!.getScene()
+        .elements.filter((e) => e.type === 'text' && !e.isDeleted)
+        .map((e) => ({
+          text: e.text as string,
+          width: e.width as number,
+          height: e.height as number,
+          custom: (e.customData ?? {}) as { bold?: boolean; italic?: boolean },
+        })),
+    );
+  await page.evaluate(() =>
+    window.__boardx!.engine!.addText({ text: 'Photosynthesis', x: 500, y: 200 }),
+  );
+  await expect.poll(async () => (await texts()).length).toBe(1);
+  const before = (await texts())[0].width;
+  await page.evaluate(() => {
+    const engine = window.__boardx!.engine!;
+    engine.select(engine.elementIds());
+  });
+  const bar = page.getByTestId('options-bar');
+  await bar.getByRole('button', { name: 'Bold', exact: true }).click();
+  await expect.poll(async () => (await texts())[0].custom.bold).toBe(true);
+  // Drawn and measured bold: the box got wider, and keeps its height
+  expect((await texts())[0].width).toBeGreaterThan(before);
+  expect((await texts())[0].height).toBeGreaterThan(20);
+  await expect(bar.getByRole('button', { name: 'Bold', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => (await texts())[0].custom.bold).toBeFalsy();
+
+  // New text: italic on the text tool, then type
+  await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
+  await bar.getByRole('button', { name: 'Italic', exact: true }).click();
+  await page.mouse.click(600, 450);
+  await page.keyboard.type('Leaf');
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(async () => (await texts()).find((t) => t.text === 'Leaf')?.custom.italic)
+    .toBe(true);
+});

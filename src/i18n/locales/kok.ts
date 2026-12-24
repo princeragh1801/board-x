@@ -793,6 +793,8 @@ const messages: Messages = {
   'options.corners': 'कोनशे',
   'options.corners.round': 'वाटकुळे कोनशे',
   'options.corners.sharp': 'तोंकदार कोनशे',
+  'options.bold': 'बोल्ड',
+  'options.italic': 'इटॅलिक',
   'color.lightRed': 'फिकट तांबडो',
   'color.lightYellow': 'फिकट हळडुवो',
   'color.lightGreen': 'फिकट पाचवो',

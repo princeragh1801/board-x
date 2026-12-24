@@ -794,6 +794,8 @@ const messages: Messages = {
   'options.corners': 'ಮೂಲೆಗಳು',
   'options.corners.round': 'ದುಂಡಾದ ಮೂಲೆಗಳು',
   'options.corners.sharp': 'ಚೂಪಾದ ಮೂಲೆಗಳು',
+  'options.bold': 'ಬೋಲ್ಡ್',
+  'options.italic': 'ಇಟಾಲಿಕ್',
   'color.lightRed': 'ತಿಳಿ ಕೆಂಪು',
   'color.lightYellow': 'ತಿಳಿ ಹಳದಿ',
   'color.lightGreen': 'ತಿಳಿ ಹಸಿರು',

@@ -810,6 +810,8 @@ const messages: Messages = {
   'options.corners': 'ᱠᱚᱬᱟ',
   'options.corners.round': 'ᱜᱚᱞ ᱠᱚᱬᱟ',
   'options.corners.sharp': 'ᱛᱮᱡ ᱠᱚᱬᱟ',
+  'options.bold': 'ᱵᱚᱞᱰ',
+  'options.italic': 'ᱤᱴᱟᱞᱤᱠ',
   'color.lightRed': 'ᱦᱟᱞᱠᱟ ᱟᱨᱟᱜ',
   'color.lightYellow': 'ᱦᱟᱞᱠᱟ ᱥᱟᱥᱟᱝ',
   'color.lightGreen': 'ᱦᱟᱞᱠᱟ ᱦᱟᱹᱨᱭᱟᱹᱲ',

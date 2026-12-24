@@ -793,6 +793,8 @@ const messages: Messages = {
   'options.corners': 'कुनाहरू',
   'options.corners.round': 'गोलो कुना',
   'options.corners.sharp': 'तिखो कुना',
+  'options.bold': 'बाक्लो',
+  'options.italic': 'छड्के',
   'color.lightRed': 'हल्का रातो',
   'color.lightYellow': 'हल्का पहेँलो',
   'color.lightGreen': 'हल्का हरियो',

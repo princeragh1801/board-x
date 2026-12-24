@@ -790,6 +790,8 @@ const messages: Messages = {
   'options.corners': 'ખૂણા',
   'options.corners.round': 'ગોળ ખૂણા',
   'options.corners.sharp': 'અણીદાર ખૂણા',
+  'options.bold': 'બોલ્ડ',
+  'options.italic': 'ઇટાલિક',
   'color.lightRed': 'આછો લાલ',
   'color.lightYellow': 'આછો પીળો',
   'color.lightGreen': 'આછો લીલો',

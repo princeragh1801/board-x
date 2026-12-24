@@ -37,12 +37,22 @@ export const DEFAULT_STYLE: ItemStyle = {
   fontFamily: 'hand',
   fontSize: 20,
   textAlign: 'left',
+  bold: false,
+  italic: false,
   corners: 'round',
   arrowheads: 'end',
   opacity: 100,
 };
 
-const TEXT_PROPS: StyleProp[] = ['strokeColor', 'fontFamily', 'fontSize', 'textAlign', 'opacity'];
+const TEXT_PROPS: StyleProp[] = [
+  'strokeColor',
+  'fontFamily',
+  'fontSize',
+  'bold',
+  'italic',
+  'textAlign',
+  'opacity',
+];
 const SHAPE_PROPS: StyleProp[] = [
   'strokeColor',
   'backgroundColor',
@@ -77,6 +87,8 @@ const ORDER: StyleProp[] = [
   'corners',
   'fontFamily',
   'fontSize',
+  'bold',
+  'italic',
   'textAlign',
   'arrowheads',
   'opacity',
@@ -146,9 +158,16 @@ export function readStyle(el: Record<string, unknown>, base: ItemStyle = DEFAULT
       'startArrowhead' in el || 'endArrowhead' in el
         ? ends(!!el.startArrowhead, !!el.endArrowhead)
         : base.arrowheads,
+    // Kept with the text (the canvas reads them from there)
+    bold: el.type === 'text' ? !!textStyleOf(el).bold : base.bold,
+    italic: el.type === 'text' ? !!textStyleOf(el).italic : base.italic,
     corners: 'roundness' in el ? (el.roundness ? 'round' : 'sharp') : base.corners,
     opacity: typeof el.opacity === 'number' ? nearest(OPACITIES, el.opacity) : base.opacity,
   };
+}
+
+function textStyleOf(el: Record<string, unknown>): { bold?: unknown; italic?: unknown } {
+  return (el.customData as { bold?: unknown; italic?: unknown } | null | undefined) ?? {};
 }
 
 /** The engine's corner rounding: rectangles scale it with their size, diamonds with their sides */
@@ -162,12 +181,11 @@ function ends(start: boolean, end: boolean): ArrowEnds {
  * The element fields to change for this style patch: only the settings this kind of object has.
  * Returns null when nothing changes.
  */
-export function fieldsFor(
-  type: string,
-  patch: Partial<ItemStyle>,
-): Record<string, string | number | null | { type: number }> | null {
+type Fields = Record<string, string | number | null | Record<string, unknown>>;
+
+export function fieldsFor(type: string, patch: Partial<ItemStyle>): Fields | null {
   const fits = new Set(propsForType(type));
-  const out: Record<string, string | number | null | { type: number }> = {};
+  const out: Fields = {};
   for (const [key, value] of Object.entries(patch) as [StyleProp, ItemStyle[StyleProp]][]) {
     if (!fits.has(key) || value === undefined) continue;
     if (key === 'fontFamily') out.fontFamily = FONT_CODES[value as FontId];
@@ -175,8 +193,11 @@ export function fieldsFor(
       const v = value as ArrowEnds;
       out.startArrowhead = v === 'start' || v === 'both' ? 'arrow' : null;
       out.endArrowhead = v === 'end' || v === 'both' ? 'arrow' : null;
+    } else if (key === 'bold' || key === 'italic') {
+      // Only these keys: the engine merges them into the element's other custom data
+      out.customData = { ...(out.customData as Record<string, unknown>), [key]: value };
     } else if (key === 'corners') out.roundness = value === 'round' ? ROUND[type] : null;
-    else out[key] = value;
+    else out[key] = value as string | number;
     // A fill is drawn solid (not the hand-drawn hatching), so it reads well on a panel
     if (key === 'backgroundColor' && value !== 'transparent') out.fillStyle = 'solid';
   }

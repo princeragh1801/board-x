@@ -792,6 +792,8 @@ const messages: Messages = {
   'options.corners': 'କୋଣ',
   'options.corners.round': 'ଗୋଲ କୋଣ',
   'options.corners.sharp': 'ତୀକ୍ଷ୍ଣ କୋଣ',
+  'options.bold': 'ବୋଲ୍ଡ',
+  'options.italic': 'ଇଟାଲିକ୍',
   'color.lightRed': 'ହାଲୁକା ନାଲି',
   'color.lightYellow': 'ହାଲୁକା ହଳଦିଆ',
   'color.lightGreen': 'ହାଲୁକା ସବୁଜ',

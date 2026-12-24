@@ -800,6 +800,8 @@ const messages: Messages = {
   'options.corners': 'ڪنڊا',
   'options.corners.round': 'گول ڪنڊا',
   'options.corners.sharp': 'تکا ڪنڊا',
+  'options.bold': 'ٿلهو',
+  'options.italic': 'ترڇو',
   'color.lightRed': 'هلڪو ڳاڙهو',
   'color.lightYellow': 'هلڪو پيلو',
   'color.lightGreen': 'هلڪو سائو',

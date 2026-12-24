@@ -808,6 +808,8 @@ const messages: Messages = {
   'options.corners': 'کونے',
   'options.corners.round': 'گول کونے',
   'options.corners.sharp': 'نوکیلے کونے',
+  'options.bold': 'جلی',
+  'options.italic': 'ترچھا',
   'color.lightRed': 'ہلکا لال',
   'color.lightYellow': 'ہلکا پیلا',
   'color.lightGreen': 'ہلکا ہرا',

@@ -796,6 +796,8 @@ const messages: Messages = {
   'options.corners': 'कना',
   'options.corners.round': 'गोलाव कना',
   'options.corners.sharp': 'सुथि कना',
+  'options.bold': 'बोल्ड',
+  'options.italic': 'इटालिक',
   'color.lightRed': 'फिका गोजा',
   'color.lightYellow': 'फिका गोमो',
   'color.lightGreen': 'फिका गोथां',

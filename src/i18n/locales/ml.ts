@@ -798,6 +798,8 @@ const messages: Messages = {
   'options.corners': 'മൂലകൾ',
   'options.corners.round': 'ഉരുണ്ട മൂലകൾ',
   'options.corners.sharp': 'കൂർത്ത മൂലകൾ',
+  'options.bold': 'ബോൾഡ്',
+  'options.italic': 'ഇറ്റാലിക്',
   'color.lightRed': 'ഇളം ചുവപ്പ്',
   'color.lightYellow': 'ഇളം മഞ്ഞ',
   'color.lightGreen': 'ഇളം പച്ച',

@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "predev": "node scripts/copy-excalidraw-assets.mjs && node scripts/copy-ocr-assets.mjs",
     "prebuild": "node scripts/copy-excalidraw-assets.mjs && node scripts/copy-ocr-assets.mjs",
-    "postinstall": "node scripts/copy-excalidraw-assets.mjs && node scripts/copy-ocr-assets.mjs",
+    "postinstall": "node scripts/copy-excalidraw-assets.mjs && node scripts/copy-ocr-assets.mjs && node scripts/patch-excalidraw-text.mjs",
     "android:build": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
     "android:run": "npm run build && cap run android",
     "windows:build": "node scripts/brand-tauri.ts && tauri build --bundles nsis,msi --config src-tauri/tauri.brand.json",

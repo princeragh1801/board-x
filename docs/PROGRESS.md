@@ -2539,3 +2539,30 @@ choices (none for an ellipse). e2e: a drawn box is made sharp, then duplicated a
 
 **Manual test.** Draw a box, select it → Corners → Sharp corners. Draw a line afterwards: it is
 unchanged.
+
+## Options bar: bold and italic text
+
+**What.** Text (and a shape's label) gets Bold and Italic buttons in the options bar: one tap
+switches each on or off (they show as pressed). They work on the selected text, or on the text tool
+for the next text box (it picks them up as typing starts). The whole text box is bold or italic,
+not single words. One Undo step; the box is measured again (bold is wider). Works for every
+script (e.g. Devanagari); a font without a bold face is thickened by the browser.
+
+**Canvas patch.** Excalidraw 0.18 has no font weight or style. `scripts/patch-excalidraw-text.mjs`
+(run on `npm install`, safe to run again) teaches it to read `customData.bold` / `customData.italic`
+on a text element, in both its dev and prod builds:
+- the font string used to draw, measure, wrap and edit text;
+- reading the size back from that font string;
+- measuring a new text element;
+- SVG export (`font-weight` / `font-style`).
+The values sit next to any other custom data (e.g. a role). `src/canvas/textStylePatch.test.ts`
+fails if an Excalidraw upgrade stops the patch from applying; then the snippets in the script
+need updating. Other apps opening an exported `.excalidraw` file show the text regular.
+
+**Check.** Unit tests: style rules (bold/italic only for text, kept with its other custom data),
+the engine (merged custom data, measured again, a new empty text box gets the tool's setting,
+text with words is left alone), the bar's toggles, and the patch being present in both builds.
+e2e: selected text made bold gets wider and keeps its height, Undo; new italic text typed with
+the text tool. Checked by eye: regular, bold, italic, bold italic and bold Devanagari.
+
+**Manual test.** Text tool → tap I (italic) → click the board and type. Select a text → tap B.

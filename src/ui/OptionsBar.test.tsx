@@ -149,3 +149,20 @@ test('a selected box: sharp or rounded corners; an ellipse has no corner setting
   act(() => engine.select(['e']));
   expect(within(bar()).queryByRole('button', { name: /^Corners/ })).toBeNull();
 });
+
+test('text: bold and italic switch on and off with one tap', async () => {
+  const { engine, user } = setup();
+  engine.scene = { elements: [{ id: 't', type: 'text', text: 'Hi' }], files: {} };
+  act(() => engine.select(['t']));
+  const bold = within(bar()).getByRole('button', { name: 'Bold' });
+  expect(bold).toHaveAttribute('aria-pressed', 'false');
+  await user.click(bold);
+  expect(engine.scene.elements[0].customData).toEqual({ bold: true });
+  expect(within(bar()).getByRole('button', { name: 'Bold' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await user.click(within(bar()).getByRole('button', { name: 'Italic' }));
+  await user.click(within(bar()).getByRole('button', { name: 'Bold' }));
+  expect(engine.scene.elements[0].customData).toEqual({ bold: false, italic: true });
+});
