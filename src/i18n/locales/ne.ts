@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'भर्खरै मेटाइएका पानाहरू',
   'pages.recentlyDeletedHint': 'मेटाइएका पानाहरू 30 दिनसम्म राखिन्छन्।',
   'pages.restore': 'फिर्ता ल्याउनुहोस्',
+  'pages.restoreAll': 'सबै फर्काउनुहोस् ({n})',
   'pages.deletedPage': 'मेटाइएको पाना',
   'common.close': 'बन्द गर्नुहोस्',
   'menu.label': 'बोर्ड मेनु',

@@ -65,4 +65,12 @@ test('delete all other pages keeps the chosen page; one undo brings the rest bac
 
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByTestId('page-counter')).toContainText('/ 3');
+
+  // Or later, from "Recently deleted": Restore all
+  await page.getByRole('button', { name: 'Page 2 actions' }).click();
+  await page.getByRole('menuitem', { name: 'Delete all other pages' }).click();
+  await expect(page.getByTestId('page-counter')).toContainText('1 / 1');
+  await page.getByTestId('recently-deleted').click();
+  await page.getByRole('button', { name: 'Restore all (2)' }).click();
+  await expect(page.getByTestId('page-counter')).toContainText('2 / 3');
 });

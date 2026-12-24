@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'हाल च मटाए गेदे पन्ने',
   'pages.recentlyDeletedHint': 'मटाए गेदे पन्ने 30 दिनें तगर रक्खे जंदे न।',
   'pages.restore': 'बापस आह्नो',
+  'pages.restoreAll': 'सारे बापस लेई आओ ({n})',
   'pages.deletedPage': 'मटाया गेदा पन्ना',
   'common.close': 'बंद करो',
   'menu.label': 'बोर्ड मेन्यू',

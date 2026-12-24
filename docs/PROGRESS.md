@@ -2420,3 +2420,17 @@ the menu item in `PageStrip.test.tsx`. e2e in `undo.spec.ts`.
 
 **Manual test.** Add three pages and draw on two. Pages → ⋯ on page 2 → Delete all other pages:
 the counter shows 1 / 1. Press Undo: all three pages are back.
+
+## Restore all deleted pages
+
+**What.** "Recently deleted" has a "Restore all (n)" button when it holds more than one page. It
+puts every listed page back where it was, keeps the current page open, and is one Undo step.
+Pages come back newest deletion first, each to the place it had when deleted, which replays the
+deletions backwards and rebuilds the old order (also when pages were deleted at different
+times). To make that exact, the store never gives two deletions the same time.
+
+**Check.** Unit tests: `BoardSession.restorePages` (mixed single and "delete others" deletions,
+undo/redo) and the button in `PageStrip.test.tsx`. e2e in `undo.spec.ts`.
+
+**Manual test.** Draw on three pages, ⋯ on page 2 → Delete all other pages, then Pages →
+Recently deleted → Restore all: the counter shows 2 / 3 with the pages in their old order.

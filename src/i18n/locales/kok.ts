@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'आतांच काडून उडयल्लीं पानां',
   'pages.recentlyDeletedHint': 'काडून उडयल्लीं पानां 30 दीस दवरतात.',
   'pages.restore': 'परत हाडात',
+  'pages.restoreAll': 'सगळीं परत हाडात ({n})',
   'pages.deletedPage': 'काडून उडयल्लें पान',
   'common.close': 'बंद करात',
   'menu.label': 'बोर्ड मेनू',

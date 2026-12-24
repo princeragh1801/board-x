@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'ਹਾਲ ਹੀ ਵਿੱਚ ਹਟਾਏ ਪੰਨੇ',
   'pages.recentlyDeletedHint': 'ਹਟਾਏ ਪੰਨੇ 30 ਦਿਨਾਂ ਤੱਕ ਰੱਖੇ ਜਾਂਦੇ ਹਨ।',
   'pages.restore': 'ਵਾਪਸ ਲਿਆਓ',
+  'pages.restoreAll': 'ਸਾਰੇ ਵਾਪਸ ਲਿਆਓ ({n})',
   'pages.deletedPage': 'ਹਟਾਇਆ ਪੰਨਾ',
   'common.close': 'ਬੰਦ ਕਰੋ',
   'menu.label': 'ਬੋਰਡ ਮੀਨੂ',

@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'हालहि मे मेटाओल पन्ना',
   'pages.recentlyDeletedHint': 'मेटाओल पन्ना 30 दिन धरि राखल जाइत अछि।',
   'pages.restore': 'घुरा कऽ आनू',
+  'pages.restoreAll': 'सभ घुरा आनू ({n})',
   'pages.deletedPage': 'मेटाओल पन्ना',
   'common.close': 'बन्न करू',
   'menu.label': 'बोर्ड मेनू',

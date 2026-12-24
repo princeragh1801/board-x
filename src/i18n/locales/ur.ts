@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'حال ہی میں حذف شدہ صفحات',
   'pages.recentlyDeletedHint': 'حذف شدہ صفحات 30 دن تک رکھے جاتے ہیں۔',
   'pages.restore': 'واپس لائیں',
+  'pages.restoreAll': 'سب واپس لائیں ({n})',
   'pages.deletedPage': 'حذف شدہ صفحہ',
   'common.close': 'بند کریں',
   'menu.label': 'بورڈ مینو',

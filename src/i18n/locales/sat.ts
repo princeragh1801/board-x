@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'ᱱᱤᱛᱚᱜ ᱜᱮ ᱢᱮᱴᱟᱣ ᱟᱠᱟᱱ ᱥᱟᱦᱴᱟ ᱠᱚ',
   'pages.recentlyDeletedHint': 'ᱢᱮᱴᱟᱣ ᱟᱠᱟᱱ ᱥᱟᱦᱴᱟ ᱠᱚ 30 ᱢᱟᱦᱟᱸ ᱦᱟᱹᱵᱤᱡ ᱫᱚᱦᱚᱜᱼᱟ᱾',
   'pages.restore': 'ᱨᱩᱣᱟᱹᱲ ᱟᱹᱜᱩ ᱢᱮ',
+  'pages.restoreAll': 'ᱡᱚᱛᱚ ᱨᱩᱣᱟᱹᱲ ᱟᱹᱜᱩ ᱢᱮ ({n})',
   'pages.deletedPage': 'ᱢᱮᱴᱟᱣ ᱟᱠᱟᱱ ᱥᱟᱦᱴᱟ',
   'common.close': 'ᱵᱚᱸᱫᱚ ᱢᱮ',
   'menu.label': 'ᱵᱳᱨᱰ ᱢᱮᱱᱩ',

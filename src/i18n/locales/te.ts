@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'ఇటీవల తొలగించిన పేజీలు',
   'pages.recentlyDeletedHint': 'తొలగించిన పేజీలు 30 రోజుల పాటు ఉంచబడతాయి.',
   'pages.restore': 'తిరిగి తెచ్చు',
+  'pages.restoreAll': 'అన్నీ తిరిగి తెచ్చు ({n})',
   'pages.deletedPage': 'తొలగించిన పేజీ',
   'common.close': 'మూసివేయి',
   'menu.label': 'బోర్డు మెనూ',

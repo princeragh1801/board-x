@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'હમણાં કાઢેલાં પાનાં',
   'pages.recentlyDeletedHint': 'કાઢેલાં પાનાં 30 દિવસ સુધી રાખવામાં આવે છે.',
   'pages.restore': 'પાછું લાવો',
+  'pages.restoreAll': 'બધાં પાછાં લાવો ({n})',
   'pages.deletedPage': 'કાઢેલું પાનું',
   'common.close': 'બંધ કરો',
   'menu.label': 'બોર્ડ મેનુ',

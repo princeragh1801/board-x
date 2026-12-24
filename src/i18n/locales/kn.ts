@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'ಇತ್ತೀಚೆಗೆ ಅಳಿಸಿದ ಪುಟಗಳು',
   'pages.recentlyDeletedHint': 'ಅಳಿಸಿದ ಪುಟಗಳನ್ನು 30 ದಿನಗಳವರೆಗೆ ಇಡಲಾಗುತ್ತದೆ.',
   'pages.restore': 'ಮರಳಿ ತನ್ನಿ',
+  'pages.restoreAll': 'ಎಲ್ಲವನ್ನೂ ಮರಳಿ ತನ್ನಿ ({n})',
   'pages.deletedPage': 'ಅಳಿಸಿದ ಪುಟ',
   'common.close': 'ಮುಚ್ಚಿ',
   'menu.label': 'ಬೋರ್ಡ್ ಮೆನು',

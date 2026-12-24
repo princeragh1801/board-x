@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'تازو ختم ٿيل صفحا',
   'pages.recentlyDeletedHint': 'ختم ٿيل صفحا 30 ڏينهن تائين رکيا ويندا آهن.',
   'pages.restore': 'واپس آڻيو',
+  'pages.restoreAll': 'سڀ واپس آڻيو ({n})',
   'pages.deletedPage': 'ختم ٿيل صفحو',
   'common.close': 'بند ڪريو',
   'menu.label': 'بورڊ مينيو',

@@ -467,6 +467,9 @@ body,
   color: var(--bx-muted);
   font-size: 14px;
 }
+.bx-deleted__all {
+  margin: 0 0 8px;
+}
 .bx-deleted__list {
   display: flex;
   gap: 12px;

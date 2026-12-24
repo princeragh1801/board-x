@@ -95,6 +95,23 @@ test('page menu deletes all other pages, keeping that one', async () => {
   expect(screen.getByRole('menuitem', { name: 'Delete all other pages' })).toBeDisabled();
 });
 
+test('"Restore all" brings every deleted page back', async () => {
+  const { store, engine, session, user } = setup();
+  const ids = [session.currentPageId];
+  engine.userDraws();
+  for (let i = 0; i < 2; i++) {
+    ids.push(session.addPage());
+    engine.userDraws();
+  }
+  session.deleteOtherPages(ids[2]);
+  await user.click(screen.getByRole('button', { name: 'Show pages' }));
+  await user.click(screen.getByTestId('recently-deleted'));
+  await user.click(screen.getByRole('button', { name: 'Restore all (2)' }));
+  expect(store.pageIds()).toEqual(ids);
+  expect(screen.queryByTestId('deleted-pages')).not.toBeInTheDocument();
+  expect(screen.getByTestId('page-counter')).toHaveTextContent('3 / 3');
+});
+
 test('empty deleted pages are not offered for recovery', async () => {
   const { session, user } = setup();
   session.addPage();

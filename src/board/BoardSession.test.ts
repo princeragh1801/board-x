@@ -280,6 +280,28 @@ describe('page operations can be undone; deleted pages can be recovered', () => 
     expect(session.currentPageId).toBe(c);
   });
 
+  test('restore all brings deleted pages back to their places in one undo step', () => {
+    const { store, engine, session } = setup(5);
+    const [a, b, c, d, e] = store.pageIds();
+    for (const id of [a, b, d, e]) {
+      session.goToPage(id);
+      engine.userDraws();
+    }
+    session.deletePage(b); // deleted on its own, earlier
+    session.deleteOtherPages(c);
+    expect(store.pageIds()).toEqual([c]);
+    expect(session.restorePages()).toBe(4);
+    expect(store.pageIds()).toEqual([a, b, c, d, e]);
+    expect(session.currentPageId).toBe(c);
+    expect(store.deletedPageIds()).toEqual([]);
+    session.undo();
+    expect(store.pageIds()).toEqual([c]);
+    expect(store.deletedPageIds()).toHaveLength(4);
+    session.redo();
+    expect(store.pageIds()).toEqual([a, b, c, d, e]);
+    expect(session.restorePages()).toBe(0);
+  });
+
   test('delete all other pages does nothing with one page', () => {
     const { store, session } = setup(1);
     const [a] = store.pageIds();

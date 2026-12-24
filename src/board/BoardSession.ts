@@ -347,6 +347,33 @@ export class BoardSession {
     );
   }
 
+  /**
+   * Bring back these deleted pages (by default all of "Recently deleted"), each where it was. The
+   * current page stays open. One undo step. Returns how many came back.
+   */
+  restorePages(ids: readonly string[] = this.store.deletedPageIds()): number {
+    this.flush();
+    // Newest deletion first: each goes back to the place it had when it was deleted, which
+    // replays the deletions backwards and rebuilds the old order
+    const order = ids
+      .filter((id) => !this.store.hasPage(id) && this.store.deletedAt(id) !== undefined)
+      .sort((a, b) => this.store.deletedAt(b)! - this.store.deletedAt(a)!);
+    if (!order.length) return 0;
+    const from = this.pageId;
+    const places = order.map((id) => this.store.restorePage(id));
+    this.pushPageOp(
+      () => {
+        [...order].reverse().forEach((id) => this.store.deletePage(id));
+        return from;
+      },
+      () => {
+        order.forEach((id, i) => this.store.restorePage(id, places[i]));
+        return from;
+      },
+    );
+    return order.length;
+  }
+
   /** Move a page to another position. Undoable. */
   movePage(pageId: string, toIndex: number): void {
     this.flush();

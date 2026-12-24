@@ -40,6 +40,8 @@ export class BoardStore {
   readonly pageData: Y.Map<PageMap>;
   readonly meta: Y.Map<unknown>;
 
+  private lastDeletedAt = 0;
+
   constructor(doc: Y.Doc = new Y.Doc()) {
     this.doc = doc;
     this.pageOrder = doc.getArray<string>('pageOrder');
@@ -141,7 +143,10 @@ export class BoardStore {
       if (this.pageOrder.length === 1) replacement = this.insertNewPage(1);
       this.pageOrder.delete(index, 1);
       const page = this.getPage(pageId);
-      page?.set('deletedAt', Date.now());
+      // Never the same time twice: restoring newest first replays deletions exactly
+      const at = Math.max(Date.now(), this.lastDeletedAt + 1);
+      this.lastDeletedAt = at;
+      page?.set('deletedAt', at);
       page?.set('deletedIndex', index);
     }, LOCAL_ORIGIN);
     return replacement;

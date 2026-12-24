@@ -21,6 +21,7 @@ export const ta: Messages = {
   'pages.recentlyDeletedTitle': 'சமீபத்தில் நீக்கிய பக்கங்கள்',
   'pages.recentlyDeletedHint': 'நீக்கிய பக்கங்கள் 30 நாட்கள் வைக்கப்படும்.',
   'pages.restore': 'மீட்டெடு',
+  'pages.restoreAll': 'அனைத்தையும் மீட்டெடு ({n})',
   'pages.deletedPage': 'நீக்கிய பக்கம்',
   'common.close': 'மூடு',
   'menu.label': 'பலகை மெனு',

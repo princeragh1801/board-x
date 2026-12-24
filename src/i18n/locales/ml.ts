@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'അടുത്തിടെ ഇല്ലാതാക്കിയ പേജുകൾ',
   'pages.recentlyDeletedHint': 'ഇല്ലാതാക്കിയ പേജുകൾ 30 ദിവസം സൂക്ഷിക്കും.',
   'pages.restore': 'തിരികെ കൊണ്ടുവരിക',
+  'pages.restoreAll': 'എല്ലാം തിരികെ കൊണ്ടുവരിക ({n})',
   'pages.deletedPage': 'ഇല്ലാതാക്കിയ പേജ്',
   'common.close': 'അടയ്ക്കുക',
   'menu.label': 'ബോർഡ് മെനു',

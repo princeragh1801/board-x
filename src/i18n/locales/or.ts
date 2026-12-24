@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'ନିକଟରେ ହଟାଯାଇଥିବା ପୃଷ୍ଠା',
   'pages.recentlyDeletedHint': 'ହଟାଯାଇଥିବା ପୃଷ୍ଠା 30 ଦିନ ପର୍ଯ୍ୟନ୍ତ ରଖାଯାଏ।',
   'pages.restore': 'ଫେରାଇ ଆଣନ୍ତୁ',
+  'pages.restoreAll': 'ସବୁ ଫେରାଇ ଆଣନ୍ତୁ ({n})',
   'pages.deletedPage': 'ହଟାଯାଇଥିବା ପୃଷ୍ଠା',
   'common.close': 'ବନ୍ଦ କରନ୍ତୁ',
   'menu.label': 'ବୋର୍ଡ ମେନୁ',

@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'अधुना अपनीतानि पृष्ठानि',
   'pages.recentlyDeletedHint': 'अपनीतानि पृष्ठानि 30 दिनानि यावत् रक्ष्यन्ते।',
   'pages.restore': 'पुनः आनयतु',
+  'pages.restoreAll': 'सर्वाणि पुनः आनयतु ({n})',
   'pages.deletedPage': 'अपनीतं पृष्ठम्',
   'common.close': 'पिदधातु',
   'menu.label': 'फलकस्य सूची',

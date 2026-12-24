@@ -21,6 +21,7 @@ export const hi: Messages = {
   'pages.recentlyDeletedTitle': 'हाल ही में हटाए गए पेज',
   'pages.recentlyDeletedHint': 'हटाए गए पेज 30 दिन तक रखे जाते हैं।',
   'pages.restore': 'वापस लाएँ',
+  'pages.restoreAll': 'सभी वापस लाएँ ({n})',
   'pages.deletedPage': 'हटाया गया पेज',
   'common.close': 'बंद करें',
   'menu.label': 'बोर्ड मेनू',

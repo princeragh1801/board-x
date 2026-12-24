@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'दानो हुखुमोरनाय बिलाइफोर',
   'pages.recentlyDeletedHint': 'हुखुमोरनाय बिलाइफोरखौ 30 सान सिम दोनथानो।',
   'pages.restore': 'फिन लाबो',
+  'pages.restoreAll': 'गासैखौ फिन लाबो ({n})',
   'pages.deletedPage': 'हुखुमोरनाय बिलाइ',
   'common.close': 'बन्द खालाम',
   'menu.label': 'बोर्ड मेनु',

@@ -21,6 +21,7 @@ export const bn: Messages = {
   'pages.recentlyDeletedTitle': 'সম্প্রতি মোছা পাতা',
   'pages.recentlyDeletedHint': 'মোছা পাতা 30 দিন রাখা হয়।',
   'pages.restore': 'ফিরিয়ে আনুন',
+  'pages.restoreAll': 'সব ফিরিয়ে আনুন ({n})',
   'pages.deletedPage': 'মোছা পাতা',
   'common.close': 'বন্ধ করুন',
   'menu.label': 'বোর্ড মেনু',

@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'حالے مِٹٲوِمٕتۍ صفہٕ',
   'pages.recentlyDeletedHint': 'مِٹٲوِمٕتۍ صفہٕ چھِ 30 دۄہ تھاونہٕ یِوان.',
   'pages.restore': 'واپس اَنِو',
+  'pages.restoreAll': 'سٲری واپس اَنِو ({n})',
   'pages.deletedPage': 'مِٹٲوِمُت صفہٕ',
   'common.close': 'بنٛد کٔرِو',
   'menu.label': 'بورڈ مینیو',

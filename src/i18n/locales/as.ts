@@ -21,6 +21,7 @@ const messages: Messages = {
   'pages.recentlyDeletedTitle': 'শেহতীয়াকৈ মচা পৃষ্ঠা',
   'pages.recentlyDeletedHint': 'মচা পৃষ্ঠা 30 দিন ৰখা হয়।',
   'pages.restore': 'ঘূৰাই আনক',
+  'pages.restoreAll': 'সকলো ঘূৰাই আনক ({n})',
   'pages.deletedPage': 'মচা পৃষ্ঠা',
   'common.close': 'বন্ধ কৰক',
   'menu.label': 'বৰ্ডৰ মেনু',

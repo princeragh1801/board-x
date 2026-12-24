@@ -49,6 +49,10 @@ export function PageStrip({ session }: Props) {
             session.restorePage(id);
             if (deleted.length <= 1) setShowDeleted(false);
           }}
+          onRestoreAll={() => {
+            session.restorePages(deleted);
+            setShowDeleted(false);
+          }}
           onClose={() => setShowDeleted(false)}
         />
       )}
@@ -150,11 +154,13 @@ function DeletedPages({
   ids,
   getUrl,
   onRestore,
+  onRestoreAll,
   onClose,
 }: {
   ids: string[];
   getUrl: (id: string) => string | null;
   onRestore: (id: string) => void;
+  onRestoreAll: () => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -171,6 +177,15 @@ function DeletedPages({
         </button>
       </header>
       <p className="bx-deleted__hint">{t('pages.recentlyDeletedHint')}</p>
+      {ids.length > 1 && (
+        <button
+          className="bx-btn bx-btn--primary bx-deleted__all"
+          onClick={onRestoreAll}
+          data-testid="restore-all-pages"
+        >
+          <Icon name="restore" /> {t('pages.restoreAll', { n: ids.length })}
+        </button>
+      )}
       <ul className="bx-deleted__list">
         {ids.map((id) => {
           const url = getUrl(id);

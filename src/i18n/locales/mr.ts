@@ -21,6 +21,7 @@ export const mr: Messages = {
   'pages.recentlyDeletedTitle': 'नुकतीच काढलेली पाने',
   'pages.recentlyDeletedHint': 'काढलेली पाने 30 दिवस ठेवली जातात.',
   'pages.restore': 'परत आणा',
+  'pages.restoreAll': 'सर्व परत आणा ({n})',
   'pages.deletedPage': 'काढलेले पान',
   'common.close': 'बंद करा',
   'menu.label': 'बोर्ड मेनू',

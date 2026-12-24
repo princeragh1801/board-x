@@ -19,6 +19,7 @@ export const en = {
   'pages.recentlyDeletedTitle': 'Recently deleted pages',
   'pages.recentlyDeletedHint': 'Deleted pages are kept for 30 days.',
   'pages.restore': 'Restore',
+  'pages.restoreAll': 'Restore all ({n})',
   'pages.deletedPage': 'Deleted page',
   'common.close': 'Close',
   'menu.label': 'Board menu',
