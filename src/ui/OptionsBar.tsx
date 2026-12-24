@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type {
+  ArrowEnds,
   CanvasEngine,
   FontId,
   ItemStyle,
@@ -8,7 +9,14 @@ import type {
   StyleProp,
   TextAlign,
 } from '../canvas/types';
-import { FONT_SIZES, STROKE_STYLES, STROKE_WIDTHS, TEXT_ALIGNS } from '../canvas/style';
+import {
+  ARROW_ENDS,
+  FONT_SIZES,
+  OPACITIES,
+  STROKE_STYLES,
+  STROKE_WIDTHS,
+  TEXT_ALIGNS,
+} from '../canvas/style';
 import { tp, useT, type MessageKey } from '../i18n';
 import { getTool } from '../tools/registry';
 import { Icon, type IconName } from './icons';
@@ -47,6 +55,12 @@ const ALIGN_ICON: Record<TextAlign, IconName> = {
   center: 'alignCenter',
   right: 'alignRight',
 };
+const ARROW_ICON: Record<ArrowEnds, IconName> = {
+  end: 'arrowEnd',
+  both: 'arrowBoth',
+  start: 'arrowStart',
+  none: 'arrowNone',
+};
 const GROUP_LABEL: Record<StyleProp, MessageKey> = {
   strokeColor: 'options.color',
   backgroundColor: 'options.fill',
@@ -55,6 +69,8 @@ const GROUP_LABEL: Record<StyleProp, MessageKey> = {
   fontFamily: 'options.font',
   fontSize: 'options.size',
   textAlign: 'options.align',
+  arrowheads: 'options.arrows',
+  opacity: 'options.opacity',
 };
 
 interface Choice {
@@ -243,6 +259,26 @@ export function OptionsBar({
           pressed: style.textAlign === a,
           patch: { textAlign: a },
           content: <Icon name={ALIGN_ICON[a]} />,
+        }));
+      case 'arrowheads':
+        return ARROW_ENDS.map((a) => ({
+          key: a,
+          label: t(`options.arrows.${a}` as MessageKey),
+          pressed: style.arrowheads === a,
+          patch: { arrowheads: a },
+          content: <Icon name={ARROW_ICON[a]} />,
+        }));
+      case 'opacity':
+        return OPACITIES.map((n) => ({
+          key: `o${n}`,
+          label: t('options.opacityValue', { n }),
+          pressed: style.opacity === n,
+          patch: { opacity: n },
+          content: (
+            <span className="bx-options__opacity">
+              <span className="bx-color__dot" style={{ opacity: n / 100 }} />
+            </span>
+          ),
         }));
     }
   };

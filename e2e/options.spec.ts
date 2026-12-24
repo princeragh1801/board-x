@@ -19,9 +19,9 @@ test('options bar: the pen and text tools share a colour; a selected text gets a
 }) => {
   await openBoard(page);
   const bar = page.getByTestId('options-bar');
-  // The pen: colour and thickness, beside the toolbar
+  // The pen: colour, thickness and opacity, beside the toolbar
   await expect(bar).toHaveAccessibleName('Options: Pen');
-  await expect(bar.getByRole('button')).toHaveCount(2);
+  await expect(bar.getByRole('button')).toHaveCount(3);
   await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
   await expect(bar).toHaveAccessibleName('Options: Text');
   await bar.getByRole('button', { name: /^Colour/ }).click();
@@ -88,4 +88,36 @@ test('options bar: fill a shape, duplicate it, undo', async ({ page }) => {
   expect((await elements(page))[1].backgroundColor).toBe('#ffec99');
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => (await elements(page)).length).toBe(1);
+});
+
+test('options bar: an arrow drawn with both heads and half see-through', async ({ page }) => {
+  await openBoard(page);
+  await page.getByTestId('toolbar').locator('[data-tool="shapes"]').click();
+  await page.getByTestId('toolbar').locator('[data-tool="arrow"]').click();
+  const bar = page.getByTestId('options-bar');
+  await bar.getByRole('button', { name: /^Arrowheads/ }).click();
+  await bar.getByRole('button', { name: 'Arrowheads at both ends' }).click();
+  await bar.getByRole('button', { name: /^Opacity/ }).click();
+  await bar.getByRole('button', { name: '50%' }).click();
+  await page.mouse.move(500, 300);
+  await page.mouse.down();
+  await page.mouse.move(760, 360, { steps: 5 });
+  await page.mouse.up();
+  const arrows = () =>
+    page.evaluate(() =>
+      window
+        .__boardx!.engine!.getScene()
+        .elements.filter((e) => e.type === 'arrow')
+        .map((e) => ({ start: e.startArrowhead, end: e.endArrowhead, opacity: e.opacity })),
+    );
+  await expect.poll(arrows).toEqual([{ start: 'arrow', end: 'arrow', opacity: 50 }]);
+  // Selected again: the bar shows what it has, and a change goes to it
+  await page.evaluate(() => {
+    const engine = window.__boardx!.engine!;
+    engine.select(engine.elementIds());
+  });
+  await expect(bar.getByRole('button', { name: 'Opacity: 50%' })).toBeVisible();
+  await bar.getByRole('button', { name: /^Arrowheads/ }).click();
+  await bar.getByRole('button', { name: 'No arrowheads' }).click();
+  await expect.poll(arrows).toEqual([{ start: null, end: null, opacity: 50 }]);
 });

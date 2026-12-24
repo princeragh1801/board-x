@@ -2,7 +2,15 @@
  * Which style settings fit which objects, and how a style change maps onto an object. Plain data
  * (engine element fields), no engine import, so it is tested on its own.
  */
-import type { FontId, ItemStyle, StrokeStyle, StyleProp, TextAlign, ToolId } from './types';
+import type {
+  ArrowEnds,
+  FontId,
+  ItemStyle,
+  StrokeStyle,
+  StyleProp,
+  TextAlign,
+  ToolId,
+} from './types';
 
 /** Excalidraw font codes (FONT_FAMILY) for our four fonts */
 export const FONT_CODES: Record<FontId, number> = { hand: 5, normal: 6, heading: 7, code: 8 };
@@ -15,6 +23,9 @@ export const FONT_SIZES = [20, 28, 36, 56] as const;
 export const STROKE_WIDTHS: readonly ItemStyle['strokeWidth'][] = [1, 2, 4];
 export const STROKE_STYLES: readonly StrokeStyle[] = ['solid', 'dashed', 'dotted'];
 export const TEXT_ALIGNS: readonly TextAlign[] = ['left', 'center', 'right'];
+export const ARROW_ENDS: readonly ArrowEnds[] = ['end', 'both', 'start', 'none'];
+/** Fully there down to faint (a watermark, a hint) */
+export const OPACITIES = [100, 75, 50, 25] as const;
 
 export const DEFAULT_STYLE: ItemStyle = {
   strokeColor: '#1e1e1e',
@@ -24,12 +35,28 @@ export const DEFAULT_STYLE: ItemStyle = {
   fontFamily: 'hand',
   fontSize: 20,
   textAlign: 'left',
+  arrowheads: 'end',
+  opacity: 100,
 };
 
-const TEXT_PROPS: StyleProp[] = ['strokeColor', 'fontFamily', 'fontSize', 'textAlign'];
-const SHAPE_PROPS: StyleProp[] = ['strokeColor', 'backgroundColor', 'strokeWidth', 'strokeStyle'];
-const LINE_PROPS: StyleProp[] = ['strokeColor', 'strokeWidth', 'strokeStyle'];
-const INK_PROPS: StyleProp[] = ['strokeColor', 'strokeWidth'];
+const TEXT_PROPS: StyleProp[] = ['strokeColor', 'fontFamily', 'fontSize', 'textAlign', 'opacity'];
+const SHAPE_PROPS: StyleProp[] = [
+  'strokeColor',
+  'backgroundColor',
+  'strokeWidth',
+  'strokeStyle',
+  'opacity',
+];
+const LINE_PROPS: StyleProp[] = ['strokeColor', 'strokeWidth', 'strokeStyle', 'opacity'];
+const ARROW_PROPS: StyleProp[] = [
+  'strokeColor',
+  'strokeWidth',
+  'strokeStyle',
+  'arrowheads',
+  'opacity',
+];
+const INK_PROPS: StyleProp[] = ['strokeColor', 'strokeWidth', 'opacity'];
+const IMAGE_PROPS: StyleProp[] = ['opacity'];
 const ORDER: StyleProp[] = [
   'strokeColor',
   'backgroundColor',
@@ -38,6 +65,8 @@ const ORDER: StyleProp[] = [
   'fontFamily',
   'fontSize',
   'textAlign',
+  'arrowheads',
+  'opacity',
 ];
 
 /** Settings for an object of this engine type (a shape with a label also gets the text ones) */
@@ -47,11 +76,15 @@ export function propsForType(type: string, hasLabel = false): StyleProp[] {
       ? TEXT_PROPS
       : type === 'rectangle' || type === 'ellipse' || type === 'diamond'
         ? SHAPE_PROPS
-        : type === 'arrow' || type === 'line'
-          ? LINE_PROPS
-          : type === 'freedraw'
-            ? INK_PROPS
-            : [];
+        : type === 'arrow'
+          ? ARROW_PROPS
+          : type === 'line'
+            ? LINE_PROPS
+            : type === 'freedraw'
+              ? INK_PROPS
+              : type === 'image'
+                ? IMAGE_PROPS
+                : [];
   return hasLabel ? mergeProps([own, TEXT_PROPS]) : own;
 }
 
@@ -60,7 +93,8 @@ export function propsForTool(tool: ToolId): StyleProp[] {
   if (tool === 'pen') return INK_PROPS;
   if (tool === 'text') return TEXT_PROPS;
   if (tool === 'rectangle' || tool === 'ellipse' || tool === 'diamond') return SHAPE_PROPS;
-  if (tool === 'arrow' || tool === 'line') return LINE_PROPS;
+  if (tool === 'arrow') return ARROW_PROPS;
+  if (tool === 'line') return LINE_PROPS;
   return [];
 }
 
@@ -96,7 +130,16 @@ export function readStyle(el: Record<string, unknown>, base: ItemStyle = DEFAULT
     textAlign: TEXT_ALIGNS.includes(el.textAlign as TextAlign)
       ? (el.textAlign as TextAlign)
       : base.textAlign,
+    arrowheads:
+      'startArrowhead' in el || 'endArrowhead' in el
+        ? ends(!!el.startArrowhead, !!el.endArrowhead)
+        : base.arrowheads,
+    opacity: typeof el.opacity === 'number' ? nearest(OPACITIES, el.opacity) : base.opacity,
   };
+}
+
+function ends(start: boolean, end: boolean): ArrowEnds {
+  return start && end ? 'both' : start ? 'start' : end ? 'end' : 'none';
 }
 
 /**
@@ -106,13 +149,17 @@ export function readStyle(el: Record<string, unknown>, base: ItemStyle = DEFAULT
 export function fieldsFor(
   type: string,
   patch: Partial<ItemStyle>,
-): Record<string, string | number> | null {
+): Record<string, string | number | null> | null {
   const fits = new Set(propsForType(type));
-  const out: Record<string, string | number> = {};
+  const out: Record<string, string | number | null> = {};
   for (const [key, value] of Object.entries(patch) as [StyleProp, ItemStyle[StyleProp]][]) {
     if (!fits.has(key) || value === undefined) continue;
     if (key === 'fontFamily') out.fontFamily = FONT_CODES[value as FontId];
-    else out[key] = value;
+    else if (key === 'arrowheads') {
+      const v = value as ArrowEnds;
+      out.startArrowhead = v === 'start' || v === 'both' ? 'arrow' : null;
+      out.endArrowhead = v === 'end' || v === 'both' ? 'arrow' : null;
+    } else out[key] = value;
     // A fill is drawn solid (not the hand-drawn hatching), so it reads well on a panel
     if (key === 'backgroundColor' && value !== 'transparent') out.fillStyle = 'solid';
   }

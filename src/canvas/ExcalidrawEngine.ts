@@ -299,11 +299,19 @@ export class ExcalidrawEngine implements CanvasEngine {
     const shape = propsForTool(this.tool).includes('backgroundColor');
     const line = propsForTool(this.tool).includes('strokeStyle');
     const fill = shape ? this.item.backgroundColor : 'transparent';
+    const a = this.item.arrowheads;
+    const heads = {
+      start: a === 'start' || a === 'both' ? ('arrow' as const) : null,
+      end: a === 'end' || a === 'both' ? ('arrow' as const) : null,
+    };
     this.api.updateScene({
       appState: {
         currentItemStrokeColor: s.strokeColor,
         currentItemStrokeWidth: s.strokeWidth,
-        currentItemOpacity: s.opacity,
+        // The highlighter keeps its own see-through look
+        currentItemOpacity: this.tool === 'highlighter' ? s.opacity : this.item.opacity,
+        currentItemStartArrowhead: heads.start,
+        currentItemEndArrowhead: heads.end,
         currentItemBackgroundColor: fill,
         currentItemFillStyle: 'solid',
         currentItemStrokeStyle: line ? this.item.strokeStyle : 'solid',

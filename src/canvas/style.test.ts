@@ -8,16 +8,32 @@ import {
 } from './style';
 
 test('each kind of object gets the settings that fit it', () => {
-  expect(propsForType('freedraw')).toEqual(['strokeColor', 'strokeWidth']);
+  expect(propsForType('freedraw')).toEqual(['strokeColor', 'strokeWidth', 'opacity']);
   expect(propsForType('rectangle')).toEqual([
     'strokeColor',
     'backgroundColor',
     'strokeWidth',
     'strokeStyle',
+    'opacity',
   ]);
-  expect(propsForType('arrow')).toEqual(['strokeColor', 'strokeWidth', 'strokeStyle']);
-  expect(propsForType('text')).toEqual(['strokeColor', 'fontFamily', 'fontSize', 'textAlign']);
-  expect(propsForType('image')).toEqual([]);
+  // Only an arrow has arrowheads; a plain line doesn't
+  expect(propsForType('arrow')).toEqual([
+    'strokeColor',
+    'strokeWidth',
+    'strokeStyle',
+    'arrowheads',
+    'opacity',
+  ]);
+  expect(propsForType('line')).toEqual(['strokeColor', 'strokeWidth', 'strokeStyle', 'opacity']);
+  expect(propsForType('text')).toEqual([
+    'strokeColor',
+    'fontFamily',
+    'fontSize',
+    'textAlign',
+    'opacity',
+  ]);
+  // A picture can only be faded
+  expect(propsForType('image')).toEqual(['opacity']);
   // A shape with a label: the shape's settings and the label's font
   expect(propsForType('ellipse', true)).toEqual([
     'strokeColor',
@@ -27,11 +43,14 @@ test('each kind of object gets the settings that fit it', () => {
     'fontFamily',
     'fontSize',
     'textAlign',
+    'opacity',
   ]);
 });
 
 test('tools: the pen, shapes, lines and text have options; the eraser and hand none', () => {
-  expect(propsForTool('pen')).toEqual(['strokeColor', 'strokeWidth']);
+  expect(propsForTool('pen')).toEqual(['strokeColor', 'strokeWidth', 'opacity']);
+  expect(propsForTool('arrow')).toContain('arrowheads');
+  expect(propsForTool('line')).not.toContain('arrowheads');
   expect(propsForTool('diamond')).toContain('backgroundColor');
   expect(propsForTool('line')).toContain('strokeStyle');
   expect(propsForTool('text')).toContain('fontSize');
@@ -47,6 +66,7 @@ test('a mixed selection offers every setting, in a fixed order', () => {
     'fontFamily',
     'fontSize',
     'textAlign',
+    'opacity',
   ]);
 });
 
@@ -84,4 +104,33 @@ test('a change touches only the fields that object has; a fill is drawn solid', 
   expect(fieldsFor('text', { fontFamily: 'code', strokeWidth: 4 })).toEqual({ fontFamily: 8 });
   expect(fieldsFor('freedraw', { fontSize: 56 })).toBeNull();
   expect(fieldsFor('image', { strokeColor: '#000' })).toBeNull();
+});
+
+test('arrowheads: read from both ends, written as both ends', () => {
+  expect(readStyle({ type: 'arrow', startArrowhead: null, endArrowhead: 'arrow' }).arrowheads).toBe(
+    'end',
+  );
+  expect(readStyle({ startArrowhead: 'triangle', endArrowhead: 'arrow' }).arrowheads).toBe('both');
+  expect(readStyle({ startArrowhead: 'arrow', endArrowhead: null }).arrowheads).toBe('start');
+  expect(readStyle({ startArrowhead: null, endArrowhead: null }).arrowheads).toBe('none');
+  // Things without ends keep the default
+  expect(readStyle({ type: 'rectangle' }).arrowheads).toBe(DEFAULT_STYLE.arrowheads);
+  expect(fieldsFor('arrow', { arrowheads: 'both' })).toEqual({
+    startArrowhead: 'arrow',
+    endArrowhead: 'arrow',
+  });
+  expect(fieldsFor('arrow', { arrowheads: 'none' })).toEqual({
+    startArrowhead: null,
+    endArrowhead: null,
+  });
+  expect(fieldsFor('line', { arrowheads: 'both' })).toBeNull();
+});
+
+test('opacity: odd values read as the nearest choice; every kind of object can fade', () => {
+  expect(readStyle({}).opacity).toBe(100);
+  expect(readStyle({ opacity: 60 }).opacity).toBe(50);
+  expect(readStyle({ opacity: 30 }).opacity).toBe(25);
+  expect(fieldsFor('image', { opacity: 50 })).toEqual({ opacity: 50 });
+  expect(fieldsFor('text', { opacity: 25 })).toEqual({ opacity: 25 });
+  expect(fieldsFor('freedraw', { opacity: 75, fontSize: 56 })).toEqual({ opacity: 75 });
 });

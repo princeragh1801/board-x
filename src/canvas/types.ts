@@ -63,6 +63,8 @@ export interface InkStyle {
 export type FontId = 'hand' | 'normal' | 'heading' | 'code';
 export type StrokeStyle = 'solid' | 'dashed' | 'dotted';
 export type TextAlign = 'left' | 'center' | 'right';
+/** Which ends of an arrow have a head */
+export type ArrowEnds = 'none' | 'start' | 'end' | 'both';
 
 /** How an object looks: what the options bar shows and changes. */
 export interface ItemStyle {
@@ -76,6 +78,10 @@ export interface ItemStyle {
   /** Pixels at 100% zoom */
   fontSize: number;
   textAlign: TextAlign;
+  /** Arrows only */
+  arrowheads: ArrowEnds;
+  /** 0–100 */
+  opacity: number;
 }
 export type StyleProp = keyof ItemStyle;
 

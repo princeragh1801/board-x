@@ -3204,3 +3204,8 @@ form.bx-admin-card {
 .bx-options__sample {
   line-height: 1;
 }
+/* Opacity samples: the ink colour, more or less see-through */
+.bx-options__opacity .bx-color__dot {
+  display: block;
+  background: currentColor;
+}

@@ -99,6 +99,10 @@ const paths: Record<string, string> = {
   noFill: 'M5 5h14v14H5zM5 19L19 5',
   toFront: 'M12 20V9M7 14l5-5 5 5M5 4h14',
   toBack: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  arrowEnd: 'M4 12h16M14 6l6 6-6 6',
+  arrowStart: 'M20 12H4M10 6l-6 6 6 6',
+  arrowBoth: 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4',
+  arrowNone: 'M4 12h16',
   toolbarMinimize: 'M5 12h14',
   toolbarExpand: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h8',
   palette:

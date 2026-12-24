@@ -246,7 +246,7 @@ describe('options bar support', () => {
     const { api, engine } = setup();
     expect(engine.getStyleTarget()).toMatchObject({
       source: 'tool',
-      props: ['strokeColor', 'strokeWidth'],
+      props: ['strokeColor', 'strokeWidth', 'opacity'],
     });
     engine.setTool('eraser');
     expect(engine.getStyleTarget()).toBeNull();
@@ -306,6 +306,38 @@ describe('options bar support', () => {
     engine.setTool('pen');
     expect(api.appState.currentItemBackgroundColor).toBe('transparent');
     expect(api.appState.currentItemStrokeStyle).toBe('solid');
+  });
+
+  test('opacity and arrowheads carry to the next objects; the highlighter stays see-through', () => {
+    const { api, engine } = setup();
+    engine.setTool('arrow');
+    expect(engine.getStyleTarget()!.props).toContain('arrowheads');
+    expect(api.appState.currentItemEndArrowhead).toBe('arrow');
+    expect(api.appState.currentItemStartArrowhead).toBeNull();
+    engine.setStyle({ arrowheads: 'both', opacity: 50 });
+    expect(api.appState.currentItemStartArrowhead).toBe('arrow');
+    expect(api.appState.currentItemEndArrowhead).toBe('arrow');
+    expect(api.appState.currentItemOpacity).toBe(50);
+    engine.setTool('highlighter');
+    expect(api.appState.currentItemOpacity).toBeLessThan(50);
+    engine.setTool('pen');
+    expect(api.appState.currentItemOpacity).toBe(50);
+  });
+
+  test('a selected arrow gets both heads; a picture fades', () => {
+    const { api, engine } = setup();
+    api.userDraws({ id: 'a1', type: 'arrow', startArrowhead: null, endArrowhead: 'arrow' });
+    api.userDraws({ id: 'i1', type: 'image' });
+    api.appState.selectedElementIds = { a1: true, i1: true };
+    api.userPicksTool('selection');
+    expect(engine.getStyleTarget()!.props).toEqual(
+      expect.arrayContaining(['arrowheads', 'opacity']),
+    );
+    engine.setStyle({ arrowheads: 'both', opacity: 25 });
+    const byId = Object.fromEntries(api.getSceneElements().map((e) => [e.id, e]));
+    expect(byId.a1).toMatchObject({ startArrowhead: 'arrow', endArrowhead: 'arrow', opacity: 25 });
+    expect(byId.i1.opacity).toBe(25);
+    expect(byId.i1.startArrowhead).toBeUndefined();
   });
 
   test('listeners hear about selection and tool changes, once per change', () => {

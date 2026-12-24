@@ -111,3 +111,23 @@ describe('placement', () => {
     ).toEqual({ x: 790, y: 40 });
   });
 });
+
+test('an arrow: choose its heads and how see-through it is', async () => {
+  const { engine, user } = setup();
+  engine.scene = {
+    elements: [{ id: 'a', type: 'arrow', startArrowhead: null, endArrowhead: 'arrow' }],
+    files: {},
+  };
+  act(() => engine.select(['a']));
+  await user.click(chip(/^Arrowheads: Arrowhead at the end/));
+  const heads = within(bar()).getByRole('group', { name: 'Arrowheads' });
+  expect(within(heads).getAllByRole('button')).toHaveLength(4);
+  await user.click(within(heads).getByRole('button', { name: 'Arrowheads at both ends' }));
+  expect(engine.scene.elements[0]).toMatchObject({
+    startArrowhead: 'arrow',
+    endArrowhead: 'arrow',
+  });
+  await user.click(chip(/^Opacity: 100%/));
+  await user.click(within(bar()).getByRole('button', { name: '50%' }));
+  expect(engine.scene.elements[0].opacity).toBe(50);
+});

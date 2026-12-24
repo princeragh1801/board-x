@@ -2505,5 +2505,24 @@ selection with the fill choices open.
 **Manual test.** Text tool → the bar beside the toolbar → Font → Heading, Size → Extra large,
 then type. Draw a box, select it: the bar appears above it → Fill → light yellow → Duplicate.
 
-**Limits.** No bold/italic or underline (the canvas has no per-word styling). Opacity, rounded
-corners and arrowheads are not offered yet.
+**Limits.** No bold/italic or underline (the canvas has no per-word styling). Rounded corners
+are not offered yet.
+
+## Options bar: opacity and arrowheads
+
+**What.**
+- Opacity (100, 75, 50, 25 %) for everything: pen strokes, text, shapes, lines, arrows and
+  pictures (a picture has only this setting).
+- Arrowheads for arrows: at the end (default), both ends, at the start, or none. A plain line
+  doesn't get them.
+- Like the other settings, a change is one Undo step and is used for the next objects. The
+  highlighter keeps its own see-through look. Odd opacities from old boards show as the nearest
+  choice.
+
+**Check.** Unit tests: which objects get which settings, reading and writing both arrow ends,
+nearest opacity, next-object defaults (and the highlighter), changing a selected arrow plus a
+picture, the bar's arrowhead and opacity choices. e2e: draw an arrow with both heads at 50 %,
+select it, remove its heads.
+
+**Manual test.** Shapes → Arrow → Arrowheads → both ends, Opacity → 50 %, draw. Select it →
+Arrowheads → none.
