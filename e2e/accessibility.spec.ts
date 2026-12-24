@@ -517,22 +517,24 @@ test('axe: the recap for parents has no violations', async ({ page }) => {
   await expectNoAxeViolations(page, 'recap: message and QR');
 });
 
-test('axe: the options bar for the pen, text and a selected shape has no violations', async ({
+test('axe: the settings panel for the pen, text and a selected shape has no violations', async ({
   page,
 }) => {
   await openBoard(page);
-  await expect(page.getByTestId('options-bar')).toBeVisible();
+  const panel = page.getByTestId('options-panel');
+  await expect(panel).toBeVisible();
   await expectNoAxeViolations(page, 'options: pen');
   await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
-  await expect(page.getByTestId('options-bar')).toHaveAccessibleName('Options: Text');
+  await expect(panel).toHaveAccessibleName('Options: Text');
   await expectNoAxeViolations(page, 'options: text');
   await page.evaluate(() => {
     const engine = window.__boardx!.engine!;
     engine.addItems([{ kind: 'rect', rect: { x: 600, y: 300, width: 160, height: 100 } } as never]);
     engine.select(engine.elementIds());
   });
-  const bar = page.getByTestId('options-bar');
-  await expect(bar.getByRole('button', { name: 'Duplicate' })).toBeVisible();
-  await bar.getByRole('button', { name: /^Fill/ }).click();
-  await expectNoAxeViolations(page, 'options: selection with fill choices');
+  await expect(panel.getByRole('button', { name: 'Duplicate' })).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'Fill', exact: true })).toBeVisible();
+  await expectNoAxeViolations(page, 'options: selection');
+  await panel.getByRole('button', { name: 'Hide options' }).click();
+  await expectNoAxeViolations(page, 'options: folded');
 });

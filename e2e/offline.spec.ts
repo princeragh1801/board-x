@@ -142,7 +142,7 @@ test('with no network, handwriting in English and Hindi is read on the device', 
   await expect(page.getByTestId('board-root')).toHaveAttribute('data-ready', 'true');
 
   const read = async (word: string, font: string, lang: 'English' | 'Hindi') => {
-    await writeRuns(page, await wordRuns(page, word, font), 300, 200);
+    await writeRuns(page, await wordRuns(page, word, font), 460, 200);
     await page.getByRole('button', { name: 'More tools' }).click();
     await page.getByTestId('tool-search').fill('handwriting');
     await page

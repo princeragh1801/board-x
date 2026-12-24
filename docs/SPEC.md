@@ -121,7 +121,7 @@ BoardX’s edge comes from three headline USPs: **an AI co-teacher that works on
 The test: a teacher who has never seen BoardX writes, erases, adds a page and runs a timer within 5 minutes, without training.
 
 1. **Pick up and write.** Opening the app shows a blank board with the pen ready. No login, no file dialog. The pen writes, a finger moves things, a palm erases, and there are no modes to switch.
-2. **Tools come to you.** A small floating toolbar can be dragged anywhere and minimized, so short teachers and young students can reach everything; it stays where it is put (following the hand is an option in More, off by default — product decision, 2026-12-24). Nothing sits only at the top of a 75" or 86" panel.
+2. **Tools come to you.** A small floating toolbar can be dragged anywhere and minimized, so short teachers and young students can reach everything; it starts as one row at the top centre with the settings panel on the left (product decision, 2026-12-24) and stays where it is put (following the hand is an option in More, off by default — product decision, 2026-12-24). Nothing sits only at the top of a 75" or 86" panel.
 3. **Show less by default.** Each mode shows 6–8 tools. Everything else sits behind one “More” button and a search box (“type ‘timer’”).
 4. **Every action can be undone.** Undo works across pages, and deleted pages can be recovered. Teachers stop being afraid of breaking things.
 5. **Big targets, clear feedback.** Buttons are at least 48 px, gestures have animations, and the board shows what it recognised (e.g. “Shape: triangle”).

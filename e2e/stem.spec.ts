@@ -90,10 +90,11 @@ test('ruler, protractor and compass draw on the board', async ({ page }, testInf
   // Ruler: a wobbly pen along the edge becomes a straight line
   await openTool(page, 'ruler', 'Ruler');
   const edge = (await page.getByTestId('ruler-edge').boundingBox())!;
-  await page.mouse.move(edge.x + 40, edge.y + 14);
+  // (Along its middle: its left end is under the settings panel)
+  await page.mouse.move(edge.x + 200, edge.y + 14);
   await page.mouse.down();
   for (let i = 1; i <= 10; i++)
-    await page.mouse.move(edge.x + 40 + i * 30, edge.y + 14 + (i % 2 ? 8 : -6));
+    await page.mouse.move(edge.x + 200 + i * 30, edge.y + 14 + (i % 2 ? 8 : -6));
   await page.mouse.up();
   const els = await elements(page);
   expect(els).toHaveLength(1);

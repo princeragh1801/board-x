@@ -15,7 +15,7 @@ One app, three modes. Each mode shows at most 8 default tools; everything else i
 ## Ease-of-use principles (apply to every UI change)
 
 1. Pick up and write: opens to a blank board with the pen ready. No login, no file dialog.
-2. Tools come to you: small floating toolbar that stays where the user puts it (drag, minimize; following the hand is opt-in); nothing only at the top of the panel.
+2. Tools come to you: small floating toolbar (one row, starts at the top centre) that stays where the user puts it (drag, minimize; following the hand is opt-in); nothing only at the top of the panel.
 3. Show less by default: 6–8 tools per mode, rest behind one "More" button with search.
 4. Every action can be undone, across pages; deleted pages are recoverable.
 5. Big targets (≥ 48 px) and clear feedback (show what was recognised).

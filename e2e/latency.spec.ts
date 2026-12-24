@@ -20,10 +20,10 @@ interface Report {
 async function writeStrokes(page: Page, strokes = 4, moves = 40) {
   for (let s = 0; s < strokes; s++) {
     const y0 = 220 + s * 90;
-    await page.mouse.move(300, y0);
+    await page.mouse.move(480, y0);
     await page.mouse.down();
     for (let i = 1; i <= moves; i++) {
-      await page.mouse.move(300 + i * 12, y0 + Math.sin(i / 4) * 25);
+      await page.mouse.move(480 + i * 12, y0 + Math.sin(i / 4) * 25);
       await page.waitForTimeout(8);
     }
     await page.mouse.up();

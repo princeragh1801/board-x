@@ -88,7 +88,7 @@ test('business: the start screen goes away when you start writing, and templates
 }, testInfo) => {
   await openBusiness(page);
   await expect(page.getByTestId('template-start')).toBeVisible();
-  await drawStroke(page, 400, 200);
+  await drawStroke(page, 1100, 300);
   await expect(page.getByTestId('template-start')).toHaveCount(0);
   await page.reload();
   await page.waitForFunction(() => !!window.__boardx?.session);

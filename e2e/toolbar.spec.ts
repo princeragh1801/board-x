@@ -80,12 +80,13 @@ test('the toolbar stays put while writing; it follows the hand only when asked; 
     .click();
   await expect(bar).toHaveAttribute('data-follow', 'true');
   await drawStroke(page, 1100, 600);
+  // A row toolbar: to the bottom edge, near the hand
   await expect
-    .poll(async () => (await bar.boundingBox())!.x, { timeout: 3000 })
-    .toBeGreaterThan(1000);
+    .poll(async () => (await bar.boundingBox())!.y, { timeout: 3000 })
+    .toBeGreaterThan(560);
   await page.waitForTimeout(400); // let the move animation finish
   const box = (await bar.boundingBox())!;
-  expect(box.y + box.height / 2).toBeGreaterThan(360); // moved down towards the hand
+  expect(box.x + box.width / 2).toBeGreaterThan(before.x + before.width / 2); // towards the hand
 
   const grip = (await page.getByTestId('toolbar-grip').boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
@@ -110,7 +111,7 @@ test('the toolbar minimizes to a small button and expands again', async ({ page 
   const full = (await bar.boundingBox())!;
   await page.getByRole('button', { name: 'Minimize toolbar' }).click();
   await expect(page.getByRole('button', { name: 'Pen' })).toBeHidden();
-  expect((await bar.boundingBox())!.height).toBeLessThan(full.height / 3);
+  expect((await bar.boundingBox())!.width).toBeLessThan(full.width / 3);
   // The board is still usable with the toolbar minimized
   await drawStroke(page, 640, 300);
   await expect.poll(() => elementCount(page)).toBe(1);

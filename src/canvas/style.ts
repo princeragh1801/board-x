@@ -26,8 +26,6 @@ export const STROKE_STYLES: readonly StrokeStyle[] = ['solid', 'dashed', 'dotted
 export const TEXT_ALIGNS: readonly TextAlign[] = ['left', 'center', 'right'];
 export const ARROW_ENDS: readonly ArrowEnds[] = ['end', 'both', 'start', 'none'];
 export const CORNERS: readonly Corners[] = ['round', 'sharp'];
-/** Fully there down to faint (a watermark, a hint) */
-export const OPACITIES = [100, 75, 50, 25] as const;
 
 export const DEFAULT_STYLE: ItemStyle = {
   strokeColor: '#1e1e1e',
@@ -179,7 +177,10 @@ export function readStyle(el: Record<string, unknown>, base: ItemStyle = DEFAULT
           : 'transparent'
         : base.highlight,
     corners: 'roundness' in el ? (el.roundness ? 'round' : 'sharp') : base.corners,
-    opacity: typeof el.opacity === 'number' ? nearest(OPACITIES, el.opacity) : base.opacity,
+    opacity:
+      typeof el.opacity === 'number'
+        ? Math.min(100, Math.max(0, Math.round(el.opacity)))
+        : base.opacity,
   };
 }
 

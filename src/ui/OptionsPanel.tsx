@@ -13,7 +13,6 @@ import {
   ARROW_ENDS,
   CORNERS,
   FONT_SIZES,
-  OPACITIES,
   STROKE_STYLES,
   STROKE_WIDTHS,
   TEXT_ALIGNS,
@@ -21,7 +20,8 @@ import {
 import { tp, useT, type MessageKey } from '../i18n';
 import { getTool } from '../tools/registry';
 import { Icon, type IconName } from './icons';
-import { placeOptions } from './optionsPlacement';
+import { placePanel } from './optionsPlacement';
+import { loadToolbarPrefs, saveToolbarPrefs } from './toolbarPrefs';
 
 export const FILL_COLORS: { color: string; label: MessageKey }[] = [
   { color: 'transparent', label: 'options.fill.none' },
@@ -81,8 +81,10 @@ const GROUP_LABEL: Record<StyleProp, MessageKey> = {
 };
 
 type Toggle = 'bold' | 'italic' | 'underline' | 'strike';
-const TOGGLES: StyleProp[] = ['bold', 'italic', 'underline', 'strike'];
-const isToggle = (p: StyleProp): p is Toggle => TOGGLES.includes(p);
+const TOGGLES: Toggle[] = ['bold', 'italic', 'underline', 'strike'];
+const isToggle = (p: StyleProp): p is Toggle => (TOGGLES as StyleProp[]).includes(p);
+/** Narrower than this (a phone), the panel starts folded */
+const NARROW = 600;
 
 interface Choice {
   key: string;
@@ -94,11 +96,12 @@ interface Choice {
 }
 
 /**
- * The second bar: options for what is selected (floating just above it, never over it) or for
- * the tool in hand (beside the main toolbar). One compact row: each setting shows its current
- * value and opens its choices; a selection also gets duplicate, front, back and delete.
+ * The settings panel: what is selected, or the tool in hand (the next object). On the left edge
+ * under the main toolbar, like a drawing app's properties panel: one headed section per setting
+ * with every choice in view (no menus to open), opacity as a slider, and for a selection the
+ * layer actions (duplicate, front, back, delete). It folds to its title, remembered.
  */
-export function OptionsBar({
+export function OptionsPanel({
   engine,
   colors,
   toolbar,
@@ -106,15 +109,21 @@ export function OptionsBar({
   engine: CanvasEngine;
   /** Ink colours to offer (they follow the board's colour) */
   colors: readonly { color: string; label: MessageKey }[];
-  /** The main toolbar, to sit beside it */
+  /** The main toolbar, to sit under it */
   toolbar: RefObject<HTMLElement | null>;
 }) {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const [target, setTarget] = useState(() => engine.getStyleTarget());
-  const [open, setOpen] = useState<StyleProp | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [pos, setPos] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const [collapsed, setCollapsedState] = useState(
+    () => loadToolbarPrefs().optionsCollapsed ?? window.innerWidth < NARROW,
+  );
+  const setCollapsed = (on: boolean) => {
+    setCollapsedState(on);
+    saveToolbarPrefs({ optionsCollapsed: on });
+  };
+  const [place, setPlace] = useState<ReturnType<typeof placePanel> | null>(null);
   // Inside the board's main landmark (with the toolbar), not loose in the page
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -123,79 +132,42 @@ export function OptionsBar({
     setHost(toolbar.current?.closest('main') ?? document.querySelector('main') ?? document.body);
   }, [toolbar]);
 
-  useEffect(
-    () =>
-      engine.onStyleTargetChange(() => {
-        setTarget(engine.getStyleTarget());
-        setOpen(null);
-      }),
-    [engine],
-  );
-  // While the selection is dragged or resized the bar steps aside
+  useEffect(() => engine.onStyleTargetChange(() => setTarget(engine.getStyleTarget())), [engine]);
+  // While the selection is dragged or resized the panel steps aside
   useEffect(() => engine.onSceneChange((_, info) => setDragging(!info.settled)), [engine]);
 
-  // Follow the selection (it moves, the board scrolls or zooms) and the toolbar
-  const source = target?.source;
+  // Under the toolbar, wherever it was put (it can be dragged, minimized, or follow the hand)
+  const shown = !!target;
   useLayoutEffect(() => {
-    if (!source || !host) return;
-    const place = () => {
-      const bar = ref.current?.getBoundingClientRect();
-      if (!bar) return;
-      const view = { width: window.innerWidth, height: window.innerHeight };
-      const size = { width: bar.width, height: bar.height };
-      let next: { x: number; y: number; up: boolean } | null = null;
-      if (source === 'selection') {
-        const b = engine.getSelectionBounds();
-        if (b) {
-          const a = engine.sceneToClient(b.x, b.y);
-          const z = engine.sceneToClient(b.x + b.width, b.y + b.height);
-          const p = placeOptions(size, view, {
-            selection: { left: a.x, top: a.y, right: z.x, bottom: z.y },
-          });
-          // Above the selection, choices open upwards so they don't cover it either
-          next = { ...p, up: p.y + size.height <= a.y };
-        }
-      }
-      const tb = toolbar.current?.getBoundingClientRect();
-      if (!next) {
-        // Beside the toolbar; with nothing to stand by, the top-left corner
-        const anchor = tb ?? { left: 0, top: 8, right: 0, bottom: 8 };
-        next = { ...placeOptions(size, view, { toolbar: anchor }), up: false };
-      }
-      setPos((p) =>
-        next && (!p || p.x !== next.x || p.y !== next.y || p.up !== next.up) ? next : p,
+    if (!shown || !host) return;
+    const update = () => {
+      const r = toolbar.current?.getBoundingClientRect();
+      const tb = r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
+      const next = placePanel({ width: window.innerWidth, height: window.innerHeight }, tb);
+      setPlace((p) =>
+        p &&
+        p.left === next.left &&
+        p.top === next.top &&
+        p.bottom === next.bottom &&
+        p.maxHeight === next.maxHeight
+          ? p
+          : next,
       );
     };
-    place();
-    const timer = setInterval(place, 150);
-    window.addEventListener('resize', place);
+    update();
+    const timer = setInterval(update, 200);
+    window.addEventListener('resize', update);
     return () => {
       clearInterval(timer);
-      window.removeEventListener('resize', place);
+      window.removeEventListener('resize', update);
     };
-  }, [engine, source, toolbar, open, host]);
-
-  // A tap elsewhere or Escape closes an open choice
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(null);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  }, [shown, host, toolbar]);
 
   if (!target || !host) return null;
   const { props, style } = target;
   const set = (patch: Partial<ItemStyle>) => {
     engine.setStyle(patch);
     setTarget(engine.getStyleTarget());
-    setOpen(null);
   };
   const toolDef = getTool(engine.getTool());
   const name =
@@ -211,7 +183,7 @@ export function OptionsBar({
       {t('options.sample')}
     </span>
   );
-  const choices = (p: Exclude<StyleProp, Toggle>): Choice[] => {
+  const choices = (p: Exclude<StyleProp, Toggle | 'opacity'>): Choice[] => {
     switch (p) {
       case 'strokeColor':
         return colors.map((c) => ({
@@ -297,25 +269,22 @@ export function OptionsBar({
           patch: { arrowheads: a },
           content: <Icon name={ARROW_ICON[a]} />,
         }));
-      case 'opacity':
-        return OPACITIES.map((n) => ({
-          key: `o${n}`,
-          label: t('options.opacityValue', { n }),
-          pressed: style.opacity === n,
-          patch: { opacity: n },
-          content: (
-            <span className="bx-options__opacity">
-              <span className="bx-color__dot" style={{ opacity: n / 100 }} />
-            </span>
-          ),
-        }));
     }
   };
 
+  /** One headed section; its buttons are a group named by the heading */
+  const section = (key: string, label: string, children: React.ReactNode) => (
+    <div key={key} className="bx-options__section" role="group" aria-label={label}>
+      <h3 className="bx-options__heading" aria-hidden="true">
+        {label}
+      </h3>
+      <div className="bx-options__row">{children}</div>
+    </div>
+  );
   const action = (label: MessageKey, icon: IconName, run: () => void, danger = false) => (
     <button
       key={label}
-      className={`bx-btn bx-options__action${danger ? ' is-danger' : ''}`}
+      className={`bx-btn bx-options__choice${danger ? ' is-danger' : ''}`}
       aria-label={t(label)}
       title={t(label)}
       onClick={run}
@@ -324,84 +293,166 @@ export function OptionsBar({
     </button>
   );
 
-  const bar = (
-    <div
-      ref={ref}
-      className={`bx-options bx-panel${dragging ? ' is-hidden' : ''}${pos?.up ? ' opens-up' : ''}`}
-      role="toolbar"
-      aria-label={t('options.label', { name })}
-      data-testid="options-bar"
-      data-source={target.source}
-      style={pos ? { transform: `translate(${pos.x}px, ${pos.y}px)` } : { visibility: 'hidden' }}
-    >
-      {props.map((p) => {
-        if (isToggle(p)) {
-          // On or off: one tap, no list of choices
-          return (
-            <div key={p} className="bx-options__item">
-              <button
-                className="bx-btn bx-options__chip"
-                aria-label={t(GROUP_LABEL[p])}
-                title={t(GROUP_LABEL[p])}
-                aria-pressed={style[p]}
-                onClick={() => set({ [p]: !style[p] })}
-                data-option={p}
-              >
-                <Icon name={p} />
-              </button>
-            </div>
-          );
-        }
-        const list = choices(p);
-        const current = list.find((c) => c.pressed) ?? list[0];
-        const label = t(GROUP_LABEL[p]);
-        return (
-          <div key={p} className="bx-options__item">
+  const toggles = TOGGLES.filter((p) => props.includes(p));
+  const sections = props.flatMap((p) => {
+    if (isToggle(p)) {
+      // Bold, italic, underline and strikethrough share one row, where the first of them is
+      if (p !== toggles[0]) return [];
+      return [
+        section(
+          'textStyle',
+          t('options.textStyle'),
+          toggles.map((k) => (
             <button
-              className={`bx-btn bx-options__chip ${current.className ?? ''}`}
-              aria-label={`${label}: ${current.label}`}
-              title={label}
-              aria-haspopup="true"
-              aria-expanded={open === p}
-              onClick={() => setOpen(open === p ? null : p)}
-              data-option={p}
+              key={k}
+              className="bx-btn bx-options__choice"
+              aria-label={t(GROUP_LABEL[k])}
+              title={t(GROUP_LABEL[k])}
+              aria-pressed={style[k]}
+              onClick={() => set({ [k]: !style[k] })}
+              data-option={k}
             >
-              {current.content}
+              <Icon name={k} />
             </button>
-            {open === p && (
-              <div className="bx-options__menu bx-panel" role="group" aria-label={label}>
-                {list.map((c) => (
-                  <button
-                    key={c.key}
-                    className={`bx-btn bx-options__choice ${c.className ?? ''}`}
-                    aria-label={c.label}
-                    title={c.label}
-                    aria-pressed={c.pressed}
-                    onClick={() => set(c.patch)}
-                  >
-                    {c.content}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
-      {target.source === 'selection' && (
-        <>
-          {props.length > 0 && <span className="bx-options__sep" aria-hidden="true" />}
-          {action('options.duplicate', 'copy', () => engine.duplicateSelection())}
-          {action('options.front', 'toFront', () => engine.arrangeSelection('front'))}
-          {action('options.back', 'toBack', () => engine.arrangeSelection('back'))}
-          {action(
-            'options.delete',
-            'trash',
-            () => engine.deleteElements(engine.getSelectedIds()),
-            true,
-          )}
-        </>
+          )),
+        ),
+      ];
+    }
+    if (p === 'opacity') {
+      return [
+        section(
+          p,
+          t(GROUP_LABEL[p]),
+          <OpacitySlider
+            label={t(GROUP_LABEL[p])}
+            value={style.opacity}
+            onCommit={(opacity) => set({ opacity })}
+          />,
+        ),
+      ];
+    }
+    return [
+      section(
+        p,
+        t(GROUP_LABEL[p]),
+        choices(p).map((c) => (
+          <button
+            key={c.key}
+            className={`bx-btn bx-options__choice ${c.className ?? ''}`}
+            aria-label={c.label}
+            title={c.label}
+            aria-pressed={c.pressed}
+            onClick={() => set(c.patch)}
+            data-option={p}
+          >
+            {c.content}
+          </button>
+        )),
+      ),
+    ];
+  });
+
+  const panel = (
+    <section
+      ref={ref}
+      className={`bx-options bx-panel${dragging ? ' is-hidden' : ''}${collapsed ? ' is-collapsed' : ''}`}
+      aria-label={t('options.label', { name })}
+      data-testid="options-panel"
+      data-source={target.source}
+      style={
+        place
+          ? {
+              left: place.left,
+              top: place.top ?? undefined,
+              bottom: place.bottom ?? undefined,
+              maxHeight: place.maxHeight,
+            }
+          : { visibility: 'hidden' }
+      }
+    >
+      <div className="bx-options__title">
+        <span className="bx-options__name">{name}</span>
+        <button
+          className="bx-btn bx-options__fold"
+          aria-label={t(collapsed ? 'options.expand' : 'options.collapse')}
+          title={t(collapsed ? 'options.expand' : 'options.collapse')}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed(!collapsed)}
+          data-testid="options-fold"
+        >
+          <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} />
+        </button>
+      </div>
+      {!collapsed && (
+        <div className="bx-options__body">
+          {sections}
+          {target.source === 'selection' &&
+            section('arrange', t('options.arrange'), [
+              action('options.duplicate', 'copy', () => engine.duplicateSelection()),
+              action('options.front', 'toFront', () => engine.arrangeSelection('front')),
+              action('options.back', 'toBack', () => engine.arrangeSelection('back')),
+              action(
+                'options.delete',
+                'trash',
+                () => engine.deleteElements(engine.getSelectedIds()),
+                true,
+              ),
+            ])}
+        </div>
       )}
+    </section>
+  );
+  return createPortal(panel, host);
+}
+
+/**
+ * Opacity from 10 to 100 %. It shows the value while it is dragged and changes the object once,
+ * when let go (or per arrow key), so a drag is one Undo step.
+ */
+function OpacitySlider({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  onCommit: (v: number) => void;
+}) {
+  const t = useT();
+  const ref = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<number | null>(null);
+  const shown = draft ?? value;
+  // The native change event fires once, when the slider is let go (React's onChange fires on
+  // every move)
+  const commit = useRef(onCommit);
+  useLayoutEffect(() => {
+    commit.current = onCommit;
+  });
+  useEffect(() => {
+    const input = ref.current;
+    if (!input) return;
+    const onChange = () => {
+      setDraft(null);
+      commit.current(Number(input.value));
+    };
+    input.addEventListener('change', onChange);
+    return () => input.removeEventListener('change', onChange);
+  }, []);
+  return (
+    <div className="bx-options__slider">
+      <input
+        ref={ref}
+        type="range"
+        min={10}
+        max={100}
+        step={5}
+        value={shown}
+        aria-label={label}
+        aria-valuetext={t('options.opacityValue', { n: shown })}
+        onChange={(e) => setDraft(Number(e.target.value))}
+        data-testid="opacity-slider"
+      />
+      <output className="bx-options__value">{t('options.opacityValue', { n: shown })}</output>
     </div>
   );
-  return createPortal(bar, host);
 }

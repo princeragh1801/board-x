@@ -20,3 +20,21 @@ test('stays inside the viewport', () => {
     y: 1080 - 400 - EDGE_MARGIN,
   });
 });
+
+describe('a row toolbar (one row at the top)', () => {
+  const row = { width: 700, height: 56 };
+
+  test('goes to the bottom edge when the hand is low, centred on the hand', () => {
+    expect(followPosition({ x: 1100, y: 900 }, row, viewport)).toEqual({
+      x: 750,
+      y: 1080 - 56 - EDGE_MARGIN,
+    });
+  });
+
+  test('goes to the top edge when the hand is high, inside the screen', () => {
+    expect(followPosition({ x: 1900, y: 100 }, row, viewport)).toEqual({
+      x: 1920 - 700 - EDGE_MARGIN,
+      y: EDGE_MARGIN,
+    });
+  });
+});

@@ -14,7 +14,7 @@ import { allTools, getTool, searchTools, SHAPE_TOOLS, type ToolDef } from '../to
 import { clampPosition, followPosition, type Point } from './followPosition';
 import { Icon } from './icons';
 import { loadToolbarPrefs, saveToolbarPrefs } from './toolbarPrefs';
-import { OptionsBar } from './OptionsBar';
+import { OptionsPanel } from './OptionsPanel';
 import { isTyping, shortcutFor } from './useToolShortcuts';
 
 /**
@@ -61,8 +61,8 @@ interface Props {
 }
 
 /**
- * Small floating toolbar. It stays where it is put: drag it by its handle anywhere (remembered),
- * or minimize it to one button. "Toolbar follows my hand" in More makes it move to the screen
+ * Small floating toolbar, one row at the top centre. It stays where it is put: drag it by its
+ * handle anywhere (remembered), or minimize it to one button. "Toolbar follows my hand" in More makes it move to the screen
  * edge nearest the hand after each stroke instead (handy on a tall panel); dragging stops that.
  */
 export function Toolbar({
@@ -79,7 +79,7 @@ export function Toolbar({
   const [popover, setPopover] = useState<Popover>(null);
   const [searchByKeyboard, setSearchByKeyboard] = useState(false);
   const [prefs] = useState(loadToolbarPrefs);
-  const [pos, setPos] = useState<Point>(prefs.pos ?? { x: 12, y: 120 });
+  const [pos, setPos] = useState<Point>(prefs.pos ?? { x: 12, y: 12 });
   const [follow, setFollowState] = useState(prefs.follow);
   const [minimized, setMinimizedState] = useState(prefs.minimized);
   const setFollow = (on: boolean) => {
@@ -100,24 +100,35 @@ export function Toolbar({
 
   const size = useCallback(() => {
     const r = ref.current?.getBoundingClientRect();
-    return { width: r?.width || 64, height: r?.height || 480 };
+    return { width: r?.width || 640, height: r?.height || 56 };
   }, []);
   const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 
-  // Start where it was left, or vertically centred on the left edge.
+  // Start where it was left, or centred along the top.
   useLayoutEffect(() => {
     const s = size();
-    const start = prefs.pos ?? { x: 12, y: (window.innerHeight - s.height) / 2 };
     // Needs the measured toolbar size, so it runs after layout.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPos(clampPosition(start, s, viewport()));
+    setPos(prefs.pos ?? { x: (window.innerWidth - s.width) / 2, y: 12 });
   }, [size, prefs]);
 
-  // Expanding at the bottom of the screen: keep the whole toolbar on screen
+  // `pos` is where it was put; it is drawn there, kept on screen for its current size and the
+  // window's. So a size that is only passing (while it lays out, expands or wraps) or a smaller
+  // window for a while doesn't move it for good.
+  const [box, setBox] = useState({ size: { width: 640, height: 56 }, view: viewport() });
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPos((p) => clampPosition(p, size(), viewport()));
-  }, [minimized, size]);
+    const el = ref.current;
+    const measure = () => setBox({ size: size(), view: viewport() });
+    measure();
+    window.addEventListener('resize', measure);
+    const ro = el && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (el) ro?.observe(el);
+    return () => {
+      window.removeEventListener('resize', measure);
+      ro?.disconnect();
+    };
+  }, [size]);
+  const shown = clampPosition(pos, box.size, box.view);
 
   // On a dark board black ink disappears: swap the default black for white (and back)
   useEffect(() => {
@@ -147,13 +158,6 @@ export function Toolbar({
       el.removeEventListener('pointerup', onUp, true);
     };
   }, [engine, follow, size]);
-
-  // Keep it on screen when the window resizes.
-  useEffect(() => {
-    const onResize = () => setPos((p) => clampPosition(p, size(), viewport()));
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [size]);
 
   const run = (def: ToolDef) => {
     setPopover(null);
@@ -209,32 +213,35 @@ export function Toolbar({
   // Drag by the handle.
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const onGripDown = (e: React.PointerEvent) => {
-    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
+    drag.current = { dx: e.clientX - shown.x, dy: e.clientY - shown.y };
+    // Dragging pins it: from now on it moves exactly with the finger (no glide)
+    if (follow) setFollow(false);
     try {
       (e.target as Element).setPointerCapture?.(e.pointerId);
     } catch {
       // No such pointer (synthetic events): the drag still works while over the handle.
     }
   };
+  // The last place it was dragged to (moves are batched: the state may not have caught up yet)
+  const dragged = useRef<Point | null>(null);
   const onGripMove = (e: React.PointerEvent) => {
     if (!drag.current) return;
-    setPos(
-      clampPosition(
-        { x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy },
-        size(),
-        viewport(),
-      ),
+    const next = clampPosition(
+      { x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy },
+      size(),
+      viewport(),
     );
+    dragged.current = next;
+    setPos(next);
   };
   const onGripUp = () => {
-    if (drag.current) {
-      if (follow) setFollow(false);
-      saveToolbarPrefs({ pos });
-    }
+    if (drag.current) saveToolbarPrefs({ pos: dragged.current ?? pos });
     drag.current = null;
+    dragged.current = null;
   };
 
-  const onRightHalf = pos.x > window.innerWidth / 2;
+  // Low on the screen, its popovers open upwards
+  const onLowerHalf = shown.y > window.innerHeight / 2;
   // On a dark board the first colour is white instead of black
   const penColors = darkBoard
     ? PEN_COLORS.map((c) =>
@@ -292,10 +299,10 @@ export function Toolbar({
   return (
     <div
       ref={ref}
-      className={`bx-toolbar bx-panel${onRightHalf ? ' is-right' : ''}${minimized ? ' is-minimized' : ''}`}
-      style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+      className={`bx-toolbar bx-panel${onLowerHalf ? ' is-low' : ''}${minimized ? ' is-minimized' : ''}`}
+      style={{ transform: `translate(${shown.x}px, ${shown.y}px)` }}
       role="toolbar"
-      aria-orientation="vertical"
+      aria-orientation="horizontal"
       aria-label={t('toolbar.label')}
       data-testid="toolbar"
       data-follow={follow ? 'true' : 'false'}
@@ -400,7 +407,7 @@ export function Toolbar({
 
       {popover === 'shapes' && (
         <Popover
-          toolbarY={pos.y}
+          toolbarX={shown.x}
           className="bx-popover--row"
           role="group"
           aria-label={t('toolbar.shapes')}
@@ -426,7 +433,7 @@ export function Toolbar({
       )}
 
       {popover === 'pen' && (
-        <Popover toolbarY={pos.y} role="group" aria-label={t('toolbar.penStyle')}>
+        <Popover toolbarX={shown.x} role="group" aria-label={t('toolbar.penStyle')}>
           <div className="bx-popover__row">
             {penColors.map((c) => (
               <button
@@ -458,13 +465,11 @@ export function Toolbar({
         </Popover>
       )}
 
-      {!minimized && popover === null && (
-        <OptionsBar engine={engine} colors={penColors} toolbar={ref} />
-      )}
+      {!minimized && <OptionsPanel engine={engine} colors={penColors} toolbar={ref} />}
 
       {popover === 'more' && (
         <MorePanel
-          toolbarY={pos.y}
+          toolbarX={shown.x}
           focusSearch={searchByKeyboard}
           onPick={run}
           onClose={() => setPopover(null)}
@@ -474,38 +479,53 @@ export function Toolbar({
   );
 }
 
-/** Popover beside the toolbar, shifted up if needed so it stays inside the viewport. */
+/**
+ * Popover under the toolbar (above it when the toolbar is low on the screen), moved sideways if
+ * needed so it stays inside the screen.
+ */
 function Popover({
-  toolbarY,
+  toolbarX,
   className = '',
   children,
   ...rest
 }: {
-  toolbarY: number;
+  toolbarX: number;
   className?: string;
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLDivElement>) {
   const ref = useRef<HTMLDivElement>(null);
-  const [top, setTop] = useState(0);
+  const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
-    const h = ref.current?.getBoundingClientRect().height ?? 0;
-    const overflow = toolbarY + h + 12 - window.innerHeight;
-    setTop(overflow > 0 ? -Math.min(overflow, Math.max(0, toolbarY - 12)) : 0);
-  }, [toolbarY, children]);
+    const el = ref.current;
+    if (!el) return;
+    // Unshifted it starts at the toolbar's left edge
+    const left = el.parentElement?.getBoundingClientRect().left ?? 0;
+    const right = left + el.getBoundingClientRect().width;
+    const margin = 12;
+    let next = 0;
+    if (right > window.innerWidth - margin) next = window.innerWidth - margin - right;
+    if (left + next < margin) next = margin - left;
+    setShift(next);
+  }, [toolbarX, children]);
   return (
-    <div ref={ref} className={`bx-popover bx-panel ${className}`} style={{ top }} {...rest}>
+    <div
+      ref={ref}
+      className={`bx-popover bx-panel ${className}`}
+      style={{ transform: shift ? `translateX(${shift}px)` : undefined }}
+      {...rest}
+    >
       {children}
     </div>
   );
 }
 
 function MorePanel({
-  toolbarY,
+  toolbarX,
   focusSearch,
   onPick,
   onClose,
 }: {
-  toolbarY: number;
+  toolbarX: number;
   /** Opened from the keyboard: focus the search box (not on touch, where it would pop up the
    * on-screen keyboard) */
   focusSearch: boolean;
@@ -520,7 +540,7 @@ function MorePanel({
 
   return (
     <Popover
-      toolbarY={toolbarY}
+      toolbarX={toolbarX}
       className="bx-more"
       role="dialog"
       aria-label={t('toolbar.more')}

@@ -2608,3 +2608,40 @@ SVG export has the highlight rect.
 for highlighted words there.
 
 **Manual test.** Select a text → Highlight → Light yellow.
+
+## Layout: one-row toolbar at the top, settings panel on the left
+
+**What.** Laid out like a familiar whiteboard app (product decision, 2026-12-24: "Labelled panel"
+and "Horizontal, top centre"). The toolbar is now one row that starts at the top centre; it wraps
+to two rows on a phone. It can still be dragged anywhere, minimized, and follow the hand (for a
+row it goes to the top or bottom edge nearest the hand). Popovers open below it (above it when it
+sits in the lower half) and shift to stay on screen.
+
+The options bar became a **settings panel** on the left: a title (the tool or selection) and
+labelled sections (Colour, Fill, Thickness, Line style, Font, Size, Align, Text style, Highlight,
+Corners, Arrowheads, Opacity, and Arrange for a selection). Opacity is now a slider (10–100 %,
+one Undo step per drag). The panel can be folded to its title; that is remembered, and on a phone
+it starts folded. It sits under widgets and instruments (z-index 29), and hides while drawing.
+
+Notices that sat at the top centre (onboarding card, toasts, import, recording, smart-shape
+toast) moved below the toolbar (`--bx-below-toolbar`).
+
+**Saved places.** A place saved by the old column toolbar is not used (prefs now carry
+`layout: 2`), so everyone starts at the top centre once. The toolbar's saved place is the aim; it
+is only kept on screen when drawn, so a resize never loses it. Fixed: a drag that ended before
+React re-rendered saved the old place; dragging now turns off follow-the-hand at once, so the place
+saved is exactly where it was dropped.
+
+**Check.** Unit tests: panel sections per tool and selection, slider single commit, fold
+remembered and folded on a phone, panel placement, toolbar default place and old saves ignored,
+row follow position. e2e: options.spec rewritten for the panel; tests that drew where the panel or
+toolbar now sit were moved; full Playwright run 110 passed (admin test needs the sync server
+started with `ADMIN_SETUP_CODE`, see earlier notes). New strings `options.textStyle`,
+`options.collapse`, `options.expand` in all 23 locales (model drafts; need native review).
+
+**Limits.** A ruler's left end can sit under the panel; fold the panel or move the ruler.
+
+**Manual test.** Open the board: toolbar at the top centre, "Pen" panel on the left. Pick text:
+font, size, align, text style. Draw a box and select it: fill, corners, Arrange. Drag opacity:
+one Undo undoes it. Fold the panel, reload: still folded. Drag the toolbar to the bottom, reload:
+same place, popovers open upward.

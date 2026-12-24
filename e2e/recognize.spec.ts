@@ -45,11 +45,11 @@ test('smart shapes: a rough circle and box become clean shapes, and one tap brin
   await expect.poll(() => types(page)).toEqual(['ellipse']);
 
   await drawThrough(page, [
-    { x: 260, y: 160 },
-    { x: 470, y: 166 },
-    { x: 466, y: 300 },
-    { x: 255, y: 296 },
-    { x: 262, y: 168 },
+    { x: 820, y: 200 },
+    { x: 1030, y: 206 },
+    { x: 1026, y: 340 },
+    { x: 815, y: 336 },
+    { x: 822, y: 208 },
   ]);
   await expect(page.getByTestId('shape-toast')).toHaveText(/Recognised: rectangle/);
   await expect.poll(() => types(page)).toEqual(['ellipse', 'rectangle']);
@@ -72,7 +72,7 @@ test('smart shapes: a rough circle and box become clean shapes, and one tap brin
   await openTool(page, 'shape', 'Smart shapes');
   await drawThrough(
     page,
-    circle.map((p) => ({ x: p.x - 300, y: p.y + 150 })),
+    circle.map((p) => ({ x: p.x - 160, y: p.y + 200 })),
   );
   await expect.poll(() => types(page)).toEqual(['ellipse', 'freedraw', 'freedraw', 'freedraw']);
 });

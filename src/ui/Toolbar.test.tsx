@@ -218,6 +218,24 @@ describe('toolbar placement', () => {
     return { engine, session, bar, stroke, view };
   }
 
+  test('one row at the top centre; a place saved by the old column toolbar is not used', () => {
+    localStorage.setItem('boardx.toolbar', JSON.stringify({ pos: { x: 300, y: 400 } }));
+    const { bar, view } = withInput();
+    expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
+    // (jsdom measures nothing: the toolbar counts as 640 wide)
+    expect(bar.style.transform).toBe(`translate(${(window.innerWidth - 640) / 2}px, 12px)`);
+    view.unmount();
+    // A place saved by this toolbar is used
+    localStorage.setItem(
+      'boardx.toolbar',
+      JSON.stringify({ layout: 2, pos: { x: 100, y: window.innerHeight - 100 } }),
+    );
+    const again = withInput();
+    expect(again.bar.style.transform).toBe(`translate(100px, ${window.innerHeight - 100}px)`);
+    // Low on the screen, its pop-ups open upwards
+    expect(again.bar).toHaveClass('is-low');
+  });
+
   test('stays where it is while the user writes; follows the hand only when turned on', () => {
     vi.useFakeTimers();
     const { bar, stroke } = withInput();
@@ -272,26 +290,36 @@ test('on a dark board the pen writes white, and black again on a light one', asy
   const { rerender } = render(<Toolbar engine={engine} session={session} darkBoard />);
   expect(engine.getInkStyle().color).toBe('#ffffff');
   const user = userEvent.setup();
+  // The pen's own colours (the settings panel has the same ones)
+  const penColours = () => within(screen.getByRole('group', { name: 'Pen colour and size' }));
   await user.click(screen.getByRole('button', { name: 'Pen' })); // opens colours
-  expect(screen.getByRole('button', { name: 'White' })).toHaveAttribute('aria-pressed', 'true');
+  expect(penColours().getByRole('button', { name: 'White' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   expect(screen.queryByRole('button', { name: 'Black' })).toBeNull();
   // A colour the teacher picked is kept
-  await user.click(screen.getByRole('button', { name: 'Red' }));
+  await user.click(penColours().getByRole('button', { name: 'Red' }));
   rerender(<Toolbar engine={engine} session={session} darkBoard={false} />);
   expect(engine.getInkStyle().color).toBe('#e03131');
   await user.click(screen.getByRole('button', { name: 'Pen' }));
   await user.click(screen.getByRole('button', { name: 'Pen' }));
-  await user.click(screen.getByRole('button', { name: 'Black' }));
+  await user.click(penColours().getByRole('button', { name: 'Black' }));
   rerender(<Toolbar engine={engine} session={session} darkBoard />);
   expect(engine.getInkStyle().color).toBe('#ffffff');
 });
 
-test('the options bar shows for the pen and for text', async () => {
+test('the settings panel shows for the pen and for text, under the toolbar', async () => {
   const { user } = setup();
-  expect(screen.getByTestId('options-bar')).toHaveAccessibleName('Options: Pen');
+  const panel = () => screen.getByTestId('options-panel');
+  expect(panel()).toHaveAccessibleName('Options: Pen');
   await user.click(screen.getByRole('button', { name: 'Text' }));
-  expect(screen.getByTestId('options-bar')).toHaveAccessibleName('Options: Text');
-  // Opening a popover (More) hides it so they never overlap
+  expect(panel()).toHaveAccessibleName('Options: Text');
+  // It sits on the left edge, off the toolbar's pop-ups: opening More keeps it
   await user.click(screen.getByRole('button', { name: 'More tools' }));
-  expect(screen.queryByTestId('options-bar')).toBeNull();
+  expect(panel()).toBeInTheDocument();
+  // Minimizing the toolbar puts the panel away too
+  await user.click(screen.getByRole('button', { name: 'More tools' }));
+  await user.click(screen.getByRole('button', { name: 'Minimize toolbar' }));
+  expect(screen.queryByTestId('options-panel')).toBeNull();
 });

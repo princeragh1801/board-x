@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { drawStroke, openBoard } from './helpers';
 
 const elements = (page: Page) =>
@@ -14,22 +14,40 @@ const elements = (page: Page) =>
     })),
   );
 
-test('options bar: the pen and text tools share a colour; a selected text gets a bigger heading font', async ({
+const panelOf = (page: Page) => page.getByTestId('options-panel');
+/** One headed section of the settings panel */
+const section = (panel: Locator, name: string) => panel.getByRole('group', { name, exact: true });
+const pick = (panel: Locator, group: string, choice: string) =>
+  section(panel, group).getByRole('button', { name: choice, exact: true }).click();
+
+test('settings panel: under the toolbar on the left; the pen and text share a colour; a selected text gets a bigger heading font', async ({
   page,
 }) => {
   await openBoard(page);
-  const bar = page.getByTestId('options-bar');
-  // The pen: colour, thickness and opacity, beside the toolbar
-  await expect(bar).toHaveAccessibleName('Options: Pen');
-  await expect(bar.getByRole('button')).toHaveCount(3);
+  const panel = panelOf(page);
+  // The pen: colour, thickness and opacity, every choice in view
+  await expect(panel).toHaveAccessibleName('Options: Pen');
+  for (const name of ['Colour', 'Thickness', 'Opacity']) {
+    await expect(section(panel, name)).toBeVisible();
+  }
+  await expect(section(panel, 'Colour').getByRole('button')).toHaveCount(6);
+  // On the left edge, just under the toolbar (one row at the top centre)
+  const bar = (await page.getByTestId('toolbar').boundingBox())!;
+  const box = (await panel.boundingBox())!;
+  expect(bar.height).toBeLessThan(80);
+  expect(Math.abs(bar.x + bar.width / 2 - 640)).toBeLessThan(2);
+  expect(box.x).toBe(12);
+  expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+
   await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
-  await expect(bar).toHaveAccessibleName('Options: Text');
-  await bar.getByRole('button', { name: /^Colour/ }).click();
-  await bar.getByRole('button', { name: 'Red' }).click();
+  await expect(panel).toHaveAccessibleName('Options: Text');
+  await pick(panel, 'Colour', 'Red');
   await page.getByTestId('toolbar').locator('[data-tool="pen"]').click();
-  await expect(bar).toHaveAccessibleName('Options: Pen');
+  await expect(panel).toHaveAccessibleName('Options: Pen');
   // The colour is shared with the text tool
-  await expect(bar.getByRole('button', { name: 'Colour: Red' })).toBeVisible();
+  await expect(
+    section(panel, 'Colour').getByRole('button', { name: 'Red', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await drawStroke(page, 700, 400);
   await expect
     .poll(async () => (await elements(page)).map((e) => e.strokeColor))
@@ -45,33 +63,25 @@ test('options bar: the pen and text tools share a colour; a selected text gets a
     const engine = window.__boardx!.engine!;
     engine.select(engine.elementIds().slice(-1));
   });
-  await expect(bar).toHaveAccessibleName('Options: 1 selected');
-  // The bar sits just above the selected text, not over it
-  const box = (await bar.boundingBox())!;
-  const text = await page.evaluate(() => {
-    const engine = window.__boardx!.engine!;
-    const b = engine.getSelectionBounds()!;
-    return engine.sceneToClient(b.x, b.y);
-  });
-  expect(box.y + box.height).toBeLessThanOrEqual(text.y);
-  await bar.getByRole('button', { name: /^Text size/ }).click();
-  await bar.getByRole('button', { name: 'Extra large' }).click();
-  await bar.getByRole('button', { name: /^Font/ }).click();
-  await bar.getByRole('button', { name: 'Heading' }).click();
+  await expect(panel).toHaveAccessibleName('Options: 1 selected');
+  await pick(panel, 'Text size', 'Extra large');
+  await pick(panel, 'Font', 'Heading');
   await expect.poll(async () => (await elements(page))[1].fontSize).toBe(56);
   const after = (await elements(page))[1];
   expect(after.fontFamily).toBe(7);
   // Measured again: the box grew with the text
   expect(after.width).toBeGreaterThan(before.width * 2);
-  await expect(bar.getByRole('button', { name: 'Text size: Extra large' })).toBeVisible();
+  await expect(
+    section(panel, 'Text size').getByRole('button', { name: 'Extra large' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('options bar: fill a shape, duplicate it, undo', async ({ page }) => {
+test('settings panel: fill a shape, sharp corners, duplicate it, undo', async ({ page }) => {
   await openBoard(page);
   await page.getByTestId('toolbar').locator('[data-tool="shapes"]').click();
   await page.getByTestId('toolbar').locator('[data-tool="rectangle"]').click();
-  const bar = page.getByTestId('options-bar');
-  await expect(bar.getByRole('button', { name: /^Fill/ })).toBeVisible();
+  const panel = panelOf(page);
+  await expect(section(panel, 'Fill')).toBeVisible();
   await page.mouse.move(600, 300);
   await page.mouse.down();
   await page.mouse.move(760, 420, { steps: 5 });
@@ -80,31 +90,29 @@ test('options bar: fill a shape, duplicate it, undo', async ({ page }) => {
     const engine = window.__boardx!.engine!;
     engine.select(engine.elementIds());
   });
-  await bar.getByRole('button', { name: /^Fill/ }).click();
-  await bar.getByRole('button', { name: 'Light yellow' }).click();
+  await pick(panel, 'Fill', 'Light yellow');
   await expect.poll(async () => (await elements(page))[0].backgroundColor).toBe('#ffec99');
-  // Sharp corners
-  await bar.getByRole('button', { name: /^Corners/ }).click();
-  await bar.getByRole('button', { name: 'Sharp corners' }).click();
+  await pick(panel, 'Corners', 'Sharp corners');
   await expect
     .poll(() => page.evaluate(() => window.__boardx!.engine!.getScene().elements[0].roundness))
     .toBeNull();
-  await bar.getByRole('button', { name: 'Duplicate' }).click();
+  await pick(panel, 'Arrange', 'Duplicate');
   await expect.poll(async () => (await elements(page)).length).toBe(2);
   expect((await elements(page))[1].backgroundColor).toBe('#ffec99');
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => (await elements(page)).length).toBe(1);
 });
 
-test('options bar: an arrow drawn with both heads and half see-through', async ({ page }) => {
+test('settings panel: an arrow drawn with both heads and half see-through (the slider)', async ({
+  page,
+}) => {
   await openBoard(page);
   await page.getByTestId('toolbar').locator('[data-tool="shapes"]').click();
   await page.getByTestId('toolbar').locator('[data-tool="arrow"]').click();
-  const bar = page.getByTestId('options-bar');
-  await bar.getByRole('button', { name: /^Arrowheads/ }).click();
-  await bar.getByRole('button', { name: 'Arrowheads at both ends' }).click();
-  await bar.getByRole('button', { name: /^Opacity/ }).click();
-  await bar.getByRole('button', { name: '50%' }).click();
+  const panel = panelOf(page);
+  await pick(panel, 'Arrowheads', 'Arrowheads at both ends');
+  await panel.getByRole('slider', { name: 'Opacity' }).fill('50');
+  await expect(section(panel, 'Opacity')).toContainText('50%');
   await page.mouse.move(500, 300);
   await page.mouse.down();
   await page.mouse.move(760, 360, { steps: 5 });
@@ -117,18 +125,23 @@ test('options bar: an arrow drawn with both heads and half see-through', async (
         .map((e) => ({ start: e.startArrowhead, end: e.endArrowhead, opacity: e.opacity })),
     );
   await expect.poll(arrows).toEqual([{ start: 'arrow', end: 'arrow', opacity: 50 }]);
-  // Selected again: the bar shows what it has, and a change goes to it
+  // Selected again: the panel shows what it has, and a change goes to it
   await page.evaluate(() => {
     const engine = window.__boardx!.engine!;
     engine.select(engine.elementIds());
   });
-  await expect(bar.getByRole('button', { name: 'Opacity: 50%' })).toBeVisible();
-  await bar.getByRole('button', { name: /^Arrowheads/ }).click();
-  await bar.getByRole('button', { name: 'No arrowheads' }).click();
+  await expect(panel.getByRole('slider', { name: 'Opacity' })).toHaveValue('50');
+  await pick(panel, 'Arrowheads', 'No arrowheads');
   await expect.poll(arrows).toEqual([{ start: null, end: null, opacity: 50 }]);
+  // One slider move is one Undo step
+  await panel.getByRole('slider', { name: 'Opacity' }).fill('80');
+  await expect.poll(async () => (await arrows())[0].opacity).toBe(80);
+  // (The slider keeps the keyboard, so: the toolbar's Undo)
+  await page.getByTestId('toolbar').locator('[data-tool="undo"]').click();
+  await expect.poll(async () => (await arrows())[0].opacity).toBe(50);
 });
 
-test('options bar: bold, italic, underlined and struck-through text, selected and new', async ({
+test('settings panel: bold, italic, underlined, struck-through and highlighted text, selected and new', async ({
   page,
 }) => {
   await openBoard(page);
@@ -153,36 +166,56 @@ test('options bar: bold, italic, underlined and struck-through text, selected an
     const engine = window.__boardx!.engine!;
     engine.select(engine.elementIds());
   });
-  const bar = page.getByTestId('options-bar');
-  await bar.getByRole('button', { name: 'Bold', exact: true }).click();
+  const panel = panelOf(page);
+  await pick(panel, 'Text style', 'Bold');
   await expect.poll(async () => (await texts())[0].custom.bold).toBe(true);
   // Drawn and measured bold: the box got wider, and keeps its height
   expect((await texts())[0].width).toBeGreaterThan(before);
   expect((await texts())[0].height).toBeGreaterThan(20);
-  await expect(bar.getByRole('button', { name: 'Bold', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    section(panel, 'Text style').getByRole('button', { name: 'Bold', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => (await texts())[0].custom.bold).toBeFalsy();
-  // Underline and strikethrough
-  await bar.getByRole('button', { name: 'Underline', exact: true }).click();
-  await bar.getByRole('button', { name: 'Strikethrough', exact: true }).click();
+  await pick(panel, 'Text style', 'Underline');
+  await pick(panel, 'Text style', 'Strikethrough');
   await expect
     .poll(async () => (await texts())[0].custom)
     .toMatchObject({ underline: true, strike: true });
-  // A highlight colour behind the words
-  await bar.getByRole('button', { name: /^Highlight/ }).click();
-  await bar.getByRole('button', { name: 'Light green' }).click();
+  await pick(panel, 'Highlight', 'Light green');
   await expect.poll(async () => (await texts())[0].custom.highlight).toBe('#b2f2bb');
 
   // New text: italic on the text tool, then type
   await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
-  await bar.getByRole('button', { name: 'Italic', exact: true }).click();
+  await pick(panel, 'Text style', 'Italic');
   await page.mouse.click(600, 450);
   await page.keyboard.type('Leaf');
   await page.keyboard.press('Escape');
   await expect
     .poll(async () => (await texts()).find((t) => t.text === 'Leaf')?.custom.italic)
     .toBe(true);
+});
+
+test('settings panel folds to its title, remembered after a reload', async ({ page }) => {
+  await openBoard(page);
+  const panel = panelOf(page);
+  const open = (await panel.boundingBox())!;
+  await panel.getByRole('button', { name: 'Hide options' }).click();
+  await expect(section(panel, 'Colour')).toHaveCount(0);
+  expect((await panel.boundingBox())!.height).toBeLessThan(open.height / 3);
+  await page.reload();
+  await expect(panel.getByRole('button', { name: 'Show options' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Show options' }).click();
+  await expect(section(panel, 'Colour')).toBeVisible();
+});
+
+test('on a phone the toolbar wraps and the settings panel starts folded', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await openBoard(page);
+  const bar = (await page.getByTestId('toolbar').boundingBox())!;
+  expect(bar.x + bar.width).toBeLessThanOrEqual(390);
+  await expect(panelOf(page).getByRole('button', { name: 'Show options' })).toBeVisible();
+  // Writing still works in the middle of the screen
+  await drawStroke(page, 200, 450, 120);
+  await expect.poll(async () => (await elements(page)).length).toBe(1);
 });

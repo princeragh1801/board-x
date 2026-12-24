@@ -167,7 +167,7 @@ test('lesson replay: record with the microphone, replay stroke by stroke, share 
     const badge = page.getByTestId('recording');
     await expect(badge).toContainText('Recording');
     await expect(badge).not.toContainText('no microphone');
-    for (const x of [400, 600, 800]) {
+    for (const x of [500, 700, 900]) {
       await drawStroke(page, x, 300, 120);
       await page.waitForTimeout(700);
     }

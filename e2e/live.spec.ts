@@ -18,7 +18,7 @@ test('a student joins by code; both edit live and catch up after going offline',
   const student = await studentCtx.newPage();
 
   await openBoard(teacher);
-  await drawStroke(teacher, 400, 300); // already on the board before sharing
+  await drawStroke(teacher, 600, 250); // already on the board before sharing
   await openTool(teacher, 'share', 'Share board live');
   const dialog = teacher.getByTestId('share-dialog');
   await expect(dialog.getByTestId('live-status')).toHaveText(/Waiting for others/);
@@ -47,7 +47,7 @@ test('a student joins by code; both edit live and catch up after going offline',
   await studentCtx.setOffline(true);
   await expect(student.getByTestId('live-badge')).toHaveAttribute('data-status', 'offline');
   await drawStroke(student, 500, 550);
-  await drawStroke(teacher, 300, 550);
+  await drawStroke(teacher, 900, 550);
   expect(await count(student)).toBe(4);
   expect(await count(teacher)).toBe(4);
   await studentCtx.setOffline(false);

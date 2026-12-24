@@ -145,10 +145,11 @@ test('arrowheads: read from both ends, written as both ends', () => {
   expect(fieldsFor('line', { arrowheads: 'both' })).toBeNull();
 });
 
-test('opacity: odd values read as the nearest choice; every kind of object can fade', () => {
+test('opacity: any value (a slider), kept whole and in range; every kind of object can fade', () => {
   expect(readStyle({}).opacity).toBe(100);
-  expect(readStyle({ opacity: 60 }).opacity).toBe(50);
-  expect(readStyle({ opacity: 30 }).opacity).toBe(25);
+  expect(readStyle({ opacity: 60 }).opacity).toBe(60);
+  expect(readStyle({ opacity: 33.4 }).opacity).toBe(33);
+  expect(readStyle({ opacity: 140 }).opacity).toBe(100);
   expect(fieldsFor('image', { opacity: 50 })).toEqual({ opacity: 50 });
   expect(fieldsFor('text', { opacity: 25 })).toEqual({ opacity: 25 });
   expect(fieldsFor('freedraw', { opacity: 75, fontSize: 56 })).toEqual({ opacity: 75 });
