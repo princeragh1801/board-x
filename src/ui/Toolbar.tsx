@@ -14,6 +14,7 @@ import { allTools, getTool, searchTools, SHAPE_TOOLS, type ToolDef } from '../to
 import { clampPosition, followPosition, type Point } from './followPosition';
 import { Icon } from './icons';
 import { loadToolbarPrefs, saveToolbarPrefs } from './toolbarPrefs';
+import { OptionsBar } from './OptionsBar';
 import { isTyping, shortcutFor } from './useToolShortcuts';
 
 /**
@@ -455,6 +456,11 @@ export function Toolbar({
             ))}
           </div>
         </Popover>
+      )}
+
+      {/* Not for the pen: a blank board stays clear (its colours are a tap on the pen away) */}
+      {!minimized && popover === null && tool !== 'pen' && (
+        <OptionsBar engine={engine} colors={penColors} toolbar={ref} />
       )}
 
       {popover === 'more' && (

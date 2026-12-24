@@ -60,6 +60,37 @@ export interface InkStyle {
   width: 1 | 2 | 4;
 }
 
+export type FontId = 'hand' | 'normal' | 'heading' | 'code';
+export type StrokeStyle = 'solid' | 'dashed' | 'dotted';
+export type TextAlign = 'left' | 'center' | 'right';
+
+/** How an object looks: what the options bar shows and changes. */
+export interface ItemStyle {
+  strokeColor: string;
+  /** 'transparent' = no fill */
+  backgroundColor: string;
+  /** 1 = thin, 2 = medium, 4 = bold */
+  strokeWidth: 1 | 2 | 4;
+  strokeStyle: StrokeStyle;
+  fontFamily: FontId;
+  /** Pixels at 100% zoom */
+  fontSize: number;
+  textAlign: TextAlign;
+}
+export type StyleProp = keyof ItemStyle;
+
+/** What the options bar is about right now. */
+export interface StyleTarget {
+  /** Something is selected (or being typed), or the options are for the next object of a tool */
+  source: 'selection' | 'tool';
+  /** The settings that apply, in display order (e.g. text has a font, shapes have a fill) */
+  props: StyleProp[];
+  /** Current values: the first selected object's, or the tool's */
+  style: ItemStyle;
+  /** Selected objects (0 for a tool) */
+  count: number;
+}
+
 export interface Rect {
   x: number;
   y: number;
@@ -245,6 +276,19 @@ export interface CanvasEngine {
   endBatch(): void;
   /** Objects on the current page made with this `role` (see SceneItem), in z-order */
   itemsWithRole(role: string): RoleItem[];
+  /** The options for the selection, or for the current tool; null when there are none */
+  getStyleTarget(): StyleTarget | null;
+  /**
+   * Change how the selection looks (one undoable change), and remember it for the next objects of
+   * those kinds. With nothing selected it only sets the current tool's style.
+   */
+  setStyle(patch: Partial<ItemStyle>): void;
+  /** Fires when the selection, the tool or a style changes */
+  onStyleTargetChange(cb: () => void): () => void;
+  /** Copy the selection a little down and right, and select the copy (one undoable change) */
+  duplicateSelection(): void;
+  /** Move the selection above (front) or below (back) everything else */
+  arrangeSelection(where: 'front' | 'back'): void;
   /** The board's colour behind everything (default white); exports and thumbnails use it */
   setBackground(color: string): void;
   getBackground(): string;

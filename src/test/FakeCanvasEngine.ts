@@ -1,4 +1,14 @@
+import {
+  DEFAULT_STYLE,
+  fieldsFor,
+  mergeProps,
+  propsForTool,
+  propsForType,
+  readStyle,
+} from '../canvas/style';
 import type {
+  ItemStyle,
+  StyleTarget,
   BoardScene,
   CanvasEngine,
   ExportPngOptions,
@@ -30,6 +40,7 @@ export class FakeCanvasEngine implements CanvasEngine {
   setTool(tool: ToolId, _opts?: { immediate?: boolean }) {
     this.tool = tool;
     this.toolListeners.forEach((l) => l(tool));
+    this.styleListeners?.forEach((l) => l());
   }
   getTool() {
     return this.tool;
@@ -156,6 +167,51 @@ export class FakeCanvasEngine implements CanvasEngine {
   select(ids: readonly string[]) {
     this.selectedIds = [...ids];
     this.tool = 'select';
+    this.styleListeners.forEach((l) => l());
+  }
+  item: ItemStyle = { ...DEFAULT_STYLE };
+  styleListeners = new Set<() => void>();
+  private toolStyle(): ItemStyle {
+    return { ...this.item, strokeColor: this.ink.color, strokeWidth: this.ink.width };
+  }
+  getStyleTarget(): StyleTarget | null {
+    const selected = this.scene.elements.filter((e) => this.selectedIds.includes(e.id));
+    if (selected.length) {
+      return {
+        source: 'selection',
+        props: mergeProps(selected.map((e) => propsForType(String(e.type)))),
+        style: readStyle(selected[0] as Record<string, unknown>, this.toolStyle()),
+        count: selected.length,
+      };
+    }
+    const props = propsForTool(this.tool);
+    return props.length ? { source: 'tool', props, style: this.toolStyle(), count: 0 } : null;
+  }
+  setStyle(patch: Partial<ItemStyle>) {
+    const { strokeColor, strokeWidth, ...rest } = patch;
+    this.item = { ...this.item, ...rest };
+    if (strokeColor !== undefined) this.ink = { ...this.ink, color: strokeColor };
+    if (strokeWidth !== undefined) this.ink = { ...this.ink, width: strokeWidth };
+    this.scene = {
+      ...this.scene,
+      elements: this.scene.elements.map((e) => {
+        if (!this.selectedIds.includes(e.id)) return e;
+        const fields = fieldsFor(String(e.type), patch);
+        return fields ? { ...e, ...fields, version: (e.version ?? 0) + 1 } : e;
+      }),
+    };
+    this.styleListeners.forEach((l) => l());
+  }
+  onStyleTargetChange(cb: () => void) {
+    this.styleListeners.add(cb);
+    return () => this.styleListeners.delete(cb);
+  }
+  arranged: string[] = [];
+  duplicateSelection() {
+    this.arranged.push('duplicate');
+  }
+  arrangeSelection(where: 'front' | 'back') {
+    this.arranged.push(where);
   }
   getRenderSurface() {
     return null;

@@ -90,6 +90,15 @@ const paths: Record<string, string> = {
   share:
     'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  alignLeft: 'M4 6h16M4 10h10M4 14h16M4 18h10',
+  alignCenter: 'M4 6h16M7 10h10M4 14h16M7 18h10',
+  alignRight: 'M4 6h16M10 10h10M4 14h16M10 18h10',
+  lineSolid: 'M4 12h16',
+  lineDashed: 'M3 12h4M10 12h4M17 12h4',
+  lineDotted: 'M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01',
+  noFill: 'M5 5h14v14H5zM5 19L19 5',
+  toFront: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  toBack: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   toolbarMinimize: 'M5 12h14',
   toolbarExpand: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h8',
   palette:

@@ -3150,3 +3150,57 @@ form.bx-admin-card {
   border-radius: 6px;
   border: 1px solid rgba(0, 0, 0, 0.35);
 }
+
+/* Options bar: one row, above the selection or beside the toolbar */
+.bx-options {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+  transition: opacity 120ms ease;
+}
+.bx-options.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.bx-options__item {
+  position: relative;
+}
+.bx-options__chip[aria-expanded='true'] {
+  background: var(--bx-accent-soft);
+  color: inherit;
+}
+.bx-options__sep {
+  width: 2px;
+  height: 28px;
+  margin: 0 4px;
+  background: var(--bx-panel-border);
+}
+.bx-options__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  width: max-content;
+}
+.bx-options.opens-up .bx-options__menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.bx-options__choice[aria-pressed='true'] {
+  background: var(--bx-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--bx-accent);
+  color: inherit;
+}
+.bx-options__sample {
+  line-height: 1;
+}

@@ -10,7 +10,11 @@ export interface ToolbarPrefs {
 }
 
 export const TOOLBAR_KEY = 'boardx.toolbar';
-const DEFAULTS: ToolbarPrefs = { follow: false, minimized: false, pos: null };
+const DEFAULTS: ToolbarPrefs = {
+  follow: false,
+  minimized: false,
+  pos: null,
+};
 
 const isPoint = (p: unknown): p is Point =>
   !!p &&

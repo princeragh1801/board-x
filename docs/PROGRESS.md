@@ -2471,3 +2471,39 @@ translations with globs like `[a-z][a-z][a-z]-[A-Z][A-Z]-*.js`. Globs ignore cas
 new build hash (`svg-uG-YuXHZ.js`, MathJax's output) matched and was left out: equations,
 handwriting and photo reading broke offline. They are now filtered with an exact, case-sensitive
 pattern (`manifestTransforms` in `vite.config.ts`).
+
+## Options bar (second bar for the tool or selection)
+
+**What.** A second, compact bar with the options for what the teacher is working on, like a
+contextual toolbar in drawing apps:
+- One row; each setting shows its current value (colour dot, fill, thickness, line style, font
+  sample, size sample, alignment) and a tap opens its choices.
+- Text: colour, font (handwriting, normal, heading, code), size (20, 28, 36, 56 px: big enough
+  for the back of the room) and alignment. Shapes: colour, fill (none or 5 light tints, drawn
+  solid), thickness, solid/dashed/dotted. Arrows and lines: colour, thickness, line style.
+- With a selection it floats just above it (below if there is no room) and never covers it; its
+  choices open away from the selection; it steps aside while the selection is dragged. A
+  selection also gets Duplicate, Bring to front, Send to back and Delete. A shape's label goes
+  with its shape.
+- For the text, shape and line tools it sits beside the main toolbar. Not for the pen: a blank
+  board stays clear (tap the active pen for its colours, as before).
+- Every change is one Undo step and is remembered for the next objects.
+- New text font/size is measured again: a text box fits its words; a shape's label is wrapped
+  again and the shape grows (a long word never breaks in two).
+
+**Engine.** `CanvasEngine` gained `getStyleTarget`, `setStyle`, `onStyleTargetChange`,
+`duplicateSelection` and `arrangeSelection`; which settings fit which objects is plain logic in
+`src/canvas/style.ts`.
+
+**Check.** Unit tests: style rules, the engine against the fake Excalidraw API (target, one-step
+changes with labels, defaults for new objects, duplicate with labels and bindings, front/back),
+the bar (chips, choices, Escape, selection actions), and its placement. e2e (`options.spec.ts`):
+no bar for the pen; colour from the text tool; selected text gets a 56 px heading font and its box
+grows; the bar sits above the selection; fill, duplicate and undo. Axe test for text and a
+selection with the fill choices open.
+
+**Manual test.** Text tool → the bar beside the toolbar → Font → Heading, Size → Extra large,
+then type. Draw a box, select it: the bar appears above it → Fill → light yellow → Duplicate.
+
+**Limits.** No bold/italic or underline (the canvas has no per-word styling). Opacity, rounded
+corners and arrowheads are not offered yet.

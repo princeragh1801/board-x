@@ -285,3 +285,13 @@ test('on a dark board the pen writes white, and black again on a light one', asy
   rerender(<Toolbar engine={engine} session={session} darkBoard />);
   expect(engine.getInkStyle().color).toBe('#ffffff');
 });
+
+test('the options bar stays away for the pen and appears for text', async () => {
+  const { user } = setup();
+  expect(screen.queryByTestId('options-bar')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Text' }));
+  expect(screen.getByTestId('options-bar')).toBeInTheDocument();
+  // Opening a popover (More) hides it so they never overlap
+  await user.click(screen.getByRole('button', { name: 'More tools' }));
+  expect(screen.queryByTestId('options-bar')).toBeNull();
+});

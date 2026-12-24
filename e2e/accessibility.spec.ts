@@ -516,3 +516,19 @@ test('axe: the recap for parents has no violations', async ({ page }) => {
   await page.getByTestId('recap-qr-toggle').click();
   await expectNoAxeViolations(page, 'recap: message and QR');
 });
+
+test('axe: the options bar for text and a selected shape has no violations', async ({ page }) => {
+  await openBoard(page);
+  await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
+  await expect(page.getByTestId('options-bar')).toBeVisible();
+  await expectNoAxeViolations(page, 'options: text');
+  await page.evaluate(() => {
+    const engine = window.__boardx!.engine!;
+    engine.addItems([{ kind: 'rect', rect: { x: 600, y: 300, width: 160, height: 100 } } as never]);
+    engine.select(engine.elementIds());
+  });
+  const bar = page.getByTestId('options-bar');
+  await expect(bar.getByRole('button', { name: 'Duplicate' })).toBeVisible();
+  await bar.getByRole('button', { name: /^Fill/ }).click();
+  await expectNoAxeViolations(page, 'options: selection with fill choices');
+});

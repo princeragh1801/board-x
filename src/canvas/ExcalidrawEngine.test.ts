@@ -240,3 +240,144 @@ test('in-progress changes are reported at most every 250 ms; the finished stroke
     vi.useRealTimers();
   }
 });
+
+describe('options bar support', () => {
+  test('the options follow the tool, and the selection when there is one', () => {
+    const { api, engine } = setup();
+    expect(engine.getStyleTarget()).toMatchObject({
+      source: 'tool',
+      props: ['strokeColor', 'strokeWidth'],
+    });
+    engine.setTool('eraser');
+    expect(engine.getStyleTarget()).toBeNull();
+    api.userDraws({
+      id: 'r1',
+      type: 'rectangle',
+      strokeColor: '#1971c2',
+      boundElements: [{ type: 'text', id: 't1' }],
+    });
+    api.userDraws({ id: 't1', type: 'text', containerId: 'r1', fontFamily: 7, fontSize: 36 });
+    api.appState.selectedElementIds = { r1: true };
+    api.userPicksTool('selection');
+    const target = engine.getStyleTarget()!;
+    expect(target.source).toBe('selection');
+    // The shape and its label count as one object
+    expect(target.count).toBe(1);
+    expect(target.props).toContain('backgroundColor');
+    expect(target.props).toContain('fontSize');
+    expect(target.style).toMatchObject({
+      strokeColor: '#1971c2',
+      fontFamily: 'heading',
+      fontSize: 36,
+    });
+  });
+
+  test('a change applies to the selection and its label in one step, and to the next objects', () => {
+    const { api, engine } = setup();
+    api.userDraws({ id: 'r1', type: 'rectangle', boundElements: [{ type: 'text', id: 't1' }] });
+    api.userDraws({ id: 't1', type: 'text', containerId: 'r1', text: 'Hi', fontSize: 20 });
+    api.userDraws({ id: 'p1', type: 'freedraw' });
+    api.appState.selectedElementIds = { r1: true };
+    const updates = vi.spyOn(api, 'updateScene');
+    engine.setStyle({ strokeColor: '#e03131', backgroundColor: '#ffec99', fontFamily: 'code' });
+    const byId = Object.fromEntries(api.getSceneElements().map((e) => [e.id, e]));
+    expect(byId.r1).toMatchObject({
+      strokeColor: '#e03131',
+      backgroundColor: '#ffec99',
+      fillStyle: 'solid',
+    });
+    expect(byId.t1).toMatchObject({ strokeColor: '#e03131', fontFamily: 8 });
+    expect(byId.p1.strokeColor).toBeUndefined(); // not selected
+    const undoable = updates.mock.calls.filter(
+      ([s]) => (s as { captureUpdate?: string }).captureUpdate === 'IMMEDIATELY',
+    );
+    expect(undoable).toHaveLength(1);
+    // Remembered: the pen colour, and the code font for the next text
+    expect(engine.getInkStyle().color).toBe('#e03131');
+    expect(api.appState.currentItemFontFamily).toBe(8);
+  });
+
+  test('pen strokes are never drawn filled or dashed', () => {
+    const { api, engine } = setup();
+    engine.setTool('rectangle');
+    engine.setStyle({ backgroundColor: '#ffec99', strokeStyle: 'dashed' });
+    expect(api.appState.currentItemBackgroundColor).toBe('#ffec99');
+    expect(api.appState.currentItemStrokeStyle).toBe('dashed');
+    engine.setTool('pen');
+    expect(api.appState.currentItemBackgroundColor).toBe('transparent');
+    expect(api.appState.currentItemStrokeStyle).toBe('solid');
+  });
+
+  test('listeners hear about selection and tool changes, once per change', () => {
+    const { api, engine } = setup();
+    const heard = vi.fn();
+    engine.onStyleTargetChange(heard);
+    api.userDraws({ id: 'a' });
+    heard.mockClear();
+    api.appState.selectedElementIds = { a: true };
+    api.userPicksTool('selection');
+    expect(heard).toHaveBeenCalledTimes(1);
+    api.userPicksTool('selection'); // nothing new
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  test('duplicate copies the selection with its label, offset, and selects the copy', () => {
+    const { api, engine } = setup();
+    api.userDraws({
+      id: 'r1',
+      type: 'rectangle',
+      x: 10,
+      y: 10,
+      index: 'a0',
+      groupIds: [],
+      boundElements: [{ type: 'text', id: 't1' }],
+    });
+    api.userDraws({
+      id: 't1',
+      type: 'text',
+      x: 12,
+      y: 12,
+      index: 'a1',
+      groupIds: [],
+      containerId: 'r1',
+    });
+    api.userDraws({
+      id: 'arrow',
+      type: 'arrow',
+      index: 'a2',
+      groupIds: [],
+      startBinding: { elementId: 'r1' },
+    });
+    api.appState.selectedElementIds = { r1: true };
+    engine.duplicateSelection();
+    const els = api.getSceneElements();
+    expect(els).toHaveLength(5);
+    const [rect, text] = els.slice(3) as Record<string, unknown>[];
+    expect(rect).toMatchObject({ type: 'rectangle', x: 34, y: 34 });
+    expect(rect.id).not.toBe('r1');
+    expect(text).toMatchObject({ type: 'text', containerId: rect.id });
+    expect(rect.boundElements).toEqual([{ type: 'text', id: text.id }]);
+    expect(String(rect.index) > 'a2').toBe(true);
+    expect(api.appState.selectedElementIds).toEqual({ [rect.id as string]: true });
+  });
+
+  test('bring to front and send to back move the selection with its label', () => {
+    const { api, engine } = setup();
+    for (const [id, index] of [
+      ['a', 'a0'],
+      ['b', 'a1'],
+      ['c', 'a2'],
+    ])
+      api.userDraws({ id, index });
+    api.appState.selectedElementIds = { a: true };
+    engine.arrangeSelection('front');
+    let order = api.getSceneElements();
+    expect(order.map((e) => e.id)).toEqual(['b', 'c', 'a']);
+    expect(String(order[2].index) > 'a2').toBe(true);
+    api.appState.selectedElementIds = { c: true };
+    engine.arrangeSelection('back');
+    order = api.getSceneElements();
+    expect(order.map((e) => e.id)).toEqual(['c', 'b', 'a']);
+    expect(String(order[0].index) < 'a1').toBe(true);
+  });
+});
