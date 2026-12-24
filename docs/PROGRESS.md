@@ -2645,3 +2645,31 @@ started with `ADMIN_SETUP_CODE`, see earlier notes). New strings `options.textSt
 font, size, align, text style. Draw a box and select it: fill, corners, Arrange. Drag opacity:
 one Undo undoes it. Fold the panel, reload: still folded. Drag the toolbar to the bottom, reload:
 same place, popovers open upward.
+
+## Spotlight and screen shade: more ways to use them
+
+**What.** Both tools (More → Present) get a settings bar on the right edge, under the toolbar
+(big buttons, ending with Close):
+
+- **Screen shade** can come from the top, bottom, left or right. Its handle sits on the inner
+  edge and moves with the shade; arrow keys work too (the handle is a slider). The side is
+  remembered.
+- **Spotlight** is round, or a **strip** (a wide, low rectangle, sized for one line of text, to
+  read a passage line by line). The strip resizes in width and height from its corner handle and
+  never gets smaller than its handles. Three darkness steps: a little, more (the old default),
+  almost black. Arrow keys move it (Shift for bigger steps) from the move handle and resize it
+  from the resize handle. Shape and darkness are remembered.
+
+The settings panel now sits under these overlays (z-index 14 instead of 29), so a shade covers
+it like the rest of the board and a shade's handle is never hidden under the panel; the toolbar
+still stays on top. 9 new strings in all 23 locales (model drafts; brx, doi, ks, mni, sat least
+sure).
+
+**Check.** Unit tests: shade from each side (size, drag direction, slider orientation, remembered),
+strip spotlight move/resize/minimum, darkness steps remembered, keyboard move and resize.
+e2e: shade from the right revealed by dragging; strip spotlight, write inside it, choices kept
+after a reload. Checked by eye: shade from the right, almost-black strip with ink.
+
+**Manual test.** More → Screen shade → the "from the right" button; drag the handle right. More →
+Spotlight → strip button, darkest dot; aim it at a line of text and write inside it. Reload and
+open both again: same choices.

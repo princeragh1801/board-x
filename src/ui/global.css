@@ -527,19 +527,8 @@ body,
 }
 
 /* Annotation overlays -------------------------------------------------------- */
-.bx-overlay-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: var(--bx-panel);
-  box-shadow: var(--bx-shadow);
-  pointer-events: auto;
-}
 .bx-shade {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
   z-index: 15;
   background: repeating-linear-gradient(0deg, #2b3440 0 6px, #303a47 6px 12px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
@@ -559,6 +548,27 @@ body,
   justify-content: center;
   cursor: ns-resize;
 }
+.bx-shade[data-side='bottom'] .bx-shade__handle {
+  bottom: auto;
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+.bx-shade[data-side='left'] .bx-shade__handle,
+.bx-shade[data-side='right'] .bx-shade__handle {
+  left: auto;
+  right: 0;
+  top: 50%;
+  bottom: auto;
+  width: 56px;
+  height: 120px;
+  transform: translate(50%, -50%);
+  cursor: ew-resize;
+}
+.bx-shade[data-side='right'] .bx-shade__handle {
+  right: auto;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
 .bx-shade__handle:focus-visible {
   outline: none;
   box-shadow: var(--bx-focus);
@@ -568,6 +578,32 @@ body,
   inset: 0;
   z-index: 15;
   pointer-events: none;
+}
+.bx-overlay-bar {
+  position: fixed;
+  top: var(--bx-below-toolbar);
+  right: 12px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bx-panel);
+  box-shadow: var(--bx-shadow);
+  pointer-events: auto;
+}
+.bx-overlay-bar__btn[aria-pressed='true'] {
+  background: var(--bx-accent-soft, #dbe7fd);
+  box-shadow: inset 0 0 0 2px var(--bx-accent, #1f6feb);
+}
+.bx-overlay-bar__dim {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
 }
 .bx-spotlight svg {
   display: block;
@@ -3151,13 +3187,14 @@ form.bx-admin-card {
   border: 1px solid rgba(0, 0, 0, 0.35);
 }
 
-/* Options bar: one row, above the selection or beside the toolbar */
 /* The settings panel: on the left edge under the toolbar, one headed section per setting */
 .bx-options {
   position: fixed;
-  /* Under classroom widgets and instruments (30+): what the teacher put on the board stays
-     usable, and can be dragged off the panel */
-  z-index: 29;
+  /* Under classroom widgets and instruments (30+), so what the teacher put on the board stays
+     usable and can be dragged off the panel; and under the presenter overlays (15: shade,
+     spotlight, magnifier), which cover the panel like the rest of the board so their handles can
+     always be grabbed. */
+  z-index: 14;
   display: flex;
   flex-direction: column;
   width: min(332px, calc(100vw - 24px));

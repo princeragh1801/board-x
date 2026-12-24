@@ -22,6 +22,7 @@ function drag(el: Element, from: [number, number], to: [number, number]) {
 beforeEach(() => {
   window.innerWidth = 1000;
   window.innerHeight = 800;
+  localStorage.clear();
 });
 
 test('screen shade covers most of the board and reveals as its handle is dragged up', async () => {
@@ -52,6 +53,87 @@ test('spotlight moves and resizes with its handles', () => {
   expect(state()).toBe('600,350,160');
   drag(screen.getByTestId('spotlight-resize'), [0, 0], [600, 650]);
   expect(state()).toBe('600,350,300');
+});
+
+test('the shade can come from any side; the side is remembered', async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(<ScreenShade onClose={() => undefined} />);
+  const shade = () => screen.getByTestId('screen-shade');
+  await user.click(screen.getByRole('button', { name: 'Shade from the left' }));
+  expect(shade().dataset.side).toBe('left');
+  expect(shade().style.width).toBe('850px');
+  expect(shade().style.left).toBe('0px');
+  drag(screen.getByTestId('shade-handle'), [850, 400], [550, 420]);
+  expect(shade().style.width).toBe('550px');
+  expect(screen.getByTestId('shade-handle')).toHaveAttribute('aria-orientation', 'horizontal');
+
+  await user.click(screen.getByRole('button', { name: 'Shade from the bottom' }));
+  expect(shade().style.bottom).toBe('0px');
+  expect(shade().style.height).toBe('680px');
+  // From the bottom, dragging the handle down reveals more
+  drag(screen.getByTestId('shade-handle'), [500, 120], [500, 420]);
+  expect(shade().style.height).toBe('380px');
+  expect(screen.getByRole('button', { name: 'Shade from the bottom' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  unmount();
+  render(<ScreenShade onClose={() => undefined} />);
+  expect(shade().dataset.side).toBe('bottom');
+  expect(clampShade(5000, 'right')).toBe(1000);
+});
+
+test('a strip spotlight for one line: moves, resizes and remembers its shape', async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(<Spotlight onClose={() => undefined} />);
+  const state = () => screen.getByTestId('spotlight-state').textContent;
+  await user.click(screen.getByRole('button', { name: 'Strip spotlight' }));
+  expect(screen.getByTestId('spotlight').dataset.shape).toBe('rect');
+  expect(state()).toBe('500,400,300,56');
+  drag(screen.getByTestId('spotlight-move'), [0, 0], [0, 100]);
+  expect(state()).toBe('500,500,300,56');
+  drag(screen.getByTestId('spotlight-resize'), [0, 0], [900, 540]);
+  expect(state()).toBe('500,500,400,40');
+  // Never smaller than its handles
+  drag(screen.getByTestId('spotlight-resize'), [0, 0], [500, 500]);
+  expect(state()).toBe('500,500,60,30');
+  unmount();
+  render(<Spotlight onClose={() => undefined} />);
+  expect(screen.getByTestId('spotlight').dataset.shape).toBe('rect');
+});
+
+test('spotlight darkness has three steps and is remembered', async () => {
+  const user = userEvent.setup();
+  const { unmount, container } = render(<Spotlight onClose={() => undefined} />);
+  const fill = () => container.querySelector('svg > rect')!.getAttribute('fill');
+  expect(fill()).toBe('rgba(0,0,0,0.78)');
+  await user.click(screen.getByRole('button', { name: 'Dim almost black' }));
+  expect(fill()).toBe('rgba(0,0,0,0.94)');
+  expect(screen.getByRole('button', { name: 'Dim almost black' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  unmount();
+  render(<Spotlight onClose={() => undefined} />);
+  expect(screen.getByTestId('spotlight').dataset.dim).toBe('dark');
+});
+
+test('spotlight works from the keyboard: arrows move it and resize it', async () => {
+  const user = userEvent.setup();
+  const onClose = vi.fn();
+  render(<Spotlight onClose={onClose} />);
+  const state = () => screen.getByTestId('spotlight-state').textContent;
+  const move = screen.getByTestId('spotlight-move');
+  fireEvent.keyDown(move, { key: 'ArrowRight' });
+  fireEvent.keyDown(move, { key: 'ArrowUp', shiftKey: true });
+  expect(state()).toBe('520,320,160');
+  fireEvent.keyDown(screen.getByTestId('spotlight-resize'), { key: 'ArrowUp' });
+  expect(state()).toBe('520,320,180');
+  fireEvent.keyDown(screen.getByTestId('spotlight-resize'), { key: 'ArrowLeft' });
+  expect(state()).toBe('520,320,160');
+  await user.click(screen.getByRole('button', { name: 'Close Spotlight' }));
+  expect(onClose).toHaveBeenCalled();
 });
 
 test('magnifier reads the area under the lens at 2×, in surface pixels', () => {

@@ -94,3 +94,47 @@ test('reveal card hides part of an imported page and can be dragged away', async
     .poll(async () => ((await card())!.x as number) - (before.x as number))
     .toBeGreaterThan(200);
 });
+
+test('shade from the side and a strip spotlight; both remember the choice', async ({ page }) => {
+  await openBoard(page);
+  await openTool(page, 'Screen shade');
+  await page.getByRole('button', { name: 'Shade from the right' }).click();
+  const shade = page.getByTestId('screen-shade');
+  const box = (await shade.boundingBox())!;
+  expect(box.x + box.width).toBeCloseTo(1280, 0);
+  expect(box.height).toBeGreaterThan(700);
+  // Drag the handle right to reveal the board
+  const h = (await page.getByTestId('shade-handle').boundingBox())!;
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 400, h.y + h.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect((await shade.boundingBox())!.width).toBeLessThan(box.width - 350);
+  await page.screenshot({ path: 'test-results/annotate-shade-right.png' });
+  await page.getByRole('button', { name: 'Close Screen shade' }).click();
+  await expect(shade).toHaveCount(0);
+
+  await openTool(page, 'Spotlight');
+  await page.getByRole('button', { name: 'Strip spotlight' }).click();
+  await page.getByRole('button', { name: 'Dim almost black' }).click();
+  await expect(page.getByTestId('spotlight')).toHaveAttribute('data-shape', 'rect');
+  // Writing inside the strip still works
+  await page.mouse.move(560, 360);
+  await page.mouse.down();
+  await page.mouse.move(720, 370, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(() => page.evaluate(() => window.__boardx!.engine!.getScene().elements.length))
+    .toBe(1);
+  await page.screenshot({ path: 'test-results/annotate-strip.png' });
+  await page.getByRole('button', { name: 'Close Spotlight' }).click();
+
+  await page.reload();
+  await page.waitForFunction(() => !!window.__boardx?.engine);
+  await openTool(page, 'Spotlight');
+  await expect(page.getByTestId('spotlight')).toHaveAttribute('data-shape', 'rect');
+  await expect(page.getByTestId('spotlight')).toHaveAttribute('data-dim', 'dark');
+  await page.getByRole('button', { name: 'Close Spotlight' }).click();
+  await openTool(page, 'Screen shade');
+  await expect(page.getByTestId('screen-shade')).toHaveAttribute('data-side', 'right');
+});
