@@ -259,6 +259,35 @@ describe('page operations can be undone; deleted pages can be recovered', () => 
     expect(engine.scene.elements).toHaveLength(1);
   });
 
+  test('delete all other pages keeps one, and one undo brings the rest back in place', () => {
+    const { store, engine, session } = setup(4);
+    const [a, b, c, d] = store.pageIds();
+    session.goToPage(a);
+    engine.userDraws();
+    session.goToPage(d);
+    engine.userDraws();
+    expect(session.deleteOtherPages(c)).toBe(3);
+    expect(store.pageIds()).toEqual([c]);
+    expect(session.currentPageId).toBe(c);
+    // Pages with work on them can be recovered later too
+    expect(store.deletedPageIds()).toEqual(expect.arrayContaining([a, d]));
+    session.undo();
+    expect(store.pageIds()).toEqual([a, b, c, d]);
+    expect(session.currentPageId).toBe(d);
+    expect(engine.scene.elements).toHaveLength(1);
+    session.redo();
+    expect(store.pageIds()).toEqual([c]);
+    expect(session.currentPageId).toBe(c);
+  });
+
+  test('delete all other pages does nothing with one page', () => {
+    const { store, session } = setup(1);
+    const [a] = store.pageIds();
+    expect(session.deleteOtherPages()).toBe(0);
+    expect(store.pageIds()).toEqual([a]);
+    expect(session.getState().canUndo).toBe(false);
+  });
+
   test('undo/redo duplicate and move', () => {
     const { store, session } = setup(2);
     const [a, b] = store.pageIds();

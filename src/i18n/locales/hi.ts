@@ -14,6 +14,7 @@ export const hi: Messages = {
   'pages.actions': 'पेज {n} के विकल्प',
   'pages.duplicate': 'कॉपी बनाएँ',
   'pages.delete': 'हटाएँ',
+  'pages.deleteOthers': 'बाकी सभी पेज हटाएँ',
   'pages.moveEarlier': 'पहले ले जाएँ',
   'pages.moveLater': 'बाद में ले जाएँ',
   'pages.recentlyDeleted': 'हाल ही में हटाए गए ({n})',

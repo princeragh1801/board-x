@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'ପୃଷ୍ଠା {n} ର ବିକଳ୍ପ',
   'pages.duplicate': 'ନକଲ କରନ୍ତୁ',
   'pages.delete': 'ହଟାନ୍ତୁ',
+  'pages.deleteOthers': 'ବାକି ସବୁ ପୃଷ୍ଠା ହଟାନ୍ତୁ',
   'pages.moveEarlier': 'ଆଗକୁ ନିଅନ୍ତୁ',
   'pages.moveLater': 'ପଛକୁ ନିଅନ୍ତୁ',
   'pages.recentlyDeleted': 'ନିକଟରେ ହଟାଯାଇଥିବା ({n})',

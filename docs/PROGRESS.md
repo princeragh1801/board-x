@@ -2407,3 +2407,16 @@ product and privacy decision, not built.
 
 **Follow-ups.** Per-child messages (needs the decision above); a school-wide daily digest for the
 principal.
+
+## Delete all other pages
+
+**What.** In the page strip, each page's menu (⋯) has "Delete all other pages". It keeps that
+page, opens it, and deletes every other page. One Undo brings them all back in their places, and
+pages with work on them also appear in "Recently deleted". The item is disabled when the board has
+one page.
+
+**Check.** Unit tests: `BoardSession.deleteOtherPages` (undo/redo, recovery, one-page no-op) and
+the menu item in `PageStrip.test.tsx`. e2e in `undo.spec.ts`.
+
+**Manual test.** Add three pages and draw on two. Pages → ⋯ on page 2 → Delete all other pages:
+the counter shows 1 / 1. Press Undo: all three pages are back.

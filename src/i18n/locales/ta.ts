@@ -14,6 +14,7 @@ export const ta: Messages = {
   'pages.actions': 'பக்கம் {n} விருப்பங்கள்',
   'pages.duplicate': 'நகல் எடு',
   'pages.delete': 'நீக்கு',
+  'pages.deleteOthers': 'மற்ற எல்லாப் பக்கங்களையும் நீக்கு',
   'pages.moveEarlier': 'முன்னே நகர்த்து',
   'pages.moveLater': 'பின்னே நகர்த்து',
   'pages.recentlyDeleted': 'சமீபத்தில் நீக்கியவை ({n})',

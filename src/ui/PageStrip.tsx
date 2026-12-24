@@ -76,6 +76,10 @@ export function PageStrip({ session }: Props) {
                   setMenuFor(null);
                   session.deletePage(id);
                 }}
+                onDeleteOthers={() => {
+                  setMenuFor(null);
+                  session.deleteOtherPages(id);
+                }}
                 onMove={(delta) => session.movePage(id, i + delta)}
               />
             ))}
@@ -231,6 +235,7 @@ interface ThumbProps {
   onMenu: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onDeleteOthers: () => void;
   onMove: (delta: number) => void;
 }
 
@@ -313,6 +318,15 @@ function PageThumb(p: ThumbProps) {
           </button>
           <button role="menuitem" className="bx-menu__item is-danger" onClick={p.onDelete}>
             <Icon name="trash" /> {t('pages.delete')}
+          </button>
+          <button
+            role="menuitem"
+            className="bx-menu__item is-danger"
+            onClick={p.onDeleteOthers}
+            disabled={p.total <= 1}
+            data-testid="delete-other-pages"
+          >
+            <Icon name="trash" /> {t('pages.deleteOthers')}
           </button>
         </AnchoredMenu>
       )}

@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'पन्ना {n} दे विकल्प',
   'pages.duplicate': 'कापी बनाओ',
   'pages.delete': 'मटाओ',
+  'pages.deleteOthers': 'बाकी सारे पन्ने मटाओ',
   'pages.moveEarlier': 'पैह्लें लेई जाओ',
   'pages.moveLater': 'बाद च लेई जाओ',
   'pages.recentlyDeleted': 'हाल च मटाए गेदे ({n})',

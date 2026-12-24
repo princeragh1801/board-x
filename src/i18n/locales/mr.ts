@@ -14,6 +14,7 @@ export const mr: Messages = {
   'pages.actions': 'पान {n} चे पर्याय',
   'pages.duplicate': 'प्रत बनवा',
   'pages.delete': 'काढून टाका',
+  'pages.deleteOthers': 'बाकीची सर्व पाने काढून टाका',
   'pages.moveEarlier': 'आधी हलवा',
   'pages.moveLater': 'नंतर हलवा',
   'pages.recentlyDeleted': 'नुकतीच काढलेली ({n})',

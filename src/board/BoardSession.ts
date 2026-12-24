@@ -295,6 +295,38 @@ export class BoardSession {
     );
   }
 
+  /**
+   * Delete every page except this one and open it. One undo step brings them all back; each also
+   * goes to "Recently deleted". Returns how many pages were deleted.
+   */
+  deleteOtherPages(keepId: string = this.pageId): number {
+    this.flush();
+    if (!this.store.hasPage(keepId)) return 0;
+    const before = this.store.pageIds();
+    const others = before.filter((id) => id !== keepId);
+    if (!others.length) return 0;
+    const from = this.pageId;
+    const apply = () => {
+      this.goToPage(keepId);
+      others.forEach((id) => this.store.deletePage(id));
+    };
+    apply();
+    this.pushPageOp(
+      () => {
+        // Back where each was: restoring in board order puts every page at its old index
+        before.forEach((id, i) => {
+          if (id !== keepId) this.store.restorePage(id, i);
+        });
+        return from;
+      },
+      () => {
+        apply();
+        return keepId;
+      },
+    );
+    return others.length;
+  }
+
   /** Bring back a page from "Recently deleted" (to where it was) and open it. Undoable. */
   restorePage(pageId: string): void {
     this.flush();

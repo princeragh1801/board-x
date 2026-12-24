@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'పేజీ {n} ఎంపికలు',
   'pages.duplicate': 'నకలు చేయి',
   'pages.delete': 'తొలగించు',
+  'pages.deleteOthers': 'మిగతా అన్ని పేజీలను తొలగించు',
   'pages.moveEarlier': 'ముందుకు జరుపు',
   'pages.moveLater': 'వెనక్కి జరుపు',
   'pages.recentlyDeleted': 'ఇటీవల తొలగించినవి ({n})',

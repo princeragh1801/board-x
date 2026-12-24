@@ -79,6 +79,22 @@ test('a deleted page can be restored from "Recently deleted"', async () => {
   expect(screen.queryByTestId('recently-deleted')).not.toBeInTheDocument();
 });
 
+test('page menu deletes all other pages, keeping that one', async () => {
+  const { store, session, user } = setup();
+  session.addPage();
+  session.addPage();
+  const second = store.pageIds()[1];
+  await user.click(screen.getByRole('button', { name: 'Show pages' }));
+  await user.click(screen.getByRole('button', { name: 'Page 2 actions' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Delete all other pages' }));
+  expect(store.pageIds()).toEqual([second]);
+  expect(session.currentPageId).toBe(second);
+  expect(screen.getByTestId('page-counter')).toHaveTextContent('1 / 1');
+  // With one page left there is nothing else to delete
+  await user.click(screen.getByRole('button', { name: 'Page 1 actions' }));
+  expect(screen.getByRole('menuitem', { name: 'Delete all other pages' })).toBeDisabled();
+});
+
 test('empty deleted pages are not offered for recovery', async () => {
   const { session, user } = setup();
   session.addPage();

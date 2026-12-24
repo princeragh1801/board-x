@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'പേജ് {n} ഓപ്ഷനുകൾ',
   'pages.duplicate': 'പകർപ്പെടുക്കുക',
   'pages.delete': 'ഇല്ലാതാക്കുക',
+  'pages.deleteOthers': 'മറ്റെല്ലാ പേജുകളും ഇല്ലാതാക്കുക',
   'pages.moveEarlier': 'മുന്നിലേക്ക് നീക്കുക',
   'pages.moveLater': 'പിന്നിലേക്ക് നീക്കുക',
   'pages.recentlyDeleted': 'അടുത്തിടെ ഇല്ലാതാക്കിയവ ({n})',

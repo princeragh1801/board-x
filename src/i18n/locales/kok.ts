@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'पान {n} चे पर्याय',
   'pages.duplicate': 'प्रत करात',
   'pages.delete': 'काडून उडयात',
+  'pages.deleteOthers': 'उरिल्लीं सगळीं पानां काडून उडयात',
   'pages.moveEarlier': 'फुडें व्हरात',
   'pages.moveLater': 'फाटीं व्हरात',
   'pages.recentlyDeleted': 'आतांच काडून उडयल्लीं ({n})',

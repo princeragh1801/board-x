@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'पृष्ठस्य {n} विकल्पाः',
   'pages.duplicate': 'प्रतिलिपिं करोतु',
   'pages.delete': 'अपनयतु',
+  'pages.deleteOthers': 'अन्यानि सर्वाणि पृष्ठानि अपनयतु',
   'pages.moveEarlier': 'पूर्वं नयतु',
   'pages.moveLater': 'पश्चात् नयतु',
   'pages.recentlyDeleted': 'अधुना अपनीतानि ({n})',

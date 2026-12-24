@@ -12,6 +12,7 @@ export const en = {
   'pages.actions': 'Page {n} actions',
   'pages.duplicate': 'Duplicate',
   'pages.delete': 'Delete',
+  'pages.deleteOthers': 'Delete all other pages',
   'pages.moveEarlier': 'Move earlier',
   'pages.moveLater': 'Move later',
   'pages.recentlyDeleted': 'Recently deleted ({n})',

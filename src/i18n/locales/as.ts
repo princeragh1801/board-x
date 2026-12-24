@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'পৃষ্ঠা {n}ৰ বিকল্প',
   'pages.duplicate': 'নকল কৰক',
   'pages.delete': 'মচক',
+  'pages.deleteOthers': 'বাকী সকলো পৃষ্ঠা মচক',
   'pages.moveEarlier': 'আগলৈ নিয়ক',
   'pages.moveLater': 'পিছলৈ নিয়ক',
   'pages.recentlyDeleted': 'শেহতীয়াকৈ মচা ({n})',

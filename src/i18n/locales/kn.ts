@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'ಪುಟ {n} ಆಯ್ಕೆಗಳು',
   'pages.duplicate': 'ನಕಲು ಮಾಡಿ',
   'pages.delete': 'ಅಳಿಸಿ',
+  'pages.deleteOthers': 'ಉಳಿದ ಎಲ್ಲ ಪುಟಗಳನ್ನು ಅಳಿಸಿ',
   'pages.moveEarlier': 'ಮುಂದಕ್ಕೆ ಸರಿಸಿ',
   'pages.moveLater': 'ಹಿಂದಕ್ಕೆ ಸರಿಸಿ',
   'pages.recentlyDeleted': 'ಇತ್ತೀಚೆಗೆ ಅಳಿಸಿದವು ({n})',

@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'صفحہ {n} کے اختیارات',
   'pages.duplicate': 'نقل بنائیں',
   'pages.delete': 'حذف کریں',
+  'pages.deleteOthers': 'باقی تمام صفحات حذف کریں',
   'pages.moveEarlier': 'پہلے لے جائیں',
   'pages.moveLater': 'بعد میں لے جائیں',
   'pages.recentlyDeleted': 'حال ہی میں حذف شدہ ({n})',

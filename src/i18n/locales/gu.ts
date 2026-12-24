@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'પાનું {n} ના વિકલ્પો',
   'pages.duplicate': 'નકલ બનાવો',
   'pages.delete': 'કાઢી નાખો',
+  'pages.deleteOthers': 'બાકીનાં બધાં પાનાં કાઢી નાખો',
   'pages.moveEarlier': 'આગળ ખસેડો',
   'pages.moveLater': 'પાછળ ખસેડો',
   'pages.recentlyDeleted': 'હમણાં કાઢેલાં ({n})',

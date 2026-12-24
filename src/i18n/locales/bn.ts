@@ -14,6 +14,7 @@ export const bn: Messages = {
   'pages.actions': 'পাতা {n}-এর বিকল্প',
   'pages.duplicate': 'কপি করুন',
   'pages.delete': 'মুছুন',
+  'pages.deleteOthers': 'বাকি সব পাতা মুছুন',
   'pages.moveEarlier': 'আগে সরান',
   'pages.moveLater': 'পরে সরান',
   'pages.recentlyDeleted': 'সম্প্রতি মোছা ({n})',

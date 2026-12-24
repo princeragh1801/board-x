@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'बिलाइ {n} नि सायखनायफोर',
   'pages.duplicate': 'कपि खालाम',
   'pages.delete': 'हुखुमोर',
+  'pages.deleteOthers': 'गुबुन बिलाइ गासैखौ हुखुमोर',
   'pages.moveEarlier': 'सिगाङाव लाबो',
   'pages.moveLater': 'उनाव लाबो',
   'pages.recentlyDeleted': 'दानो हुखुमोरनाय ({n})',

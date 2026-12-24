@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'صفہٕ {n} کِہ کام',
   'pages.duplicate': 'نقل بنٲوِو',
   'pages.delete': 'مِٹٲوِو',
+  'pages.deleteOthers': 'باقی سٲری صفہٕ مِٹٲوِو',
   'pages.moveEarlier': 'بروٚنٛہہ کُن پھیرِو',
   'pages.moveLater': 'پَتہٕ کُن پھیرِو',
   'pages.recentlyDeleted': 'حالے مِٹٲوِمٕتۍ ({n})',

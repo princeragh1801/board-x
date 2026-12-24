@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'صفحي {n} جا عمل',
   'pages.duplicate': 'نقل ٺاهيو',
   'pages.delete': 'ختم ڪريو',
+  'pages.deleteOthers': 'باقي سڀ صفحا ختم ڪريو',
   'pages.moveEarlier': 'اڳيان آڻيو',
   'pages.moveLater': 'پويان ڪريو',
   'pages.recentlyDeleted': 'تازو ختم ٿيل ({n})',

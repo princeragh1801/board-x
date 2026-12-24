@@ -14,6 +14,7 @@ const messages: Messages = {
   'pages.actions': 'ꯂꯃꯥꯏ {n} ꯒꯤ ꯈꯟꯕꯁꯤꯡ',
   'pages.duplicate': 'ꯀꯣꯄꯤ ꯇꯧꯕꯤꯌꯨ',
   'pages.delete': 'ꯃꯨꯠꯊꯠꯄꯤꯌꯨ',
+  'pages.deleteOthers': 'ꯑꯇꯣꯞꯄ ꯂꯃꯥꯏ ꯄꯨꯝꯅꯃꯛ ꯃꯨꯠꯊꯠꯄꯤꯌꯨ',
   'pages.moveEarlier': 'ꯃꯃꯥꯡꯗ ꯂꯦꯡꯍꯟꯕꯤꯌꯨ',
   'pages.moveLater': 'ꯃꯇꯨꯡꯗ ꯂꯦꯡꯍꯟꯕꯤꯌꯨ',
   'pages.recentlyDeleted': 'ꯍꯧꯖꯤꯛ ꯃꯨꯠꯊꯠꯈꯤꯕꯁꯤꯡ ({n})',

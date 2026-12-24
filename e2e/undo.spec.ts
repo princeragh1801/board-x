@@ -31,7 +31,7 @@ test('undo works across pages and brings back a deleted page', async ({ page }) 
   // Delete page 1 from the strip, then get it back from "Recently deleted".
   await page.getByTestId('toggle-pages').click();
   await page.getByRole('button', { name: 'Page 1 actions' }).click();
-  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
   await expect(page.getByTestId('page-counter')).toContainText('1 / 1');
   await page.getByTestId('recently-deleted').click();
   await page.getByTestId('deleted-pages').getByRole('button', { name: 'Restore' }).click();
@@ -43,4 +43,26 @@ test('undo works across pages and brings back a deleted page', async ({ page }) 
   await expect(page.getByTestId('page-counter')).toContainText('/ 1');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByTestId('page-counter')).toContainText('1 / 2');
+});
+
+test('delete all other pages keeps the chosen page; one undo brings the rest back', async ({
+  page,
+}) => {
+  await openBoard(page);
+  await drawStroke(page, 640, 300);
+  await page.getByTestId('add-page').click();
+  await page.getByTestId('add-page').click();
+  await drawStroke(page, 640, 300);
+  await expect(page.getByTestId('page-counter')).toContainText('3 / 3');
+
+  await page.getByTestId('toggle-pages').click();
+  await page.getByRole('button', { name: 'Page 2 actions' }).click();
+  await page.getByRole('menuitem', { name: 'Delete all other pages' }).click();
+  await expect(page.getByTestId('page-counter')).toContainText('1 / 1');
+  await expect.poll(() => elementCount(page)).toBe(0); // page 2 was the blank one
+  // The pages with drawings can also be recovered from "Recently deleted"
+  await expect(page.getByTestId('recently-deleted')).toContainText('Recently deleted (2)');
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.getByTestId('page-counter')).toContainText('/ 3');
 });
