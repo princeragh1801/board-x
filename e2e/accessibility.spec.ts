@@ -517,10 +517,14 @@ test('axe: the recap for parents has no violations', async ({ page }) => {
   await expectNoAxeViolations(page, 'recap: message and QR');
 });
 
-test('axe: the options bar for text and a selected shape has no violations', async ({ page }) => {
+test('axe: the options bar for the pen, text and a selected shape has no violations', async ({
+  page,
+}) => {
   await openBoard(page);
-  await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
   await expect(page.getByTestId('options-bar')).toBeVisible();
+  await expectNoAxeViolations(page, 'options: pen');
+  await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
+  await expect(page.getByTestId('options-bar')).toHaveAccessibleName('Options: Text');
   await expectNoAxeViolations(page, 'options: text');
   await page.evaluate(() => {
     const engine = window.__boardx!.engine!;

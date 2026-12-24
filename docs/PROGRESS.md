@@ -2485,8 +2485,8 @@ contextual toolbar in drawing apps:
   choices open away from the selection; it steps aside while the selection is dragged. A
   selection also gets Duplicate, Bring to front, Send to back and Delete. A shape's label goes
   with its shape.
-- For the text, shape and line tools it sits beside the main toolbar. Not for the pen: a blank
-  board stays clear (tap the active pen for its colours, as before).
+- For the pen, text, shape and line tools it sits beside the main toolbar (the pen: just colour
+  and thickness; tapping the active pen still opens its colours too).
 - Every change is one Undo step and is remembered for the next objects.
 - New text font/size is measured again: a text box fits its words; a shape's label is wrapped
   again and the shape grows (a long word never breaks in two).

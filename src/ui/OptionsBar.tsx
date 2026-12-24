@@ -91,8 +91,9 @@ export function OptionsBar({
   // Inside the board's main landmark (with the toolbar), not loose in the page
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
+    // (On the first render the toolbar's ref isn't set yet; its <main> is already in the page)
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHost(toolbar.current?.closest('main') ?? document.body);
+    setHost(toolbar.current?.closest('main') ?? document.querySelector('main') ?? document.body);
   }, [toolbar]);
 
   useEffect(

@@ -458,8 +458,7 @@ export function Toolbar({
         </Popover>
       )}
 
-      {/* Not for the pen: a blank board stays clear (its colours are a tap on the pen away) */}
-      {!minimized && popover === null && tool !== 'pen' && (
+      {!minimized && popover === null && (
         <OptionsBar engine={engine} colors={penColors} toolbar={ref} />
       )}
 

@@ -14,19 +14,22 @@ const elements = (page: Page) =>
     })),
   );
 
-test('options bar: hidden for the pen; a colour from the text tool; a selected text gets a bigger heading font', async ({
+test('options bar: the pen and text tools share a colour; a selected text gets a bigger heading font', async ({
   page,
 }) => {
   await openBoard(page);
   const bar = page.getByTestId('options-bar');
-  // A blank board with the pen: no bar in the way
-  await expect(bar).toHaveCount(0);
+  // The pen: colour and thickness, beside the toolbar
+  await expect(bar).toHaveAccessibleName('Options: Pen');
+  await expect(bar.getByRole('button')).toHaveCount(2);
   await page.getByTestId('toolbar').locator('[data-tool="text"]').click();
   await expect(bar).toHaveAccessibleName('Options: Text');
   await bar.getByRole('button', { name: /^Colour/ }).click();
   await bar.getByRole('button', { name: 'Red' }).click();
   await page.getByTestId('toolbar').locator('[data-tool="pen"]').click();
-  await expect(bar).toHaveCount(0);
+  await expect(bar).toHaveAccessibleName('Options: Pen');
+  // The colour is shared with the text tool
+  await expect(bar.getByRole('button', { name: 'Colour: Red' })).toBeVisible();
   await drawStroke(page, 700, 400);
   await expect
     .poll(async () => (await elements(page)).map((e) => e.strokeColor))
