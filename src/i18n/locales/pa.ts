@@ -791,6 +791,8 @@ const messages: Messages = {
   'options.corners.sharp': 'ਤਿੱਖੇ ਕੋਨੇ',
   'options.bold': 'ਬੋਲਡ',
   'options.italic': 'ਇਟੈਲਿਕ',
+  'options.underline': 'ਅੰਡਰਲਾਈਨ',
+  'options.strike': 'ਸਟ੍ਰਾਈਕਥਰੂ',
   'color.lightRed': 'ਹਲਕਾ ਲਾਲ',
   'color.lightYellow': 'ਹਲਕਾ ਪੀਲਾ',
   'color.lightGreen': 'ਹਲਕਾ ਹਰਾ',

@@ -812,6 +812,8 @@ const messages: Messages = {
   'options.corners.sharp': 'ᱛᱮᱡ ᱠᱚᱬᱟ',
   'options.bold': 'ᱵᱚᱞᱰ',
   'options.italic': 'ᱤᱴᱟᱞᱤᱠ',
+  'options.underline': 'ᱟᱱᱰᱟᱨᱞᱟᱭᱤᱱ',
+  'options.strike': 'ᱥᱴᱨᱟᱭᱠᱛᱷᱨᱩ',
   'color.lightRed': 'ᱦᱟᱞᱠᱟ ᱟᱨᱟᱜ',
   'color.lightYellow': 'ᱦᱟᱞᱠᱟ ᱥᱟᱥᱟᱝ',
   'color.lightGreen': 'ᱦᱟᱞᱠᱟ ᱦᱟᱹᱨᱭᱟᱹᱲ',

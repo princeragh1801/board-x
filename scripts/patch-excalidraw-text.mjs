@@ -1,8 +1,11 @@
-// Bold and italic text for the canvas. Excalidraw 0.18 has no font weight or style, so this
-// teaches it to read `customData.bold` / `customData.italic` on a text element:
+// Bold, italic, underline and strikethrough text for the canvas. Excalidraw 0.18 has none of
+// them, so this teaches it to read `customData.bold` / `.italic` / `.underline` / `.strike` on a
+// text element:
 //  - the canvas font string (drawing, measuring, wrapping, the text editor),
 //  - measuring a new text element, and reading the size back from a font string,
+//  - drawing a line under / through each line of text, and the same in the text editor,
 //  - SVG export.
+// Later patches may find text an earlier one wrote, so keep them in order.
 // Runs on install (both the dev and prod builds). Safe to run again. If Excalidraw changes and a
 // snippet is not found, it says so and a unit test (textStylePatch.test.ts) fails.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -14,6 +17,20 @@ const dist = join(root, 'node_modules/@excalidraw/excalidraw/dist');
 export const MARKER = '/*boardx-text-style*/';
 
 const W = (c) => `${c}?.italic?"italic ":""}\${${c}?.bold?"bold ":""`;
+
+/**
+ * Draws the underline / strikethrough for one line of text, just drawn at (x, y) on its
+ * baseline, in the text's colour. An expression, so it fits the minified build too.
+ */
+const DECO = (ctx, el, line, x, y) =>
+  `((c,e,t,x,y)=>{const d=e.customData;if(!d||!(d.underline||d.strike))return;` +
+  `const w=c.measureText(t).width,s=e.fontSize,h=Math.max(1,s/(d.bold?11:15)),` +
+  `l=e.textAlign==="center"?x-w/2:e.textAlign==="right"?x-w:x;` +
+  `d.underline&&c.fillRect(l,y+s*0.12,w,h);d.strike&&c.fillRect(l,y-s*0.3,w,h)})` +
+  `(${ctx},${el},${line},${x},${y})`;
+/** CSS text-decoration for an element (the text editor, SVG export) */
+const DECO_CSS = (el) =>
+  `[${el}.customData?.underline&&"underline",${el}.customData?.strike&&"line-through"].filter(Boolean).join(" ")||"none"`;
 
 /** [find, replace] per build; each must occur exactly once in that build's files */
 const PATCHES = {
@@ -34,6 +51,18 @@ const PATCHES = {
       'text.setAttribute("font-family", getFontFamilyString(element));',
       'text.setAttribute("font-family", getFontFamilyString(element));\n          if (element.customData?.bold) text.setAttribute("font-weight", "bold");\n          if (element.customData?.italic) text.setAttribute("font-style", "italic");',
     ],
+    [
+      'if (element.customData?.italic) text.setAttribute("font-style", "italic");',
+      `if (element.customData?.italic) text.setAttribute("font-style", "italic");\n          text.setAttribute("text-decoration", ${DECO_CSS('element')});`,
+    ],
+    [
+      'context.fillText(\n            lines[index],\n            horizontalOffset,\n            index * lineHeightPx + verticalOffset\n          );',
+      `context.fillText(\n            lines[index],\n            horizontalOffset,\n            index * lineHeightPx + verticalOffset\n          );\n          ${DECO('context', 'element', 'lines[index]', 'horizontalOffset', 'index * lineHeightPx + verticalOffset')};`,
+    ],
+    [
+      'Object.assign(editable.style, {\n        font,\n',
+      `Object.assign(editable.style, {\n        font,\n        textDecoration: ${DECO_CSS('updatedTextElement')},\n`,
+    ],
   ],
   prod: [
     ['o=parseFloat(t),i=B6(r,o,n)', 'o=parseFloat(t.replace(/^(italic |bold )+/,"")),i=B6(r,o,n)'],
@@ -48,6 +77,18 @@ const PATCHES = {
     [
       '_.setAttribute("font-family",ea(e)),',
       '_.setAttribute("font-family",ea(e)),e.customData?.bold&&_.setAttribute("font-weight","bold"),e.customData?.italic&&_.setAttribute("font-style","italic"),',
+    ],
+    [
+      'e.customData?.italic&&_.setAttribute("font-style","italic"),',
+      `e.customData?.italic&&_.setAttribute("font-style","italic"),_.setAttribute("text-decoration",${DECO_CSS('e')}),`,
+    ],
+    [
+      'for(let U=0;U<s.length;U++)n.fillText(s[U],d,U*c+l);',
+      `for(let U=0;U<s.length;U++){n.fillText(s[U],d,U*c+l);${DECO('n', 'e', 's[U]', 'd', 'U*c+l')}}`,
+    ],
+    [
+      'Object.assign(d.style,{font:MT,',
+      `Object.assign(d.style,{font:MT,textDecoration:${DECO_CSS('O')},`,
     ],
   ],
 };
@@ -88,6 +129,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       result = `failed: ${e.message}`;
     }
     const ok = result === 'patched' || result === 'already';
-    (ok ? console.log : console.warn)(`Excalidraw ${build} build, bold/italic text: ${result}`);
+    (ok ? console.log : console.warn)(`Excalidraw ${build} build, text styles: ${result}`);
   }
 }

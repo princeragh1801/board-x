@@ -796,6 +796,8 @@ const messages: Messages = {
   'options.corners.sharp': 'চোকা কোণ',
   'options.bold': 'ব’ল্ড',
   'options.italic': 'ইটালিক',
+  'options.underline': 'আণ্ডাৰলাইন',
+  'options.strike': 'ষ্ট্ৰাইকথ্ৰু',
   'color.lightRed': 'পাতল ৰঙা',
   'color.lightYellow': 'পাতল হালধীয়া',
   'color.lightGreen': 'পাতল সেউজীয়া',

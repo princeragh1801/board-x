@@ -795,6 +795,8 @@ const messages: Messages = {
   'options.corners.sharp': 'तोंकदार कोनशे',
   'options.bold': 'बोल्ड',
   'options.italic': 'इटॅलिक',
+  'options.underline': 'अंडरलायन',
+  'options.strike': 'स्ट्रायकथ्रू',
   'color.lightRed': 'फिकट तांबडो',
   'color.lightYellow': 'फिकट हळडुवो',
   'color.lightGreen': 'फिकट पाचवो',

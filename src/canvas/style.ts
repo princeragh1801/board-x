@@ -39,6 +39,8 @@ export const DEFAULT_STYLE: ItemStyle = {
   textAlign: 'left',
   bold: false,
   italic: false,
+  underline: false,
+  strike: false,
   corners: 'round',
   arrowheads: 'end',
   opacity: 100,
@@ -50,6 +52,8 @@ const TEXT_PROPS: StyleProp[] = [
   'fontSize',
   'bold',
   'italic',
+  'underline',
+  'strike',
   'textAlign',
   'opacity',
 ];
@@ -89,6 +93,8 @@ const ORDER: StyleProp[] = [
   'fontSize',
   'bold',
   'italic',
+  'underline',
+  'strike',
   'textAlign',
   'arrowheads',
   'opacity',
@@ -161,13 +167,16 @@ export function readStyle(el: Record<string, unknown>, base: ItemStyle = DEFAULT
     // Kept with the text (the canvas reads them from there)
     bold: el.type === 'text' ? !!textStyleOf(el).bold : base.bold,
     italic: el.type === 'text' ? !!textStyleOf(el).italic : base.italic,
+    underline: el.type === 'text' ? !!textStyleOf(el).underline : base.underline,
+    strike: el.type === 'text' ? !!textStyleOf(el).strike : base.strike,
     corners: 'roundness' in el ? (el.roundness ? 'round' : 'sharp') : base.corners,
     opacity: typeof el.opacity === 'number' ? nearest(OPACITIES, el.opacity) : base.opacity,
   };
 }
 
-function textStyleOf(el: Record<string, unknown>): { bold?: unknown; italic?: unknown } {
-  return (el.customData as { bold?: unknown; italic?: unknown } | null | undefined) ?? {};
+type TextLook = Partial<Record<'bold' | 'italic' | 'underline' | 'strike', unknown>>;
+function textStyleOf(el: Record<string, unknown>): TextLook {
+  return (el.customData as TextLook | null | undefined) ?? {};
 }
 
 /** The engine's corner rounding: rectangles scale it with their size, diamonds with their sides */
@@ -193,7 +202,7 @@ export function fieldsFor(type: string, patch: Partial<ItemStyle>): Fields | nul
       const v = value as ArrowEnds;
       out.startArrowhead = v === 'start' || v === 'both' ? 'arrow' : null;
       out.endArrowhead = v === 'end' || v === 'both' ? 'arrow' : null;
-    } else if (key === 'bold' || key === 'italic') {
+    } else if (key === 'bold' || key === 'italic' || key === 'underline' || key === 'strike') {
       // Only these keys: the engine merges them into the element's other custom data
       out.customData = { ...(out.customData as Record<string, unknown>), [key]: value };
     } else if (key === 'corners') out.roundness = value === 'round' ? ROUND[type] : null;

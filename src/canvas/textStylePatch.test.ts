@@ -11,7 +11,7 @@ const build = (name: string) =>
     .join('\n');
 
 test.each(['dev', 'prod'])(
-  'the %s canvas build draws, measures and exports bold/italic',
+  'the %s canvas build draws, measures and exports bold, italic, underline and strikethrough',
   (name) => {
     const code = build(name);
     expect(code).toContain('/*boardx-text-style*/');
@@ -19,6 +19,10 @@ test.each(['dev', 'prod'])(
     expect(code).toMatch(/customData:\s*\w+\.customData/); // a new text box is measured with it
     // The size is read back from "bold 20px …"
     expect(code).toMatch(/parseFloat\(\w+\.replace\(\/\^\(italic \|bold \)\+\/,\s*""\)\)/);
+    // Underline / strikethrough: drawn after each line, in the editor and in SVG
+    expect(code).toMatch(/fillText\([^;]*\);?\s*\(\(c,e,t,x,y\)=>\{const d=e\.customData;/);
+    expect(code).toMatch(/textDecoration:\s*\[\w+\.customData\?\.underline/);
+    expect(code).toMatch(/"text-decoration",\s*\[\w+\.customData\?\.underline/);
     expect(code).toMatch(/setAttribute\(\s*"font-weight",\s*"bold"\)/); // SVG export
   },
 );

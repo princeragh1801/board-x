@@ -800,6 +800,8 @@ const messages: Messages = {
   'options.corners.sharp': 'കൂർത്ത മൂലകൾ',
   'options.bold': 'ബോൾഡ്',
   'options.italic': 'ഇറ്റാലിക്',
+  'options.underline': 'അണ്ടർലൈൻ',
+  'options.strike': 'സ്ട്രൈക്ക്ത്രൂ',
   'color.lightRed': 'ഇളം ചുവപ്പ്',
   'color.lightYellow': 'ഇളം മഞ്ഞ',
   'color.lightGreen': 'ഇളം പച്ച',

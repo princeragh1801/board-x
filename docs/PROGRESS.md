@@ -2566,3 +2566,23 @@ e2e: selected text made bold gets wider and keeps its height, Undo; new italic t
 the text tool. Checked by eye: regular, bold, italic, bold italic and bold Devanagari.
 
 **Manual test.** Text tool → tap I (italic) → click the board and type. Select a text → tap B.
+
+## Options bar: underline and strikethrough
+
+**What.** Text gets Underline and Strikethrough toggles next to Bold and Italic: on the selected
+text, or on the text tool for the next text box. Every line of the text box gets the line (also
+while typing, and in SVG export); the line follows the text's colour, alignment and size, and is
+thicker for bold text. One Undo step.
+
+**Canvas patch.** Added to `scripts/patch-excalidraw-text.mjs`: after Excalidraw draws each line
+of text it draws the line under / through it (`customData.underline` / `.strike`); the text editor
+and SVG export get `text-decoration`. The patches build on each other, so they run in order; an
+older install gets the new ones on the next `npm install` (or `node scripts/patch-excalidraw-text.mjs`).
+`textStylePatch.test.ts` checks all of them in both builds.
+
+**Check.** Unit tests: style rules, the engine (a new text box gets all four), the bar's toggles,
+the patch. e2e: selected text underlined and struck through. Checked by eye: underline,
+strikethrough, both on bold two-line text, Devanagari, centred text; the editor while typing shows
+the underline.
+
+**Manual test.** Select a text → tap U, then S. Double-click it to edit: still underlined.

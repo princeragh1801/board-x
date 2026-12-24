@@ -166,3 +166,16 @@ test('text: bold and italic switch on and off with one tap', async () => {
   await user.click(within(bar()).getByRole('button', { name: 'Bold' }));
   expect(engine.scene.elements[0].customData).toEqual({ bold: false, italic: true });
 });
+
+test('text: underline and strikethrough are toggles too', async () => {
+  const { engine, user } = setup();
+  engine.scene = { elements: [{ id: 't', type: 'text', text: 'Hi' }], files: {} };
+  act(() => engine.select(['t']));
+  await user.click(within(bar()).getByRole('button', { name: 'Underline' }));
+  await user.click(within(bar()).getByRole('button', { name: 'Strikethrough' }));
+  expect(engine.scene.elements[0].customData).toEqual({ underline: true, strike: true });
+  expect(within(bar()).getByRole('button', { name: 'Strikethrough' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});

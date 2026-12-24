@@ -810,6 +810,8 @@ const messages: Messages = {
   'options.corners.sharp': 'نوکیلے کونے',
   'options.bold': 'جلی',
   'options.italic': 'ترچھا',
+  'options.underline': 'زیر خط',
+  'options.strike': 'قلم زد',
   'color.lightRed': 'ہلکا لال',
   'color.lightYellow': 'ہلکا پیلا',
   'color.lightGreen': 'ہلکا ہرا',

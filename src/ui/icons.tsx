@@ -107,6 +107,9 @@ const paths: Record<string, string> = {
   cornersSharp: 'M5 20V5h14',
   bold: 'M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z',
   italic: 'M10 5h8M6 19h8M14 5l-4 14',
+  underline: 'M7 4v6a5 5 0 0 0 10 0V4M5 20h14',
+  strike:
+    'M16 6.5A4 3 0 0 0 12 4c-2.5 0-4 1.3-4 3 0 1.5 1 2.4 3 3M4 12h16M8 17.5A4 3 0 0 0 12 20c2.5 0 4-1.3 4-3 0-.8-.3-1.5-.9-2',
   toolbarMinimize: 'M5 12h14',
   toolbarExpand: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h8',
   palette:

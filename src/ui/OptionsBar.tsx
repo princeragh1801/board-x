@@ -72,13 +72,16 @@ const GROUP_LABEL: Record<StyleProp, MessageKey> = {
   textAlign: 'options.align',
   bold: 'options.bold',
   italic: 'options.italic',
+  underline: 'options.underline',
+  strike: 'options.strike',
   corners: 'options.corners',
   arrowheads: 'options.arrows',
   opacity: 'options.opacity',
 };
 
-type Toggle = 'bold' | 'italic';
-const isToggle = (p: StyleProp): p is Toggle => p === 'bold' || p === 'italic';
+type Toggle = 'bold' | 'italic' | 'underline' | 'strike';
+const TOGGLES: StyleProp[] = ['bold', 'italic', 'underline', 'strike'];
+const isToggle = (p: StyleProp): p is Toggle => TOGGLES.includes(p);
 
 interface Choice {
   key: string;

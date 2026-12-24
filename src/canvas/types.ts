@@ -79,9 +79,11 @@ export interface ItemStyle {
   /** Pixels at 100% zoom */
   fontSize: number;
   textAlign: TextAlign;
-  /** Text only: the whole text box is bold and/or italic */
+  /** Text only: the whole text box is bold, italic, underlined and/or struck through */
   bold: boolean;
   italic: boolean;
+  underline: boolean;
+  strike: boolean;
   /** Rectangles and diamonds only */
   corners: Corners;
   /** Arrows only */

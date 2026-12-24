@@ -793,6 +793,8 @@ export const bn: Messages = {
   'options.corners.sharp': 'চোখা কোণ',
   'options.bold': 'বোল্ড',
   'options.italic': 'ইটালিক',
+  'options.underline': 'আন্ডারলাইন',
+  'options.strike': 'স্ট্রাইকথ্রু',
   'color.lightRed': 'হালকা লাল',
   'color.lightYellow': 'হালকা হলুদ',
   'color.lightGreen': 'হালকা সবুজ',

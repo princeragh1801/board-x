@@ -358,15 +358,20 @@ describe('options bar support', () => {
     expect(engine.getStyleTarget()!.style).toMatchObject({ bold: true, italic: false });
   });
 
-  test('a new text box gets the remembered bold and italic when typing starts', async () => {
+  test('a new text box gets the remembered bold, italic and lines when typing starts', async () => {
     const { api, engine } = setup();
     engine.setTool('text');
-    engine.setStyle({ bold: true, italic: true });
+    engine.setStyle({ bold: true, italic: true, strike: true });
     api.userDraws({ id: 'n1', type: 'text', text: '' });
     api.appState.editingTextElement = api.getSceneElements().at(-1);
     api.userPicksTool('text');
     await Promise.resolve();
-    expect(api.getSceneElements().at(-1)!.customData).toEqual({ bold: true, italic: true });
+    expect(api.getSceneElements().at(-1)!.customData).toEqual({
+      bold: true,
+      italic: true,
+      underline: false,
+      strike: true,
+    });
     // Text that already has words is left alone
     api.appState.editingTextElement = null;
     api.userPicksTool('selection');

@@ -792,6 +792,8 @@ const messages: Messages = {
   'options.corners.sharp': 'અણીદાર ખૂણા',
   'options.bold': 'બોલ્ડ',
   'options.italic': 'ઇટાલિક',
+  'options.underline': 'અન્ડરલાઇન',
+  'options.strike': 'સ્ટ્રાઇકથ્રૂ',
   'color.lightRed': 'આછો લાલ',
   'color.lightYellow': 'આછો પીળો',
   'color.lightGreen': 'આછો લીલો',

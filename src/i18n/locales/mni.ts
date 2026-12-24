@@ -794,6 +794,8 @@ const messages: Messages = {
   'options.corners.sharp': 'ꯑꯇꯦꯟꯕ ꯀꯣꯟꯅꯥ',
   'options.bold': 'ꯕꯣꯜꯗ',
   'options.italic': 'ꯏꯇꯥꯂꯤꯛ',
+  'options.underline': 'ꯑꯟꯗꯔꯂꯥꯏꯟ',
+  'options.strike': 'ꯁꯠꯔꯥꯏꯛꯊꯔꯨ',
   'color.lightRed': 'ꯃꯆꯨ ꯌꯥꯝꯗꯕ ꯑꯉꯥꯡꯕ',
   'color.lightYellow': 'ꯃꯆꯨ ꯌꯥꯝꯗꯕ ꯍꯪꯒꯝ',
   'color.lightGreen': 'ꯃꯆꯨ ꯌꯥꯝꯗꯕ ꯑꯁꯪꯕ',

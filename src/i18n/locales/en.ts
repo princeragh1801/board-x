@@ -802,6 +802,8 @@ export const en = {
   'options.corners.sharp': 'Sharp corners',
   'options.bold': 'Bold',
   'options.italic': 'Italic',
+  'options.underline': 'Underline',
+  'options.strike': 'Strikethrough',
   'color.lightRed': 'Light red',
   'color.lightYellow': 'Light yellow',
   'color.lightGreen': 'Light green',

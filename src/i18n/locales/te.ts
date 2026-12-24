@@ -791,6 +791,8 @@ const messages: Messages = {
   'options.corners.sharp': 'పదునైన మూలలు',
   'options.bold': 'బోల్డ్',
   'options.italic': 'ఇటాలిక్',
+  'options.underline': 'అండర్‌లైన్',
+  'options.strike': 'స్ట్రైక్‌త్రూ',
   'color.lightRed': 'లేత ఎరుపు',
   'color.lightYellow': 'లేత పసుపు',
   'color.lightGreen': 'లేత ఆకుపచ్చ',

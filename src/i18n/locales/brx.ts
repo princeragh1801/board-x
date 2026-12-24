@@ -798,6 +798,8 @@ const messages: Messages = {
   'options.corners.sharp': 'सुथि कना',
   'options.bold': 'बोल्ड',
   'options.italic': 'इटालिक',
+  'options.underline': 'आन्डारलाइन',
+  'options.strike': 'स्ट्राइकथ्रु',
   'color.lightRed': 'फिका गोजा',
   'color.lightYellow': 'फिका गोमो',
   'color.lightGreen': 'फिका गोथां',

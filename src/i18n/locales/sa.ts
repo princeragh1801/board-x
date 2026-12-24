@@ -793,6 +793,8 @@ const messages: Messages = {
   'options.corners.sharp': 'तीक्ष्णकोणाः',
   'options.bold': 'स्थूलम्',
   'options.italic': 'तिर्यक्',
+  'options.underline': 'अधोरेखा',
+  'options.strike': 'मध्यरेखा',
   'color.lightRed': 'मृदुरक्तः',
   'color.lightYellow': 'मृदुपीतः',
   'color.lightGreen': 'मृदुहरितः',

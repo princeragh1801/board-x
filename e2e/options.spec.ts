@@ -128,7 +128,9 @@ test('options bar: an arrow drawn with both heads and half see-through', async (
   await expect.poll(arrows).toEqual([{ start: null, end: null, opacity: 50 }]);
 });
 
-test('options bar: bold and italic text, for a selection and for new text', async ({ page }) => {
+test('options bar: bold, italic, underlined and struck-through text, selected and new', async ({
+  page,
+}) => {
   await openBoard(page);
   const texts = () =>
     page.evaluate(() =>
@@ -163,6 +165,12 @@ test('options bar: bold and italic text, for a selection and for new text', asyn
   );
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => (await texts())[0].custom.bold).toBeFalsy();
+  // Underline and strikethrough
+  await bar.getByRole('button', { name: 'Underline', exact: true }).click();
+  await bar.getByRole('button', { name: 'Strikethrough', exact: true }).click();
+  await expect
+    .poll(async () => (await texts())[0].custom)
+    .toMatchObject({ underline: true, strike: true });
 
   // New text: italic on the text tool, then type
   await page.getByTestId('toolbar').locator('[data-tool="text"]').click();

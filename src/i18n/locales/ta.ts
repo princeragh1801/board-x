@@ -803,6 +803,8 @@ export const ta: Messages = {
   'options.corners.sharp': 'கூர்மையான மூலைகள்',
   'options.bold': 'தடித்த',
   'options.italic': 'சாய்வு',
+  'options.underline': 'அடிக்கோடு',
+  'options.strike': 'நடுக்கோடு',
   'color.lightRed': 'வெளிர் சிவப்பு',
   'color.lightYellow': 'வெளிர் மஞ்சள்',
   'color.lightGreen': 'வெளிர் பச்சை',

@@ -35,6 +35,8 @@ test('each kind of object gets the settings that fit it', () => {
     'fontSize',
     'bold',
     'italic',
+    'underline',
+    'strike',
     'textAlign',
     'opacity',
   ]);
@@ -50,6 +52,8 @@ test('each kind of object gets the settings that fit it', () => {
     'fontSize',
     'bold',
     'italic',
+    'underline',
+    'strike',
     'textAlign',
     'opacity',
   ]);
@@ -75,6 +79,8 @@ test('a mixed selection offers every setting, in a fixed order', () => {
     'fontSize',
     'bold',
     'italic',
+    'underline',
+    'strike',
     'textAlign',
     'opacity',
   ]);
@@ -171,4 +177,13 @@ test('bold and italic: kept with the text, next to its other custom data', () =>
   });
   expect(fieldsFor('rectangle', { bold: true })).toBeNull();
   expect(propsForTool('text')).toEqual(expect.arrayContaining(['bold', 'italic']));
+});
+
+test('underline and strikethrough: kept with the text like bold and italic', () => {
+  expect(readStyle({ type: 'text', customData: { underline: true } })).toMatchObject({
+    underline: true,
+    strike: false,
+  });
+  expect(fieldsFor('text', { strike: true })).toEqual({ customData: { strike: true } });
+  expect(fieldsFor('arrow', { underline: true })).toBeNull();
 });
