@@ -795,6 +795,8 @@ const messages: Messages = {
   'options.italic': 'तिर्यक्',
   'options.underline': 'अधोरेखा',
   'options.strike': 'मध्यरेखा',
+  'options.highlight': 'प्रकाशनम्',
+  'options.highlight.none': 'प्रकाशनं नास्ति',
   'color.lightRed': 'मृदुरक्तः',
   'color.lightYellow': 'मृदुपीतः',
   'color.lightGreen': 'मृदुहरितः',

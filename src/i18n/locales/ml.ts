@@ -802,6 +802,8 @@ const messages: Messages = {
   'options.italic': 'ഇറ്റാലിക്',
   'options.underline': 'അണ്ടർലൈൻ',
   'options.strike': 'സ്ട്രൈക്ക്ത്രൂ',
+  'options.highlight': 'ഹൈലൈറ്റ്',
+  'options.highlight.none': 'ഹൈലൈറ്റ് ഇല്ല',
   'color.lightRed': 'ഇളം ചുവപ്പ്',
   'color.lightYellow': 'ഇളം മഞ്ഞ',
   'color.lightGreen': 'ഇളം പച്ച',

@@ -793,6 +793,8 @@ export const hi: Messages = {
   'options.italic': 'इटैलिक',
   'options.underline': 'अंडरलाइन',
   'options.strike': 'स्ट्राइकथ्रू',
+  'options.highlight': 'हाइलाइट',
+  'options.highlight.none': 'कोई हाइलाइट नहीं',
   'color.lightRed': 'हल्का लाल',
   'color.lightYellow': 'हल्का पीला',
   'color.lightGreen': 'हल्का हरा',

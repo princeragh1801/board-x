@@ -805,6 +805,8 @@ export const ta: Messages = {
   'options.italic': 'சாய்வு',
   'options.underline': 'அடிக்கோடு',
   'options.strike': 'நடுக்கோடு',
+  'options.highlight': 'சிறப்பிப்பு',
+  'options.highlight.none': 'சிறப்பிப்பு இல்லை',
   'color.lightRed': 'வெளிர் சிவப்பு',
   'color.lightYellow': 'வெளிர் மஞ்சள்',
   'color.lightGreen': 'வெளிர் பச்சை',

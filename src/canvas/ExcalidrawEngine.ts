@@ -160,8 +160,8 @@ export function isSettled(s: {
 /** How often an in-progress edit (stroke, drag, typing) is reported to listeners. */
 export const IN_PROGRESS_INTERVAL = 250;
 
-type TextLook = 'bold' | 'italic' | 'underline' | 'strike';
-const TEXT_LOOKS: TextLook[] = ['bold', 'italic', 'underline', 'strike'];
+type TextLook = 'bold' | 'italic' | 'underline' | 'strike' | 'highlight';
+const TEXT_LOOKS: TextLook[] = ['bold', 'italic', 'underline', 'strike', 'highlight'];
 
 export class ExcalidrawEngine implements CanvasEngine {
   readonly kind = 'excalidraw';
@@ -334,16 +334,18 @@ export class ExcalidrawEngine implements CanvasEngine {
   }
 
   /**
-   * The canvas has no "next text is bold" setting (nor italic, underline, strikethrough): a text box just started (still empty) gets
+   * The canvas has no "next text is bold" setting (nor italic, underline, strikethrough, highlight): a text box just started (still empty) gets
    * the remembered bold/italic when typing begins. Part of creating it, not an Undo step.
    */
   private styleNewText(editing: ExcalidrawElement): void {
     const el = editing as ExcalidrawElement & { text?: string };
-    const custom = (el.customData ?? {}) as Partial<Record<TextLook, boolean>>;
     if (el.type !== 'text' || el.text) return;
-    if (TEXT_LOOKS.every((k) => !!custom[k] === this.item[k])) return;
+    const now = readStyle(el as unknown as Record<string, unknown>);
+    if (TEXT_LOOKS.every((k) => now[k] === this.item[k])) return;
     const customData = { ...el.customData };
-    for (const k of TEXT_LOOKS) customData[k] = this.item[k];
+    for (const k of TEXT_LOOKS) {
+      customData[k] = k === 'highlight' && this.item[k] === 'transparent' ? null : this.item[k];
+    }
     queueMicrotask(() =>
       this.api.updateScene({
         elements: this.api
@@ -394,6 +396,7 @@ export class ExcalidrawEngine implements CanvasEngine {
           italic: text.italic,
           underline: text.underline,
           strike: text.strike,
+          highlight: text.highlight,
           textAlign: text.textAlign,
         },
         count: selected.length,

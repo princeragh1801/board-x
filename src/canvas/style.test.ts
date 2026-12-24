@@ -37,6 +37,7 @@ test('each kind of object gets the settings that fit it', () => {
     'italic',
     'underline',
     'strike',
+    'highlight',
     'textAlign',
     'opacity',
   ]);
@@ -54,6 +55,7 @@ test('each kind of object gets the settings that fit it', () => {
     'italic',
     'underline',
     'strike',
+    'highlight',
     'textAlign',
     'opacity',
   ]);
@@ -81,6 +83,7 @@ test('a mixed selection offers every setting, in a fixed order', () => {
     'italic',
     'underline',
     'strike',
+    'highlight',
     'textAlign',
     'opacity',
   ]);
@@ -186,4 +189,20 @@ test('underline and strikethrough: kept with the text like bold and italic', () 
   });
   expect(fieldsFor('text', { strike: true })).toEqual({ customData: { strike: true } });
   expect(fieldsFor('arrow', { underline: true })).toBeNull();
+});
+
+test('highlight: a colour kept with the text; none is stored as nothing', () => {
+  expect(readStyle({ type: 'text', customData: { highlight: '#ffec99' } }).highlight).toBe(
+    '#ffec99',
+  );
+  expect(readStyle({ type: 'text', customData: { highlight: null } }).highlight).toBe(
+    'transparent',
+  );
+  expect(fieldsFor('text', { highlight: '#b2f2bb' })).toEqual({
+    customData: { highlight: '#b2f2bb' },
+  });
+  expect(fieldsFor('text', { highlight: 'transparent' })).toEqual({
+    customData: { highlight: null },
+  });
+  expect(fieldsFor('rectangle', { highlight: '#b2f2bb' })).toBeNull();
 });

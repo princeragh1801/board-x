@@ -804,6 +804,8 @@ export const en = {
   'options.italic': 'Italic',
   'options.underline': 'Underline',
   'options.strike': 'Strikethrough',
+  'options.highlight': 'Highlight',
+  'options.highlight.none': 'No highlight',
   'color.lightRed': 'Light red',
   'color.lightYellow': 'Light yellow',
   'color.lightGreen': 'Light green',

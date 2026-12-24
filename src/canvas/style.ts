@@ -41,6 +41,7 @@ export const DEFAULT_STYLE: ItemStyle = {
   italic: false,
   underline: false,
   strike: false,
+  highlight: 'transparent',
   corners: 'round',
   arrowheads: 'end',
   opacity: 100,
@@ -54,6 +55,7 @@ const TEXT_PROPS: StyleProp[] = [
   'italic',
   'underline',
   'strike',
+  'highlight',
   'textAlign',
   'opacity',
 ];
@@ -95,6 +97,7 @@ const ORDER: StyleProp[] = [
   'italic',
   'underline',
   'strike',
+  'highlight',
   'textAlign',
   'arrowheads',
   'opacity',
@@ -169,12 +172,18 @@ export function readStyle(el: Record<string, unknown>, base: ItemStyle = DEFAULT
     italic: el.type === 'text' ? !!textStyleOf(el).italic : base.italic,
     underline: el.type === 'text' ? !!textStyleOf(el).underline : base.underline,
     strike: el.type === 'text' ? !!textStyleOf(el).strike : base.strike,
+    highlight:
+      el.type === 'text'
+        ? typeof textStyleOf(el).highlight === 'string'
+          ? (textStyleOf(el).highlight as string)
+          : 'transparent'
+        : base.highlight,
     corners: 'roundness' in el ? (el.roundness ? 'round' : 'sharp') : base.corners,
     opacity: typeof el.opacity === 'number' ? nearest(OPACITIES, el.opacity) : base.opacity,
   };
 }
 
-type TextLook = Partial<Record<'bold' | 'italic' | 'underline' | 'strike', unknown>>;
+type TextLook = Partial<Record<'bold' | 'italic' | 'underline' | 'strike' | 'highlight', unknown>>;
 function textStyleOf(el: Record<string, unknown>): TextLook {
   return (el.customData as TextLook | null | undefined) ?? {};
 }
@@ -205,6 +214,9 @@ export function fieldsFor(type: string, patch: Partial<ItemStyle>): Fields | nul
     } else if (key === 'bold' || key === 'italic' || key === 'underline' || key === 'strike') {
       // Only these keys: the engine merges them into the element's other custom data
       out.customData = { ...(out.customData as Record<string, unknown>), [key]: value };
+    } else if (key === 'highlight') {
+      const highlight = value === 'transparent' ? null : value;
+      out.customData = { ...(out.customData as Record<string, unknown>), highlight };
     } else if (key === 'corners') out.roundness = value === 'round' ? ROUND[type] : null;
     else out[key] = value as string | number;
     // A fill is drawn solid (not the hand-drawn hatching), so it reads well on a panel

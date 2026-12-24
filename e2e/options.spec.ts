@@ -141,7 +141,7 @@ test('options bar: bold, italic, underlined and struck-through text, selected an
           text: e.text as string,
           width: e.width as number,
           height: e.height as number,
-          custom: (e.customData ?? {}) as { bold?: boolean; italic?: boolean },
+          custom: (e.customData ?? {}) as Record<string, unknown>,
         })),
     );
   await page.evaluate(() =>
@@ -171,6 +171,10 @@ test('options bar: bold, italic, underlined and struck-through text, selected an
   await expect
     .poll(async () => (await texts())[0].custom)
     .toMatchObject({ underline: true, strike: true });
+  // A highlight colour behind the words
+  await bar.getByRole('button', { name: /^Highlight/ }).click();
+  await bar.getByRole('button', { name: 'Light green' }).click();
+  await expect.poll(async () => (await texts())[0].custom.highlight).toBe('#b2f2bb');
 
   // New text: italic on the text tool, then type
   await page.getByTestId('toolbar').locator('[data-tool="text"]').click();

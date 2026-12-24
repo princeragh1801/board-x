@@ -797,6 +797,8 @@ const messages: Messages = {
   'options.italic': 'छड्के',
   'options.underline': 'रेखाङ्कन',
   'options.strike': 'काटिएको',
+  'options.highlight': 'हाइलाइट',
+  'options.highlight.none': 'हाइलाइट छैन',
   'color.lightRed': 'हल्का रातो',
   'color.lightYellow': 'हल्का पहेँलो',
   'color.lightGreen': 'हल्का हरियो',

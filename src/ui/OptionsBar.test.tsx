@@ -179,3 +179,16 @@ test('text: underline and strikethrough are toggles too', async () => {
     'true',
   );
 });
+
+test('text: a highlight colour behind the words, or none', async () => {
+  const { engine, user } = setup();
+  engine.scene = { elements: [{ id: 't', type: 'text', text: 'Hi' }], files: {} };
+  act(() => engine.select(['t']));
+  await user.click(chip(/^Highlight: No highlight/));
+  await user.click(within(bar()).getByRole('button', { name: 'Light yellow' }));
+  expect(engine.scene.elements[0].customData).toEqual({ highlight: '#ffec99' });
+  expect(chip(/^Highlight: Light yellow/)).toBeInTheDocument();
+  await user.click(chip(/^Highlight/));
+  await user.click(within(bar()).getByRole('button', { name: 'No highlight' }));
+  expect(engine.scene.elements[0].customData).toEqual({ highlight: null });
+});

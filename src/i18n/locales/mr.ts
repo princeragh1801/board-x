@@ -795,6 +795,8 @@ export const mr: Messages = {
   'options.italic': 'तिरपा',
   'options.underline': 'अधोरेखित',
   'options.strike': 'खोडलेला',
+  'options.highlight': 'हायलाइट',
+  'options.highlight.none': 'हायलाइट नाही',
   'color.lightRed': 'फिकट लाल',
   'color.lightYellow': 'फिकट पिवळा',
   'color.lightGreen': 'फिकट हिरवा',

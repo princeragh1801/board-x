@@ -795,6 +795,8 @@ export const bn: Messages = {
   'options.italic': 'ইটালিক',
   'options.underline': 'আন্ডারলাইন',
   'options.strike': 'স্ট্রাইকথ্রু',
+  'options.highlight': 'হাইলাইট',
+  'options.highlight.none': 'হাইলাইট নেই',
   'color.lightRed': 'হালকা লাল',
   'color.lightYellow': 'হালকা হলুদ',
   'color.lightGreen': 'হালকা সবুজ',

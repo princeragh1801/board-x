@@ -84,6 +84,8 @@ export interface ItemStyle {
   italic: boolean;
   underline: boolean;
   strike: boolean;
+  /** Text only: a marker colour behind the words ('transparent' = none) */
+  highlight: string;
   /** Rectangles and diamonds only */
   corners: Corners;
   /** Arrows only */

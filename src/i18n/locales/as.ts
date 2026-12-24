@@ -798,6 +798,8 @@ const messages: Messages = {
   'options.italic': 'ইটালিক',
   'options.underline': 'আণ্ডাৰলাইন',
   'options.strike': 'ষ্ট্ৰাইকথ্ৰু',
+  'options.highlight': 'হাইলাইট',
+  'options.highlight.none': 'হাইলাইট নাই',
   'color.lightRed': 'পাতল ৰঙা',
   'color.lightYellow': 'পাতল হালধীয়া',
   'color.lightGreen': 'পাতল সেউজীয়া',

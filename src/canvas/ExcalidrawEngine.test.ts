@@ -371,6 +371,7 @@ describe('options bar support', () => {
       italic: true,
       underline: false,
       strike: true,
+      highlight: null,
     });
     // Text that already has words is left alone
     api.appState.editingTextElement = null;

@@ -800,6 +800,8 @@ const messages: Messages = {
   'options.italic': 'इटालिक',
   'options.underline': 'आन्डारलाइन',
   'options.strike': 'स्ट्राइकथ्रु',
+  'options.highlight': 'हाइलाइट',
+  'options.highlight.none': 'हाइलाइट गैया',
   'color.lightRed': 'फिका गोजा',
   'color.lightYellow': 'फिका गोमो',
   'color.lightGreen': 'फिका गोथां',

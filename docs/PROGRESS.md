@@ -2586,3 +2586,25 @@ strikethrough, both on bold two-line text, Devanagari, centred text; the editor 
 the underline.
 
 **Manual test.** Select a text → tap U, then S. Double-click it to edit: still underlined.
+
+## Options bar: text highlight colour
+
+**What.** Text gets a Highlight setting: a light marker colour (yellow, green, blue, red, purple)
+behind the words, or none. It is drawn behind each line, as wide as that line (so it follows
+centred and right-aligned text), and also shows in the text editor while typing and in SVG
+export. On the selected text or on the text tool for the next text box. One Undo step.
+
+**Canvas patch.** `scripts/patch-excalidraw-text.mjs` now keeps each Excalidraw file's original
+next to it (`*.js.orig`) and patches that original afresh on every run, so new patches can build
+on earlier ones and a re-run always gives the full set. An install patched by the older script
+(no backups) is refused with a hint: `rm -rf node_modules/@excalidraw/excalidraw && npm install`.
+
+**Check.** Unit tests: style rules (none is stored as nothing), the engine (a new text box gets it),
+the bar's choices, the patch (canvas, SVG, editor). e2e: a selected text gets a light green
+highlight. Checked by eye: single and two-line text, Devanagari with underline, centred text; the
+SVG export has the highlight rect.
+
+**Limits.** On a dark board the light highlight with white ink is hard to read; pick dark ink
+for highlighted words there.
+
+**Manual test.** Select a text → Highlight → Light yellow.

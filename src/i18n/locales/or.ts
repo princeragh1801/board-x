@@ -796,6 +796,8 @@ const messages: Messages = {
   'options.italic': 'ଇଟାଲିକ୍',
   'options.underline': 'ଅଣ୍ଡରଲାଇନ୍',
   'options.strike': 'ଷ୍ଟ୍ରାଇକଥ୍ରୁ',
+  'options.highlight': 'ହାଇଲାଇଟ୍',
+  'options.highlight.none': 'ହାଇଲାଇଟ୍ ନାହିଁ',
   'color.lightRed': 'ହାଲୁକା ନାଲି',
   'color.lightYellow': 'ହାଲୁକା ହଳଦିଆ',
   'color.lightGreen': 'ହାଲୁକା ସବୁଜ',

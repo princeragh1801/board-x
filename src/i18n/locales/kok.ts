@@ -797,6 +797,8 @@ const messages: Messages = {
   'options.italic': 'इटॅलिक',
   'options.underline': 'अंडरलायन',
   'options.strike': 'स्ट्रायकथ्रू',
+  'options.highlight': 'हायलायट',
+  'options.highlight.none': 'हायलायट ना',
   'color.lightRed': 'फिकट तांबडो',
   'color.lightYellow': 'फिकट हळडुवो',
   'color.lightGreen': 'फिकट पाचवो',

@@ -793,6 +793,8 @@ const messages: Messages = {
   'options.italic': 'इटैलिक',
   'options.underline': 'अंडरलाइन',
   'options.strike': 'स्ट्राइकथ्रू',
+  'options.highlight': 'हाइलाइट',
+  'options.highlight.none': 'कोनो हाइलाइट नहि',
   'color.lightRed': 'हल्का लाल',
   'color.lightYellow': 'हल्का पीयर',
   'color.lightGreen': 'हल्का हरियर',

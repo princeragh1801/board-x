@@ -793,6 +793,8 @@ const messages: Messages = {
   'options.italic': 'ఇటాలిక్',
   'options.underline': 'అండర్‌లైన్',
   'options.strike': 'స్ట్రైక్‌త్రూ',
+  'options.highlight': 'హైలైట్',
+  'options.highlight.none': 'హైలైట్ లేదు',
   'color.lightRed': 'లేత ఎరుపు',
   'color.lightYellow': 'లేత పసుపు',
   'color.lightGreen': 'లేత ఆకుపచ్చ',

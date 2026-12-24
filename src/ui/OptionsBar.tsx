@@ -74,6 +74,7 @@ const GROUP_LABEL: Record<StyleProp, MessageKey> = {
   italic: 'options.italic',
   underline: 'options.underline',
   strike: 'options.strike',
+  highlight: 'options.highlight',
   corners: 'options.corners',
   arrowheads: 'options.arrows',
   opacity: 'options.opacity',
@@ -229,6 +230,16 @@ export function OptionsBar({
           patch: { backgroundColor: c.color },
           content: c.color === 'transparent' ? <Icon name="noFill" /> : dot(c.color),
           className: 'bx-color',
+        }));
+      case 'highlight':
+        // The light tints, like a marker pen behind the words
+        return FILL_COLORS.map((c) => ({
+          key: c.color,
+          label: t(c.color === 'transparent' ? 'options.highlight.none' : c.label),
+          pressed: style.highlight === c.color,
+          patch: { highlight: c.color },
+          content:
+            c.color === 'transparent' ? <Icon name="noFill" /> : sample({ background: c.color }),
         }));
       case 'strokeWidth':
         return STROKE_WIDTHS.map((w) => ({

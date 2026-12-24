@@ -1,14 +1,16 @@
-// Bold, italic, underline and strikethrough text for the canvas. Excalidraw 0.18 has none of
-// them, so this teaches it to read `customData.bold` / `.italic` / `.underline` / `.strike` on a
-// text element:
+// Text styles for the canvas: bold, italic, underline, strikethrough and highlight. Excalidraw
+// 0.18 has none of them, so this teaches it to read `customData.bold` / `.italic` / `.underline`
+// / `.strike` / `.highlight` (a colour) on a text element:
 //  - the canvas font string (drawing, measuring, wrapping, the text editor),
 //  - measuring a new text element, and reading the size back from a font string,
-//  - drawing a line under / through each line of text, and the same in the text editor,
-//  - SVG export.
-// Later patches may find text an earlier one wrote, so keep them in order.
-// Runs on install (both the dev and prod builds). Safe to run again. If Excalidraw changes and a
-// snippet is not found, it says so and a unit test (textStylePatch.test.ts) fails.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+//  - drawing a highlight behind and a line under / through each line of text,
+//  - the same in the text editor and in SVG export.
+// Runs on install (both the dev and prod builds). Each file's original is kept next to it
+// (`.orig`) and every run patches that original afresh, so the result is always the full, current
+// set. Later patches may find text an earlier one wrote, so keep them in order. If Excalidraw
+// changes and a snippet is not found, nothing is written, it says so and a unit test
+// (textStylePatch.test.ts) fails.
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +30,23 @@ const DECO = (ctx, el, line, x, y) =>
   `l=e.textAlign==="center"?x-w/2:e.textAlign==="right"?x-w:x;` +
   `d.underline&&c.fillRect(l,y+s*0.12,w,h);d.strike&&c.fillRect(l,y-s*0.3,w,h)})` +
   `(${ctx},${el},${line},${x},${y})`;
+/** Highlight behind one line of text (its box: top y, height h), drawn before the text */
+const HL = (ctx, el, line, x, y, h) =>
+  `((c,e,t,x,y,h)=>{const g=e.customData?.highlight;if(!g||!t)return;` +
+  `const w=c.measureText(t).width,p=e.fontSize*0.08,` +
+  `l=e.textAlign==="center"?x-w/2:e.textAlign==="right"?x-w:x,f=c.fillStyle;` +
+  `c.fillStyle=g;c.fillRect(l-p,y,w+2*p,h);c.fillStyle=f})` +
+  `(${ctx},${el},${line},${x},${y},${h})`;
+/** The same for SVG export: a rect behind the line (text anchor a, font string f) */
+const HL_SVG = (doc, ns, node, el, line, x, y, h, anchor, font) =>
+  `((D,N,G,e,t,x,y,h,a,f)=>{const k=e.customData?.highlight;if(!k||!t)return;` +
+  `const m=document.createElement("canvas").getContext("2d");m.font=f;` +
+  `const w=m.measureText(t).width,p=e.fontSize*0.08,` +
+  `l=a==="middle"?x-w/2:a==="end"?x-w:x,r=D.createElementNS(N,"rect");` +
+  `r.setAttribute("x",String(l-p));r.setAttribute("y",String(y));` +
+  `r.setAttribute("width",String(w+2*p));r.setAttribute("height",String(h));` +
+  `r.setAttribute("fill",k);G.appendChild(r)})` +
+  `(${doc},${ns},${node},${el},${line},${x},${y},${h},${anchor},${font})`;
 /** CSS text-decoration for an element (the text editor, SVG export) */
 const DECO_CSS = (el) =>
   `[${el}.customData?.underline&&"underline",${el}.customData?.strike&&"line-through"].filter(Boolean).join(" ")||"none"`;
@@ -61,7 +80,15 @@ const PATCHES = {
     ],
     [
       'Object.assign(editable.style, {\n        font,\n',
-      `Object.assign(editable.style, {\n        font,\n        textDecoration: ${DECO_CSS('updatedTextElement')},\n`,
+      `Object.assign(editable.style, {\n        font,\n        textDecoration: ${DECO_CSS('updatedTextElement')},\n        backgroundColor: updatedTextElement.customData?.highlight || "transparent",\n`,
+    ],
+    [
+      'for (let index = 0; index < lines.length; index++) {\n          context.fillText(',
+      `for (let index = 0; index < lines.length; index++) {\n          ${HL('context', 'element', 'lines[index]', 'horizontalOffset', 'index * lineHeightPx', 'lineHeightPx')};\n          context.fillText(`,
+    ],
+    [
+      'for (let i = 0; i < lines.length; i++) {\n          const text = svgRoot.ownerDocument.createElementNS(SVG_NS, "text");',
+      `for (let i = 0; i < lines.length; i++) {\n          ${HL_SVG('svgRoot.ownerDocument', 'SVG_NS', 'node', 'element', 'lines[i]', 'horizontalOffset', 'i * lineHeightPx', 'lineHeightPx', 'textAnchor', 'getFontString(element)')};\n          const text = svgRoot.ownerDocument.createElementNS(SVG_NS, "text");`,
     ],
   ],
   prod: [
@@ -88,7 +115,15 @@ const PATCHES = {
     ],
     [
       'Object.assign(d.style,{font:MT,',
-      `Object.assign(d.style,{font:MT,textDecoration:${DECO_CSS('O')},`,
+      `Object.assign(d.style,{font:MT,textDecoration:${DECO_CSS('O')},backgroundColor:O.customData?.highlight||"transparent",`,
+    ],
+    [
+      'for(let U=0;U<s.length;U++){n.fillText(',
+      `for(let U=0;U<s.length;U++){${HL('n', 'e', 's[U]', 'd', 'U*c', 'c')};n.fillText(`,
+    ],
+    [
+      'for(let B=0;B<w.length;B++){let _=r.ownerDocument.createElementNS(re,"text");',
+      `for(let B=0;B<w.length;B++){${HL_SVG('r.ownerDocument', 're', 'y', 'e', 'w[B]', 'S', 'B*I', 'I', '$', 'Ee(e)')};let _=r.ownerDocument.createElementNS(re,"text");`,
     ],
   ],
 };
@@ -97,12 +132,17 @@ export function patchBuild(dir, patches) {
   const files = readdirSync(dir)
     .filter((f) => f.endsWith('.js'))
     .map((f) => join(dir, f));
-  const text = new Map(files.map((f) => [f, readFileSync(f, 'utf8')]));
+  // Always from the original files (backed up on the first run, before any change)
+  const backedUp = files.every((f) => existsSync(`${f}.orig`));
+  const original = new Map(files.map((f) => [f, readFileSync(backedUp ? `${f}.orig` : f, 'utf8')]));
+  if (!backedUp && [...original.values()].some((t) => t.includes(MARKER))) {
+    throw new Error(
+      'patched earlier without a backup: reinstall it (rm -rf node_modules/@excalidraw/excalidraw && npm install)',
+    );
+  }
+  const text = new Map(original);
   const missing = [];
-  let changed = 0;
   for (const [find, replace] of patches) {
-    // Each patch on its own, so an older install gets the newer patches too
-    if (files.some((f) => text.get(f).includes(replace))) continue;
     const hits = files.filter((f) => text.get(f).split(find).length === 2);
     if (hits.length !== 1) {
       missing.push(find.slice(0, 60));
@@ -112,12 +152,17 @@ export function patchBuild(dir, patches) {
       hits[0],
       text.get(hits[0]).replace(find, () => replace),
     );
-    changed += 1;
   }
   if (missing.length) return `not found: ${missing.join(' | ')}`;
-  if (!changed) return 'already';
-  for (const [f, s] of text) writeFileSync(f, s);
-  return 'patched';
+  let changed = 0;
+  for (const f of files) {
+    if (!backedUp) writeFileSync(`${f}.orig`, original.get(f));
+    if (readFileSync(f, 'utf8') !== text.get(f)) {
+      writeFileSync(f, text.get(f));
+      changed += 1;
+    }
+  }
+  return changed ? 'patched' : 'already';
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

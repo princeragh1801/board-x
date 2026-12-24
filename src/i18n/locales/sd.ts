@@ -804,6 +804,8 @@ const messages: Messages = {
   'options.italic': 'ترڇو',
   'options.underline': 'هيٺ ليڪ',
   'options.strike': 'وچ ليڪ',
+  'options.highlight': 'هاءِ لائيٽ',
+  'options.highlight.none': 'ڪو هاءِ لائيٽ نه',
   'color.lightRed': 'هلڪو ڳاڙهو',
   'color.lightYellow': 'هلڪو پيلو',
   'color.lightGreen': 'هلڪو سائو',

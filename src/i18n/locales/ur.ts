@@ -812,6 +812,8 @@ const messages: Messages = {
   'options.italic': 'ترچھا',
   'options.underline': 'زیر خط',
   'options.strike': 'قلم زد',
+  'options.highlight': 'نمایاں',
+  'options.highlight.none': 'نمایاں نہیں',
   'color.lightRed': 'ہلکا لال',
   'color.lightYellow': 'ہلکا پیلا',
   'color.lightGreen': 'ہلکا ہرا',

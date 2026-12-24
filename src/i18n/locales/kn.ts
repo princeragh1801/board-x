@@ -798,6 +798,8 @@ const messages: Messages = {
   'options.italic': 'ಇಟಾಲಿಕ್',
   'options.underline': 'ಅಂಡರ್‌ಲೈನ್',
   'options.strike': 'ಸ್ಟ್ರೈಕ್‌ಥ್ರೂ',
+  'options.highlight': 'ಹೈಲೈಟ್',
+  'options.highlight.none': 'ಹೈಲೈಟ್ ಇಲ್ಲ',
   'color.lightRed': 'ತಿಳಿ ಕೆಂಪು',
   'color.lightYellow': 'ತಿಳಿ ಹಳದಿ',
   'color.lightGreen': 'ತಿಳಿ ಹಸಿರು',
