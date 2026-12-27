@@ -87,4 +87,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'scripts/**/*.test.ts'],
     css: false,
   },
+  server: {
+    allowedHosts: [' boardx.xceleris.in']
+  }
 });
