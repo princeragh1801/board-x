@@ -88,6 +88,7 @@ export default defineConfig({
     css: false,
   },
   server: {
-    allowedHosts: [' boardx.xceleris.in']
-  }
+  host: '0.0.0.0',
+  allowedHosts: ['boardx.xceleris.in'],
+}
 });
